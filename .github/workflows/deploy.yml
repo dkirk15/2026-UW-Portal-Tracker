@@ -1,0 +1,60 @@
+name: Deploy tracker to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let an upload finish before the next production release begins.
+concurrency:
+  group: uw-portal-tracker-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://uw-portal-tracker.dkirk15.workers.dev
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx --no-install tsc --noEmit
+      - name: Build and test the Worker with isolated D1 storage
+        run: npm run cf:test
+      - name: Validate the deployment package
+        run: npx --no-install cf deploy --prebuilt --dry-run
+      - name: Verify this commit is still the tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::A newer commit is on main. Deploy the latest commit instead."
+            exit 1
+          fi
+      - name: Publish the tested build
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --no-install cf deploy --prebuilt --message "GitHub main $GITHUB_SHA"
+      - name: Check the live tracker and public access
+        run: |
+          site=https://uw-portal-tracker.dkirk15.workers.dev
+          curl -fsS --retry 4 --max-time 20 "$site/" | grep -q 'UW Husky Football Portal Tracker'
+          curl -fsS --retry 4 --max-time 20 "$site/api/tracker" |
+            jq -e '(.revision | type == "number") and (.statuses | length > 0) and (.arrivals | type == "array")'
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/api/editor")" = 403

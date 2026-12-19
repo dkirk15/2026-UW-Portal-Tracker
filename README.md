@@ -43,7 +43,9 @@ The public site runs on the `uw-portal-tracker` Worker. Vite builds the same Rea
 
 Use **Editor sign-in** beneath the navigation. The production owner credential is a Cloudflare Worker secret. Keep a private copy in a password manager. Never commit it. Cloudflare hosting does not use the Next.js development key.
 
-For a normal update, sign in with the Cloudflare CLI, run `npm ci`, `npm test`, `npm run cf:test`, then `npm run cf:deploy`. Only deploy from the correct account. Deployments are manual. A push to GitHub alone does not publish the site. Existing Worker secrets are managed separately from Git. Do not use development credentials for production.
+Pushing to `main` automatically runs [Deploy tracker to Cloudflare](https://github.com/dkirk15/2026-UW-Portal-Tracker/actions/workflows/deploy.yml). The workflow tests, type-checks, builds and validates the Worker before deploying the tested package. It then checks the public site, tracker API and editor access. Other branches do not deploy. Use **Run workflow** on the latest `main` commit to retry a release.
+
+GitHub's `production` environment is restricted to `main`. Only the publish step receives `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Rotate the deployment token in Cloudflare and update its GitHub environment secret together. Keep editor and owner keys in Cloudflare Worker secrets. This workflow does not apply PostgreSQL migrations or publish Next.js-only API routes.
 
 The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installed on the live database. Apply it to a new empty D1 database when provisioning a separate environment and change the binding accordingly. The integration test creates an isolated database in Miniflare and exercises concurrent changes, sources, permissions, transfer edits, resets and restoration. The Next.js PostgreSQL migrations do not apply to D1.
 
