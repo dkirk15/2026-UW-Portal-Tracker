@@ -1,0 +1,639 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { DepthChartBoard } from "@/components/DepthChartBoard";
+import { PlayerStatsDrawer } from "@/components/PlayerStatsDrawer";
+import { ProductionPanel } from "@/components/ProductionPanel";
+import { APPEARANCES, appearancesFor, PLAYERS, PLAYER_BY_ID, SNAPSHOT_LABEL } from "@/lib/roster";
+import { snapLabel } from "@/lib/snaps";
+import { returningProduction, shortStatLine } from "@/lib/stats";
+import { roleLabel, summarize } from "@/lib/summary";
+import {
+  STATUSES,
+  type Status,
+  type StatusMap,
+  type Unit,
+  UNITS,
+  isStarterRole,
+} from "@/lib/types";
+
+type TrackerPayload = {
+  updatedAt: string;
+  statuses: StatusMap;
+  summary: ReturnType<typeof summarize>;
+};
+
+type View = "chart" | "production" | "list";
+
+const STATUS_LABEL: Record<Status, string> = {
+  back: "Back",
+  waiting: "Waiting",
+  gone: "Gone",
+  unmarked: "Unmarked",
+};
+
+const UNIT_LABEL: Record<Unit, string> = {
+  offense: "Offense",
+  defense: "Defense",
+  specialists: "Specialists",
+};
+
+function formatUpdated(iso: string | null): string {
+  if (!iso) return "Loading…";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Unknown";
+  return `${new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date)} PT`;
+}
+
+function positionCode(group: string): string {
+  if (group === "DCB") return "+ DCB";
+  if (group === "WR1" || group === "WR2" || group === "WR3") return "WR";
+  if (group === "EDGE1" || group === "EDGE2") return "EDGE";
+  if (group === "DT1" || group === "DT2") return "DT";
+  if (group === "LB1" || group === "LB2") return "LB";
+  if (group === "CB1" || group === "CB2") return "CB";
+  if (group === "S1" || group === "S2") return "S";
+  return group;
+}
+
+function bioLine(playerId: string): string {
+  const player = PLAYER_BY_ID.get(playerId);
+  if (!player) return "";
+  const parts = [
+    player.classYear,
+    player.height,
+    player.weight ? String(player.weight) : "",
+    player.hometown,
+    player.note ?? "",
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+function displayName(playerId: string, fallback: string): string {
+  return playerId === "dcb" ? "Derek Colman-Brusa (+ DCB)" : fallback;
+}
+
+function appearanceMatches(
+  appearance: (typeof APPEARANCES)[number],
+  statuses: StatusMap,
+  statusFilter: Status | "all",
+  needle: string,
+): boolean {
+  const player = PLAYER_BY_ID.get(appearance.playerId);
+  if (!player) return false;
+  if (statusFilter !== "all" && statuses[player.id] !== statusFilter) return false;
+  if (!needle) return true;
+  const haystack = [
+    player.name,
+    appearance.number,
+    appearance.group,
+    appearance.groupLabel,
+    player.hometown,
+    player.classYear,
+    player.note ?? "",
+    player.id === "dcb" ? "DCB Derek Colman-Brusa" : "",
+    UNIT_LABEL[appearance.unit],
+  ]
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(needle);
+}
+
+export function TrackerApp() {
+  const [statuses, setStatuses] = useState<StatusMap | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
+  const [unitFilter, setUnitFilter] = useState<Unit | "all">("all");
+  const [startersOnly, setStartersOnly] = useState(false);
+  const [query, setQuery] = useState("");
+  const [pickerId, setPickerId] = useState<string | null>(null);
+  const [statsId, setStatsId] = useState<string | null>(null);
+  const [view, setView] = useState<View>("chart");
+  const [fullDepth, setFullDepth] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setPickerId(null);
+      setStatsId(null);
+      setConfirmReset(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/tracker")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load saved statuses");
+        return (await response.json()) as TrackerPayload;
+      })
+      .then((payload) => {
+        if (cancelled) return;
+        setStatuses(payload.statuses);
+        setUpdatedAt(payload.updatedAt);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setLoadError(error instanceof Error ? error.message : "Could not load the tracker");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const summary = useMemo(() => (statuses ? summarize(statuses) : null), [statuses]);
+  const production = useMemo(() => (statuses ? returningProduction(statuses) : null), [statuses]);
+
+  const matchIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!statuses) return ids;
+    const needle = query.trim().toLowerCase();
+    for (const appearance of APPEARANCES) {
+      if (appearanceMatches(appearance, statuses, statusFilter, needle)) ids.add(appearance.id);
+    }
+    return ids;
+  }, [query, statusFilter, statuses]);
+
+  const visibleAppearances = useMemo(() => {
+    if (!statuses) return [];
+    const needle = query.trim().toLowerCase();
+    return APPEARANCES.filter((appearance) => {
+      if (unitFilter !== "all" && appearance.unit !== unitFilter) return false;
+      if (startersOnly && !isStarterRole(appearance.role)) return false;
+      return appearanceMatches(appearance, statuses, statusFilter, needle);
+    });
+  }, [query, startersOnly, statusFilter, statuses, unitFilter]);
+
+  const activeFilterCount =
+    (query.trim() ? 1 : 0) + (unitFilter !== "all" ? 1 : 0) + (view === "list" && startersOnly ? 1 : 0);
+
+  async function updateStatus(playerId: string, status: Status) {
+    if (!statuses) return;
+    const previous = statuses[playerId];
+    setStatuses({ ...statuses, [playerId]: status });
+    setPickerId(null);
+    setSavingId(playerId);
+    setSaveError(null);
+    try {
+      const response = await fetch("/api/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playerId, status }),
+      });
+      const payload = (await response.json()) as TrackerPayload & { error?: string };
+      if (!response.ok) throw new Error(payload.error || "Could not save that status");
+      setStatuses(payload.statuses);
+      setUpdatedAt(payload.updatedAt);
+    } catch (error) {
+      setStatuses((current) => (current ? { ...current, [playerId]: previous } : current));
+      setSaveError(error instanceof Error ? error.message : "Could not save that status");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function resetSnapshot() {
+    setResetting(true);
+    setSaveError(null);
+    try {
+      const response = await fetch("/api/reset", { method: "POST" });
+      const payload = (await response.json()) as TrackerPayload & { error?: string };
+      if (!response.ok) throw new Error(payload.error || "Could not reset the tracker");
+      setStatuses(payload.statuses);
+      setUpdatedAt(payload.updatedAt);
+      setConfirmReset(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not reset the tracker");
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  const pickerPlayer = pickerId ? PLAYER_BY_ID.get(pickerId) : null;
+  const statsPlayer = statsId ? PLAYER_BY_ID.get(statsId) : null;
+  const showFilters = view === "list" || (view === "chart" && filtersOpen);
+
+  return (
+    <div className="page">
+      <header className="hero-compact">
+        <div className="hero-inner">
+          <h1>UW Husky Football Portal Tracker</h1>
+          <p className="hero-meta">2026 Independence Bowl → 2027 Roster · Dec 22 vs. ASU</p>
+        </div>
+      </header>
+
+      <main className="shell">
+        {loadError ? <p className="banner error">{loadError}</p> : null}
+        {saveError ? <p className="banner error">{saveError}</p> : null}
+
+        <section className="kpi-strip" aria-live="polite" aria-label="Roster status summary">
+          <div className="kpi-starters">
+            <strong>{summary ? summary.returningStarters : "—"}</strong>
+            <span>Starters Back</span>
+          </div>
+          <div className="kpi-pills" role="group" aria-label="Filter by status">
+            {STATUSES.map((status) => (
+              <button
+                key={status}
+                type="button"
+                className={`kpi-pill status-${status}${statusFilter === status ? " active" : ""}`}
+                onClick={() => setStatusFilter((current) => (current === status ? "all" : status))}
+              >
+                <span>{STATUS_LABEL[status]}</span>
+                <strong>{summary ? summary.counts[status] : "—"}</strong>
+              </button>
+            ))}
+            {statusFilter !== "all" ? (
+              <button type="button" className="kpi-clear" onClick={() => setStatusFilter("all")}>
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </section>
+
+        <div className="nav-bar">
+          <div className="segmented" role="tablist" aria-label="Tracker view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "chart"}
+              className={view === "chart" ? "active" : ""}
+              onClick={() => setView("chart")}
+            >
+              Depth Chart
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "production"}
+              className={view === "production" ? "active" : ""}
+              onClick={() => setView("production")}
+            >
+              Production
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "list"}
+              className={view === "list" ? "active" : ""}
+              onClick={() => setView("list")}
+            >
+              Roster List
+            </button>
+          </div>
+
+          {view === "chart" ? (
+            <div className="nav-actions">
+              <div className="segmented compact" role="group" aria-label="Depth">
+                <button type="button" className={!fullDepth ? "active" : ""} onClick={() => setFullDepth(false)}>
+                  1st String
+                </button>
+                <button type="button" className={fullDepth ? "active" : ""} onClick={() => setFullDepth(true)}>
+                  Full Depth
+                </button>
+              </div>
+              <button
+                type="button"
+                className={`chip filter-toggle${filtersOpen || activeFilterCount > 0 ? " active" : ""}`}
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {showFilters ? (
+          <section className="toolbar compact" aria-label="Filters">
+            <label className="search">
+              <span>Search</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Name, position, or hometown"
+                type="search"
+              />
+            </label>
+
+            <div className="chip-row" role="group" aria-label="Unit filter">
+              <button
+                type="button"
+                className={unitFilter === "all" ? "chip active" : "chip"}
+                onClick={() => setUnitFilter("all")}
+              >
+                All units
+              </button>
+              {UNITS.map((unit) => (
+                <button
+                  key={unit}
+                  type="button"
+                  className={unitFilter === unit ? "chip active" : "chip"}
+                  onClick={() => setUnitFilter(unit)}
+                >
+                  {UNIT_LABEL[unit]}
+                </button>
+              ))}
+            </div>
+
+            {view === "list" ? (
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={startersOnly}
+                  onChange={(event) => setStartersOnly(event.target.checked)}
+                />
+                <span>Starters only</span>
+              </label>
+            ) : null}
+          </section>
+        ) : null}
+
+        {!statuses ? (
+          <p className="banner">Loading the depth chart…</p>
+        ) : view === "chart" ? (
+          <DepthChartBoard
+            statuses={statuses}
+            matchIds={matchIds}
+            unitFilter={unitFilter}
+            fullDepth={fullDepth}
+            savingId={savingId}
+            onPick={setPickerId}
+            onStats={setStatsId}
+          />
+        ) : view === "production" ? (
+          <section className="production-view">
+            <div className="unit-grid">
+              {(summary?.units ?? UNITS.map(() => null)).map((unitSummary, index) => {
+                const unit = unitSummary?.unit ?? UNITS[index];
+                return (
+                  <article key={unit} className="unit-card">
+                    <h2>{UNIT_LABEL[unit]}</h2>
+                    <p>
+                      <strong>{unitSummary ? unitSummary.startersBack : "—"}</strong>{" "}
+                      {unitSummary?.startersBack === 1 ? "starter" : "starters"} back
+                    </p>
+                    <p className="unit-counts">
+                      {unitSummary ? (
+                        <>
+                          <span>{unitSummary.counts.back} back</span>
+                          <span>{unitSummary.counts.waiting} waiting</span>
+                          <span>{unitSummary.counts.gone} gone</span>
+                          <span>{unitSummary.counts.unmarked} unmarked</span>
+                        </>
+                      ) : (
+                        "Loading unit totals"
+                      )}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+            <p className="starter-note">
+              Starts at 17 from {SNAPSHOT_LABEL}. Co-starters and the handwritten + DCB note count once.
+            </p>
+            <p className="summary-note">
+              Returning starters are 17 unique offense and defense starters, including + DCB. Unit cards show
+              9 + 8 + 1 because Dezmen Roebuck counts in both Offense and Specialists. The 18 Back players are
+              those 17 starters plus backup DeSean Watts.
+            </p>
+            {production ? <ProductionPanel panel={production} /> : null}
+          </section>
+        ) : (
+          <DepthChart
+            appearances={visibleAppearances}
+            statuses={statuses}
+            savingId={savingId}
+            onPick={setPickerId}
+            onStats={setStatsId}
+          />
+        )}
+
+        <div className="utility-bar">
+          <p className="updated">Last updated {formatUpdated(updatedAt)}</p>
+          <button type="button" className="reset" onClick={() => setConfirmReset(true)}>
+            Reset to Softy&apos;s Dec 18 Snapshot
+          </button>
+        </div>
+
+        <footer className="credit">
+          <p>
+            2026 Husky Depth Chart for the Independence Bowl, tracking the 2027 roster. Tap a status to
+            update it. Repeated names stay linked, so one change updates every spot that player is listed.
+          </p>
+          <p>
+            Source: Dave &quot;Softy&quot; Mahler (
+            <a href="https://x.com/Softykjr" target="_blank" rel="noreferrer">
+              @Softykjr
+            </a>
+            ), Dec 18, 2026.{" "}
+            <a
+              href="https://x.com/Softykjr/status/2134131990463185226"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Original tweet
+            </a>
+            : yellow is back, pink is waiting, X is gone, 17 starters back. Updated after the Champ
+            Taulealea signing; Elinneus Davis is marked back from waiting. The handwritten + DCB note is
+            Derek Colman-Brusa.
+          </p>
+          <p>
+            2026 player and team stats are from the official{" "}
+            <a href="https://gohuskies.com/sports/football/stats/2026" target="_blank" rel="noreferrer">
+              GoHuskies 2026 season stats
+            </a>
+            , through 12 regular-season games (8-4), entering the Independence Bowl. Snap counts are from{" "}
+            <a href="https://www.pff.com/grades/ncaa/teams/washington-huskies" target="_blank" rel="noreferrer">
+              PFF (pff.com/grades/ncaa/teams/washington-huskies)
+            </a>
+            . Returning production counts each player once.
+          </p>
+          <p>
+            Jersey numbers, class, size, and hometown follow the Independence Bowl depth chart as marked.{" "}
+            {PLAYERS.length} unique players, {APPEARANCES.length} chart spots.
+          </p>
+        </footer>
+      </main>
+
+      {pickerPlayer && statuses ? (
+        <div className="sheet-backdrop" onClick={() => setPickerId(null)}>
+          <div
+            className="sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="status-sheet-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="sheet-kicker">Update status</p>
+            <h2 id="status-sheet-title">{displayName(pickerPlayer.id, pickerPlayer.name)}</h2>
+            <p className="sheet-copy">
+              This updates every depth-chart spot for this player.
+              {appearancesFor(pickerPlayer.id).length > 1
+                ? ` Listed ${appearancesFor(pickerPlayer.id).length} times.`
+                : ""}
+            </p>
+            <div className="sheet-options">
+              {STATUSES.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`sheet-option status-${status}${statuses[pickerPlayer.id] === status ? " current" : ""}`}
+                  onClick={() => updateStatus(pickerPlayer.id, status)}
+                >
+                  {STATUS_LABEL[status]}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="sheet-cancel" onClick={() => setPickerId(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {statsPlayer ? (
+        <PlayerStatsDrawer
+          playerId={statsPlayer.id}
+          playerName={displayName(statsPlayer.id, statsPlayer.name)}
+          status={statuses?.[statsPlayer.id] ?? "unmarked"}
+          saving={savingId === statsPlayer.id}
+          onStatus={(status) => updateStatus(statsPlayer.id, status)}
+          onClose={() => setStatsId(null)}
+        />
+      ) : null}
+
+      {confirmReset ? (
+        <div className="sheet-backdrop" onClick={() => !resetting && setConfirmReset(false)}>
+          <div
+            className="sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="sheet-kicker">Confirm reset</p>
+            <h2 id="reset-title">Restore Softy&apos;s Dec 18 snapshot?</h2>
+            <p className="sheet-copy">
+              This replaces every saved status with the original markings, including 17 returning starters.
+            </p>
+            <div className="sheet-actions">
+              <button type="button" className="sheet-cancel" onClick={() => setConfirmReset(false)} disabled={resetting}>
+                Keep current statuses
+              </button>
+              <button type="button" className="reset solid" onClick={resetSnapshot} disabled={resetting}>
+                {resetting ? "Resetting…" : "Reset snapshot"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DepthChart({
+  appearances,
+  statuses,
+  savingId,
+  onPick,
+  onStats,
+}: {
+  appearances: typeof APPEARANCES;
+  statuses: StatusMap;
+  savingId: string | null;
+  onPick: (playerId: string) => void;
+  onStats: (playerId: string) => void;
+}) {
+  if (appearances.length === 0) {
+    return <p className="banner">No players match those filters.</p>;
+  }
+
+  return (
+    <div className="chart">
+      {UNITS.map((unit) => {
+        const unitRows = appearances.filter((item) => item.unit === unit);
+        if (unitRows.length === 0) return null;
+        const groups = [...new Set(unitRows.map((item) => item.group))];
+        return (
+          <section key={unit} className="unit-block">
+            <h2>{UNIT_LABEL[unit]}</h2>
+            {groups.map((group) => {
+              const rows = unitRows.filter((item) => item.group === group);
+              return (
+                <article key={`${unit}-${group}`} className="group">
+                  <header>
+                    <span className="pos">{positionCode(group)}</span>
+                    <span>{rows[0]?.groupLabel}</span>
+                  </header>
+                  <ul>
+                    {rows.map((appearance) => {
+                      const player = PLAYER_BY_ID.get(appearance.playerId);
+                      if (!player) return null;
+                      const status = statuses[player.id] ?? "unmarked";
+                      const others = appearancesFor(player.id).filter((item) => item.id !== appearance.id);
+                      return (
+                        <li key={appearance.id} className={`player status-${status}`}>
+                          <div className="num">{appearance.number || "—"}</div>
+                          <button
+                            type="button"
+                            className="who who-button"
+                            onClick={() => onStats(player.id)}
+                            aria-label={`View 2026 stats for ${displayName(player.id, player.name)}`}
+                          >
+                            <p className="name">
+                              {displayName(player.id, player.name)}
+                              {appearance.orAfter ? <span className="or"> OR</span> : null}
+                            </p>
+                            <p className="meta">
+                              {roleLabel(appearance.role, false)}
+                              {bioLine(player.id) ? ` · ${bioLine(player.id)}` : ""}
+                            </p>
+                            <p className="statline">{shortStatLine(player.id, appearance.group)}</p>
+                            <p className="statline">{snapLabel(player.id)}</p>
+                            <p className="stats-cue">View 2026 stats</p>
+                            {others.length > 0 ? (
+                              <p className="linked">
+                                Also listed at{" "}
+                                {others
+                                  .map((item) => `${positionCode(item.group)}${item.number ? ` #${item.number}` : ""}`)
+                                  .join(", ")}
+                              </p>
+                            ) : null}
+                          </button>
+                          <button
+                            type="button"
+                            className={`badge status-${status}`}
+                            onClick={() => onPick(player.id)}
+                            aria-label={`Change status for ${player.name}, currently ${STATUS_LABEL[status]}`}
+                          >
+                            {savingId === player.id ? "Saving" : status === "gone" ? "Gone ✕" : STATUS_LABEL[status]}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </article>
+              );
+            })}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

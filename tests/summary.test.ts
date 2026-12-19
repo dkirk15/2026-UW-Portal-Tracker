@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { APPEARANCES, initialStatusMap, PLAYERS } from "../src/lib/roster";
+import { LISTED_DEFENSE_SNAPS, LISTED_OFFENSE_SNAPS, missingSnapPlayers, returningSnaps, snapCount, snapLabel } from "../src/lib/snaps";
+import { missingStatsPlayers, returningProduction, shortStatLine, STATS_BY_ID } from "../src/lib/stats";
+import { summarize } from "../src/lib/summary";
+
+test("Softy snapshot starts at 17 returning starters", () => {
+  const summary = summarize(initialStatusMap());
+  assert.equal(summary.returningStarters, 17);
+  assert.equal(summary.uniquePlayers, 50);
+  assert.equal(summary.counts.back, 18);
+  assert.equal(summary.counts.waiting, 8);
+  assert.equal(summary.counts.gone, 5);
+  assert.equal(summary.counts.unmarked, 19);
+});
+
+test("repeated players are counted once", () => {
+  const hatchett = APPEARANCES.filter((item) => item.playerId === "geirean-hatchett");
+  const jeron = APPEARANCES.filter((item) => item.playerId === "jeron-jones");
+  const roebuck = APPEARANCES.filter((item) => item.playerId === "dezmen-roebuck");
+  const green = APPEARANCES.filter((item) => item.playerId === "hunter-green");
+  assert.equal(hatchett.length, 3);
+  assert.equal(jeron.length, 2);
+  assert.equal(roebuck.length, 2);
+  assert.equal(green.length, 2);
+
+  const statuses = initialStatusMap();
+  statuses["dezmen-roebuck"] = "waiting";
+  const summary = summarize(statuses);
+  assert.equal(summary.returningStarters, 16);
+  assert.equal(summary.counts.back, 17);
+});
+
+test("every chart appearance belongs to a roster player", () => {
+  const ids = new Set(PLAYERS.map((player) => player.id));
+  for (const appearance of APPEARANCES) {
+    assert.equal(ids.has(appearance.playerId), true, appearance.id);
+  }
+  assert.equal(APPEARANCES.length, 55);
+});
+
+test("every roster player has verified 2026 stats", () => {
+  assert.deepEqual(missingStatsPlayers(), []);
+  assert.equal(STATS_BY_ID.size, 50);
+  const dcb = STATS_BY_ID.get("dcb");
+  assert.equal(dcb?.games_played, 12);
+  assert.equal(dcb?.games_started, 12);
+  assert.equal(dcb?.defense?.tackles_total, 18);
+  assert.equal(dcb?.defense?.sacks, 2);
+  assert.equal(dcb?.defense?.fumble_recoveries, 1);
+});
+
+test("returning production counts each Back player once", () => {
+  const statuses = initialStatusMap();
+  const panel = returningProduction(statuses);
+  const pass = panel.offense.find((metric) => metric.key === "pass-yds");
+  const rec = panel.offense.find((metric) => metric.key === "rec-yds");
+  const pr = panel.specialTeams.find((metric) => metric.key === "pr");
+  const tackles = panel.defense.find((metric) => metric.key === "tkl");
+  assert.equal(panel.backPlayers, 18);
+  assert.equal(pass?.value, 2510);
+  assert.equal(rec?.value, 2136);
+  assert.equal(pr?.value, 15);
+  assert.equal(tackles?.value, 338);
+
+  statuses["dezmen-roebuck"] = "waiting";
+  const withoutRoebuck = returningProduction(statuses);
+  assert.equal(withoutRoebuck.offense.find((metric) => metric.key === "rec-yds")?.value, 2136 - 728);
+  assert.equal(withoutRoebuck.specialTeams.find((metric) => metric.key === "pr")?.value, 0);
+  assert.equal(withoutRoebuck.backPlayers, 17);
+});
+
+test("snap counts and position-aware lines use verified data", () => {
+  assert.deepEqual(missingSnapPlayers(), []);
+  assert.equal(snapCount("dcb"), 433);
+  assert.equal(snapCount("tyler-robles"), null);
+  assert.equal(snapCount("hunter-green"), null);
+  assert.equal(snapCount("luke-dunne"), null);
+  assert.equal(snapCount("ryan-kean"), null);
+  assert.equal(snapCount("elijah-durr"), 6);
+  assert.equal(snapLabel("tyler-robles"), "Snaps —");
+  assert.equal(LISTED_OFFENSE_SNAPS, 8764);
+  assert.equal(LISTED_DEFENSE_SNAPS, 8654);
+  const snaps = returningSnaps(initialStatusMap());
+  assert.equal(snaps.offense, 5263);
+  assert.equal(snaps.defense, 4376);
+  const production = returningProduction(initialStatusMap());
+  assert.equal(production.offense.find((metric) => metric.key === "off-snaps")?.value, 5263);
+  assert.equal(production.defense.find((metric) => metric.key === "def-snaps")?.value, 4376);
+  assert.match(production.offense.find((metric) => metric.key === "ol-gs")?.detail ?? "", /40 of 60 team OL starts \(58 on this chart\)/);
+  assert.match(shortStatLine("demond-williams-jr"), /389 rush yds/);
+  assert.match(shortStatLine("jayden-limar"), /240 rush yds/);
+  assert.match(shortStatLine("chris-lawson"), /68 rec/);
+  assert.doesNotMatch(shortStatLine("chris-lawson"), /tkl/);
+  assert.match(shortStatLine("hunter-green", "KO"), /34 KO/);
+  assert.match(shortStatLine("hunter-green", "P"), /62 punts/);
+  assert.doesNotMatch(shortStatLine("dylan-robinson"), /0 PR/);
+  const hatchettCenter = APPEARANCES.find((item) => item.playerId === "geirean-hatchett" && item.group === "C");
+  assert.equal(hatchettCenter?.role, "co-starter");
+  assert.equal(APPEARANCES.find((item) => item.playerId === "justin-hylkema")?.number, "70");
+  assert.equal(APPEARANCES.find((item) => item.playerId === "jeron-jones" && item.group === "CB1")?.number, "24");
+  assert.equal(APPEARANCES.find((item) => item.playerId === "elias-johnson")?.number, "26");
+});

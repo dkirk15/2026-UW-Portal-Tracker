@@ -1,0 +1,2891 @@
+{
+  "as_of": "Through the 2026 regular season (12 games, 8-4), as of Dec 3, 2026 (date on the official cumulative stats PDF); entering the Dec 22, 2026 bowl game vs. Arizona State at Independence Stadium, Shreveport, La.",
+  "sources": [
+    "https://s3.us-east-2.amazonaws.com/sidearm.nextgen.sites/washington.sidearmsports.com/stats/football/2026/pdf/cume.pdf",
+    "https://gohuskies.com/sports/football/stats/2026",
+    "https://gohuskies.com/sports/football/roster/2026",
+    "https://www.sports-reference.com/cfb/schools/washington/2026.html",
+    "https://gohuskies.com/sports/football/stats/2026/washington-st-/boxscore/25198",
+    "https://gohuskies.com/sports/football/stats/2026/utah-st-/boxscore/25199",
+    "https://gohuskies.com/sports/football/stats/2026/eastern-wash-/boxscore/25200",
+    "https://gohuskies.com/sports/football/stats/2026/minnesota/boxscore/25201",
+    "https://gohuskies.com/sports/football/stats/2026/usc/boxscore/25202",
+    "https://gohuskies.com/sports/football/stats/2026/iowa/boxscore/25203",
+    "https://gohuskies.com/sports/football/stats/2026/purdue/boxscore/25204",
+    "https://gohuskies.com/sports/football/stats/2026/nebraska/boxscore/25205",
+    "https://gohuskies.com/sports/football/stats/2026/penn-st-/boxscore/25206",
+    "https://gohuskies.com/sports/football/stats/2026/michigan-st-/boxscore/25207",
+    "https://gohuskies.com/sports/football/stats/2026/indiana/boxscore/25208",
+    "https://gohuskies.com/sports/football/stats/2026/oregon/boxscore/25209",
+    "https://x.com/Softykjr/status/2134131990463185226",
+    "https://x.com/Softykjr/status/2134031986948026793"
+  ],
+  "methodology": {
+    "stats": "Individual and team stats are transcribed from the official GoHuskies 2026 cumulative statistics PDF and cross-checked against Sports-Reference. In the official defensive table, a dash means none recorded and is stored as 0.",
+    "games_played_started": "Counted from the 12 official GoHuskies box scores: games started = appearances in the UW Starters list; games played = starts plus appearances in the UW Player Participation list. These GP values match the GP column in the official stats tables for every player who appears there.",
+    "null_meaning": "null in an offense/defense/special_teams block means the player is not listed in that official category table, i.e., no stats recorded in that category.",
+    "returning_production_tip": "For returning production, use each player's raw counting stats (yards, TDs, tackles, etc.) and divide by team_totals. Do not double count Dezmen Roebuck, who appears twice (WR and PR)."
+  },
+  "team_totals": {
+    "record": "8-4 (5-4 Big Ten)",
+    "games": 12,
+    "points_for": 318,
+    "points_against": 262,
+    "passing_yards": 3224,
+    "passing_tds": 25,
+    "passing_comp": 289,
+    "passing_att": 436,
+    "interceptions_thrown": 8,
+    "rushing_yards": 1203,
+    "rushing_tds": 12,
+    "rushing_att": 340,
+    "receiving_yards": 3224,
+    "receiving_tds": 25,
+    "receptions": 289,
+    "total_offense_yards": 4427,
+    "total_plays": 776,
+    "tackles_total": 727,
+    "tackles_solo": 449,
+    "tackles_assisted": 278,
+    "tfl": 65.0,
+    "tfl_yards": 229,
+    "sacks": 22.0,
+    "sack_yards": 131,
+    "interceptions": 13,
+    "interception_return_yards": 138,
+    "pass_breakups": 46,
+    "forced_fumbles": 7,
+    "fumble_recoveries": 3,
+    "fg_made": 17,
+    "fg_att": 22,
+    "xp_made": 33,
+    "xp_att": 33,
+    "punts": 62,
+    "punt_yards": 2928,
+    "punt_avg": 47.23,
+    "kickoffs": 63,
+    "kickoff_yards": 4009,
+    "kick_returns": 21,
+    "kick_return_yards": 387,
+    "punt_returns": 11,
+    "punt_return_yards": 62,
+    "touchdowns": 38
+  },
+  "plus_dcb": {
+    "identified_as": "Derek Colman-Brusa, #5, DL (DT), 1st year, Seattle, Wash.",
+    "confidence": "high",
+    "evidence": [
+      "Softy's own returnee-list posts use 'DCB' in the same way, e.g. Dec 18, 2026: 'Updated list of @UW_Football returnees: Kodi Greene DCB Baron Naone DeSean Watts ...' (https://x.com/Softykjr/status/2134031986948026793)",
+      "Official 2026 UW roster lists Derek Colman-Brusa (#5, DL) with social handle 'thedcb5'",
+      "UWFanNation / Dan Raley, Dec 12, 2026: 'Derek Colman-Brusa is on board with a 2027 UW return as he goes through ankle surgery recovery.'"
+    ],
+    "note": "DCB is a defensive lineman, not a defensive back. He started all 12 games in 2026 but is not printed on the depth chart; the handwritten '+ DCB' adds him."
+  },
+  "players": [
+    {
+      "unit": "Offense",
+      "position": "QB",
+      "depth_chart_number": 1,
+      "official_jersey": 1,
+      "name": "Demond Williams Jr.",
+      "games_played": 11,
+      "games_started": 10,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "oregon",
+          "penn-st-",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "nebraska"
+        ]
+      },
+      "offense": {
+        "passing": {
+          "gp_listed": 11,
+          "rating": 140.56,
+          "completions": 216,
+          "attempts": 333,
+          "interceptions": 5,
+          "completion_pct": "64.86%",
+          "yards": 2452,
+          "tds": 17,
+          "long": 75
+        },
+        "rushing": {
+          "gp_listed": 11,
+          "attempts": 105,
+          "yards": 389,
+          "avg": 3.7,
+          "tds": 4,
+          "long": 65
+        },
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 4,
+          "points": 24
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "QB",
+      "depth_chart_number": 7,
+      "official_jersey": 7,
+      "name": "Elijah Brown",
+      "games_played": 5,
+      "games_started": 2,
+      "games_detail": {
+        "started": [
+          "nebraska",
+          "purdue"
+        ],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "iowa",
+          "penn-st-"
+        ]
+      },
+      "offense": {
+        "passing": {
+          "gp_listed": 5,
+          "rating": 148.56,
+          "completions": 70,
+          "attempts": 99,
+          "interceptions": 3,
+          "completion_pct": "70.71%",
+          "yards": 714,
+          "tds": 7,
+          "long": 32
+        },
+        "rushing": {
+          "gp_listed": 5,
+          "attempts": 7,
+          "yards": -46,
+          "avg": -6.6,
+          "tds": 0,
+          "long": 0
+        },
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 0,
+          "points": 0
+        }
+      },
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "RB",
+      "depth_chart_number": 17,
+      "official_jersey": 17,
+      "name": "Jayden Limar",
+      "games_played": 6,
+      "games_started": 4,
+      "games_detail": {
+        "started": [
+          "indiana",
+          "michigan-st-",
+          "oregon",
+          "penn-st-"
+        ],
+        "appeared_off_bench": [
+          "nebraska",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 6,
+          "attempts": 56,
+          "yards": 240,
+          "avg": 4.3,
+          "tds": 3,
+          "long": 27
+        },
+        "receiving": {
+          "gp_listed": 6,
+          "receptions": 9,
+          "yards": 62,
+          "avg": 6.89,
+          "tds": 0,
+          "long": 17
+        }
+      },
+      "defense": {
+        "gp_listed": 6,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 3,
+          "points": 18
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "RB",
+      "depth_chart_number": 34,
+      "official_jersey": 34,
+      "name": "Brian Bonner Jr.",
+      "games_played": 11,
+      "games_started": 7,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "iowa",
+          "minnesota",
+          "nebraska",
+          "purdue",
+          "usc",
+          "utah-st-"
+        ],
+        "appeared_off_bench": [
+          "indiana",
+          "michigan-st-",
+          "oregon",
+          "penn-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 11,
+          "attempts": 91,
+          "yards": 371,
+          "avg": 4.1,
+          "tds": 1,
+          "long": 55
+        },
+        "receiving": {
+          "gp_listed": 11,
+          "receptions": 9,
+          "yards": 57,
+          "avg": 6.33,
+          "tds": 1,
+          "long": 25
+        }
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 2,
+          "points": 12
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "RB",
+      "depth_chart_number": 22,
+      "official_jersey": 22,
+      "name": "Trey Cooley",
+      "games_played": 9,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "iowa",
+          "minnesota",
+          "nebraska",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 9,
+          "attempts": 41,
+          "yards": 177,
+          "avg": 4.3,
+          "tds": 1,
+          "long": 53
+        },
+        "receiving": {
+          "gp_listed": 9,
+          "receptions": 5,
+          "yards": 17,
+          "avg": 3.4,
+          "tds": 0,
+          "long": 7
+        }
+      },
+      "defense": {
+        "gp_listed": 9,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 1,
+          "points": 6
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "WR",
+      "depth_chart_number": 8,
+      "official_jersey": 8,
+      "name": "Chris Lawson",
+      "games_played": 12,
+      "games_started": 11,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-"
+        ],
+        "appeared_off_bench": [
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 12,
+          "attempts": 3,
+          "yards": 3,
+          "avg": 1.0,
+          "tds": 0,
+          "long": 9
+        },
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 68,
+          "yards": 1057,
+          "avg": 15.54,
+          "tds": 6,
+          "long": 75
+        }
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 6,
+          "points": 38
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "WR",
+      "depth_chart_number": 16,
+      "official_jersey": 16,
+      "name": "Justice Williams",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 2,
+          "yards": 40,
+          "avg": 20.0,
+          "tds": 0,
+          "long": 22
+        }
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "WR",
+      "depth_chart_number": 11,
+      "official_jersey": 11,
+      "name": "Jordan Clay",
+      "games_played": 10,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": {
+          "gp_listed": 10,
+          "receptions": 10,
+          "yards": 86,
+          "avg": 8.6,
+          "tds": 1,
+          "long": 19
+        }
+      },
+      "defense": {
+        "gp_listed": 10,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 1,
+          "points": 6
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "WR",
+      "depth_chart_number": 2,
+      "official_jersey": 2,
+      "name": "Dezmen Roebuck",
+      "games_played": 12,
+      "games_started": 11,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "oregon"
+        ]
+      },
+      "offense": {
+        "passing": {
+          "gp_listed": 12,
+          "rating": 372.4,
+          "completions": 3,
+          "attempts": 3,
+          "interceptions": 0,
+          "completion_pct": "100.00%",
+          "yards": 58,
+          "tds": 1,
+          "long": 27
+        },
+        "rushing": {
+          "gp_listed": 12,
+          "attempts": 11,
+          "yards": 33,
+          "avg": 3.0,
+          "tds": 0,
+          "long": 9
+        },
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 81,
+          "yards": 728,
+          "avg": 8.99,
+          "tds": 5,
+          "long": 43
+        }
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 1,
+        "tackles_assisted": 0,
+        "tackles_total": 1.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 5,
+          "points": 30
+        },
+        "punt_returns": {
+          "returns": 3,
+          "yards": 15,
+          "avg": 5.0,
+          "tds": 0,
+          "long": 10
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "WR",
+      "depth_chart_number": 6,
+      "official_jersey": 6,
+      "name": "Mason James",
+      "games_played": 8,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "purdue"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 8,
+          "attempts": 1,
+          "yards": 3,
+          "avg": 3.0,
+          "tds": 0,
+          "long": 3
+        },
+        "receiving": {
+          "gp_listed": 8,
+          "receptions": 8,
+          "yards": 39,
+          "avg": 4.88,
+          "tds": 1,
+          "long": 21
+        }
+      },
+      "defense": {
+        "gp_listed": 8,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 1,
+          "points": 6
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "WR",
+      "depth_chart_number": 3,
+      "official_jersey": 3,
+      "name": "Rashid Williams",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 34,
+          "yards": 403,
+          "avg": 11.85,
+          "tds": 3,
+          "long": 44
+        }
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 1,
+        "tackles_assisted": 0,
+        "tackles_total": 1.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 3,
+          "points": 20
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "WR",
+      "depth_chart_number": 12,
+      "official_jersey": 12,
+      "name": "Trez Davis",
+      "games_played": 10,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 10,
+          "attempts": 1,
+          "yards": -6,
+          "avg": -6.0,
+          "tds": 0,
+          "long": 0
+        },
+        "receiving": {
+          "gp_listed": 10,
+          "receptions": 9,
+          "yards": 99,
+          "avg": 11.0,
+          "tds": 1,
+          "long": 29
+        }
+      },
+      "defense": {
+        "gp_listed": 10,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 1,
+          "points": 6
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "TE",
+      "depth_chart_number": 86,
+      "official_jersey": 86,
+      "name": "Decker DeGraaf",
+      "games_played": 12,
+      "games_started": 9,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "michigan-st-",
+          "minnesota",
+          "oregon",
+          "penn-st-",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "iowa",
+          "nebraska",
+          "purdue"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 28,
+          "yards": 314,
+          "avg": 11.21,
+          "tds": 4,
+          "long": 42
+        }
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 1,
+        "tackles_assisted": 0,
+        "tackles_total": 1.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 4,
+          "points": 24
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "TE",
+      "depth_chart_number": 85,
+      "official_jersey": 85,
+      "name": "Baron Naone",
+      "games_played": 12,
+      "games_started": 4,
+      "games_detail": {
+        "started": [
+          "iowa",
+          "nebraska",
+          "oregon",
+          "purdue"
+        ],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "michigan-st-",
+          "minnesota",
+          "penn-st-",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 22,
+          "yards": 289,
+          "avg": 13.14,
+          "tds": 3,
+          "long": 75
+        }
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 3,
+          "points": 20
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "TE",
+      "depth_chart_number": 44,
+      "official_jersey": 44,
+      "name": "Kade Eldridge",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 12,
+          "attempts": 5,
+          "yards": 12,
+          "avg": 2.4,
+          "tds": 1,
+          "long": 4
+        },
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 3,
+          "yards": 29,
+          "avg": 9.67,
+          "tds": 0,
+          "long": 23
+        }
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 1,
+          "points": 6
+        },
+        "kick_returns": {
+          "returns": 1,
+          "yards": 21,
+          "avg": 21.0,
+          "tds": 0,
+          "long": 21
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 76,
+      "official_jersey": 76,
+      "name": "Kodi Greene",
+      "games_played": 12,
+      "games_started": 10,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "iowa",
+          "purdue"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": {
+          "gp_listed": 12,
+          "attempts": 0,
+          "yards": 0,
+          "avg": 0.0,
+          "tds": 0,
+          "long": 0
+        },
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 68,
+      "official_jersey": 68,
+      "name": "Soane Faasolo",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 72,
+      "official_jersey": 72,
+      "name": "John Mills",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 56,
+      "official_jersey": 56,
+      "name": "Geirean Hatchett",
+      "games_played": 12,
+      "games_started": 6,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "michigan-st-",
+          "minnesota",
+          "oregon",
+          "utah-st-"
+        ],
+        "appeared_off_bench": [
+          "iowa",
+          "nebraska",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 55,
+      "official_jersey": 55,
+      "name": "Kolt Dieterich",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 73,
+      "official_jersey": 73,
+      "name": "Champ Taulealea",
+      "games_played": 12,
+      "games_started": 6,
+      "games_detail": {
+        "started": [
+          "iowa",
+          "nebraska",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "michigan-st-",
+          "minnesota",
+          "oregon",
+          "utah-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 74,
+      "official_jersey": 74,
+      "name": "Drew Azzopardi",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 1,
+        "tackles_assisted": 0,
+        "tackles_total": 1.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 3
+      },
+      "special_teams": null,
+      "notes": [
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Offense",
+      "position": "OL",
+      "depth_chart_number": 7,
+      "official_jersey": 70,
+      "name": "Justin Hylkema",
+      "games_played": 5,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "minnesota",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Depth chart shows #7; official 2026 roster and box scores list #70.",
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Offensive lineman: no individual box-score production; games played/started come from the 12 official box scores (starters + player participation lists)."
+      ]
+    },
+    {
+      "unit": "Defense",
+      "position": "EDGE",
+      "depth_chart_number": 48,
+      "official_jersey": 48,
+      "name": "Jacob Lane",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 28,
+        "tackles_assisted": 11,
+        "tackles_total": 39.0,
+        "tfl": 8.5,
+        "tfl_yards": 33,
+        "sacks": 2.0,
+        "sack_yards": 17,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 1,
+        "qb_hurries": 6,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 1,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "EDGE",
+      "depth_chart_number": 12,
+      "official_jersey": 12,
+      "name": "Logan George",
+      "games_played": 11,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 8,
+        "tackles_assisted": 9,
+        "tackles_total": 17.0,
+        "tfl": 0.5,
+        "tfl_yards": 1,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "EDGE",
+      "depth_chart_number": 91,
+      "official_jersey": 91,
+      "name": "Isaiah Ward",
+      "games_played": 12,
+      "games_started": 5,
+      "games_detail": {
+        "started": [
+          "indiana",
+          "michigan-st-",
+          "nebraska",
+          "oregon",
+          "penn-st-"
+        ],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "iowa",
+          "minnesota",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 18,
+        "tackles_assisted": 9,
+        "tackles_total": 27.0,
+        "tfl": 5.0,
+        "tfl_yards": 13,
+        "sacks": 1.5,
+        "sack_yards": 4,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 3,
+        "qb_hurries": 2,
+        "fumble_recoveries": 1,
+        "forced_fumbles": 1,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "EDGE",
+      "depth_chart_number": 11,
+      "official_jersey": 11,
+      "name": "Ramzak Fruean",
+      "games_played": 11,
+      "games_started": 7,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "iowa",
+          "minnesota",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "indiana",
+          "michigan-st-",
+          "oregon",
+          "penn-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 19,
+        "tackles_assisted": 7,
+        "tackles_total": 26.0,
+        "tfl": 1.5,
+        "tfl_yards": 8,
+        "sacks": 0.5,
+        "sack_yards": 7,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 1,
+        "qb_hurries": 5,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "DT",
+      "depth_chart_number": 90,
+      "official_jersey": 90,
+      "name": "Elinneus Davis",
+      "games_played": 10,
+      "games_started": 10,
+      "games_detail": {
+        "started": [
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 10,
+        "tackles_solo": 17,
+        "tackles_assisted": 12,
+        "tackles_total": 29.0,
+        "tfl": 2.0,
+        "tfl_yards": 5,
+        "sacks": 1.0,
+        "sack_yards": 4,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 2,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "DT",
+      "depth_chart_number": 18,
+      "official_jersey": 18,
+      "name": "Kai McClendon",
+      "games_played": 11,
+      "games_started": 2,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "utah-st-"
+        ],
+        "appeared_off_bench": [
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "usc",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 4,
+        "tackles_assisted": 7,
+        "tackles_total": 11.0,
+        "tfl": 1.5,
+        "tfl_yards": 2,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "DT",
+      "depth_chart_number": 33,
+      "official_jersey": 33,
+      "name": "Darin Conley",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 14,
+        "tackles_assisted": 13,
+        "tackles_total": 27.0,
+        "tfl": 4.5,
+        "tfl_yards": 24,
+        "sacks": 3.0,
+        "sack_yards": 20,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 2,
+        "qb_hurries": 4,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "DT",
+      "depth_chart_number": 58,
+      "official_jersey": 58,
+      "name": "DeSean Watts",
+      "games_played": 11,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 12,
+        "tackles_assisted": 3,
+        "tackles_total": 15.0,
+        "tfl": 2.0,
+        "tfl_yards": 5,
+        "sacks": 1.0,
+        "sack_yards": 4,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 1,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "LB",
+      "depth_chart_number": 23,
+      "official_jersey": 23,
+      "name": "Zaydrius Rainey-Sale",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 29,
+        "tackles_assisted": 16,
+        "tackles_total": 45.0,
+        "tfl": 5.5,
+        "tfl_yards": 13,
+        "sacks": 1.0,
+        "sack_yards": 1,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 4,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "LB",
+      "depth_chart_number": 10,
+      "official_jersey": 10,
+      "name": "Xe'Ree Alexander",
+      "games_played": 11,
+      "games_started": 2,
+      "games_detail": {
+        "started": [
+          "iowa",
+          "minnesota"
+        ],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "michigan-st-",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 25,
+        "tackles_assisted": 22,
+        "tackles_total": 47.0,
+        "tfl": 1.5,
+        "tfl_yards": 4,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 1,
+        "qb_hurries": 1,
+        "fumble_recoveries": 1,
+        "forced_fumbles": 1,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "kick_returns": {
+          "returns": 1,
+          "yards": 25,
+          "avg": 25.0,
+          "tds": 0,
+          "long": 25
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "LB",
+      "depth_chart_number": 9,
+      "official_jersey": 9,
+      "name": "Jacob Manu",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 37,
+        "tackles_assisted": 28,
+        "tackles_total": 65.0,
+        "tfl": 5.0,
+        "tfl_yards": 31,
+        "sacks": 3.0,
+        "sack_yards": 24,
+        "interceptions": 1,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 5,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "LB",
+      "depth_chart_number": 0,
+      "official_jersey": 0,
+      "name": "Buddah Al-Uqdah",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 13,
+        "tackles_assisted": 17,
+        "tackles_total": 30.0,
+        "tfl": 3.5,
+        "tfl_yards": 11,
+        "sacks": 1.0,
+        "sack_yards": 8,
+        "interceptions": 1,
+        "int_return_yards": 0,
+        "pass_breakups": 1,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "kick_returns": {
+          "returns": 1,
+          "yards": 17,
+          "avg": 17.0,
+          "tds": 0,
+          "long": 17
+        }
+      },
+      "notes": [
+        "Depth chart lists him as 'Buddah Al-Uqdah'; the official roster lists 'Taariq Al-Uqdah' (#0, LB)."
+      ]
+    },
+    {
+      "unit": "Defense",
+      "position": "NICKEL",
+      "depth_chart_number": 2,
+      "official_jersey": 2,
+      "name": "Rahshawn Clark",
+      "games_played": 11,
+      "games_started": 6,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "michigan-st-",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-"
+        ],
+        "appeared_off_bench": [
+          "indiana",
+          "iowa",
+          "minnesota",
+          "nebraska",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 18,
+        "tackles_assisted": 7,
+        "tackles_total": 25.0,
+        "tfl": 1.5,
+        "tfl_yards": 4,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 1,
+        "int_return_yards": 57,
+        "pass_breakups": 3,
+        "qb_hurries": 1,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "punt_returns": {
+          "returns": 7,
+          "yards": 47,
+          "avg": 6.71,
+          "tds": 0,
+          "long": 27
+        },
+        "kick_returns": {
+          "returns": 13,
+          "yards": 221,
+          "avg": 17.0,
+          "tds": 0,
+          "long": 31
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "NICKEL",
+      "depth_chart_number": 24,
+      "official_jersey": 24,
+      "name": "Jeron Jones",
+      "games_played": 11,
+      "games_started": 6,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "nebraska",
+          "oregon",
+          "usc",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "michigan-st-",
+          "minnesota",
+          "penn-st-",
+          "purdue",
+          "utah-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 11,
+        "tackles_solo": 21,
+        "tackles_assisted": 10,
+        "tackles_total": 31.0,
+        "tfl": 0.5,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 2,
+        "int_return_yards": 9,
+        "pass_breakups": 3,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "CB",
+      "depth_chart_number": 6,
+      "official_jersey": 6,
+      "name": "Dylan Robinson",
+      "games_played": 12,
+      "games_started": 11,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "usc"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 36,
+        "tackles_assisted": 10,
+        "tackles_total": 46.0,
+        "tfl": 2.5,
+        "tfl_yards": 8,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 1,
+        "int_return_yards": 0,
+        "pass_breakups": 6,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 1,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "punt_returns": {
+          "returns": 1,
+          "yards": 0,
+          "avg": 0.0,
+          "tds": 0,
+          "long": 0
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "CB",
+      "depth_chart_number": 3,
+      "official_jersey": 3,
+      "name": "Emmanuel Karnley",
+      "games_played": 10,
+      "games_started": 10,
+      "games_detail": {
+        "started": [
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 10,
+        "tackles_solo": 21,
+        "tackles_assisted": 14,
+        "tackles_total": 35.0,
+        "tfl": 1.5,
+        "tfl_yards": 5,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 1,
+        "int_return_yards": 0,
+        "pass_breakups": 6,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "CB",
+      "depth_chart_number": 2,
+      "official_jersey": 26,
+      "name": "Elias Johnson",
+      "games_played": 8,
+      "games_started": 1,
+      "games_detail": {
+        "started": [
+          "minnesota"
+        ],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "iowa",
+          "nebraska",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 8,
+        "tackles_solo": 1,
+        "tackles_assisted": 0,
+        "tackles_total": 1.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": [
+        "Depth chart shows #2; official 2026 roster and box scores list #26."
+      ]
+    },
+    {
+      "unit": "Defense",
+      "position": "S",
+      "depth_chart_number": 4,
+      "official_jersey": 4,
+      "name": "Rylon Dillard-Allen",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 36,
+        "tackles_assisted": 18,
+        "tackles_total": 54.0,
+        "tfl": 2.0,
+        "tfl_yards": 3,
+        "sacks": 1.0,
+        "sack_yards": 1,
+        "interceptions": 3,
+        "int_return_yards": 20,
+        "pass_breakups": 4,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "S",
+      "depth_chart_number": 21,
+      "official_jersey": 21,
+      "name": "Gavin Day",
+      "games_played": 10,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 10,
+        "tackles_solo": 4,
+        "tackles_assisted": 2,
+        "tackles_total": 6.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 1,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "S",
+      "depth_chart_number": 7,
+      "official_jersey": 7,
+      "name": "Alex McLaughlin",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 46,
+        "tackles_assisted": 41,
+        "tackles_total": 87.0,
+        "tfl": 10.0,
+        "tfl_yards": 35,
+        "sacks": 3.0,
+        "sack_yards": 23,
+        "interceptions": 3,
+        "int_return_yards": 52,
+        "pass_breakups": 7,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 1,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 1,
+          "points": 6
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Defense",
+      "position": "S",
+      "depth_chart_number": 15,
+      "official_jersey": 15,
+      "name": "Rahim Wright Jr.",
+      "games_played": 8,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 8,
+        "tackles_solo": 3,
+        "tackles_assisted": 1,
+        "tackles_total": 4.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": [
+        "Official roster lists 'Rahim Wright II'."
+      ]
+    },
+    {
+      "unit": "Defense",
+      "position": "DT (handwritten '+ DCB')",
+      "depth_chart_number": null,
+      "official_jersey": 5,
+      "name": "Derek Colman-Brusa (DCB)",
+      "games_played": 12,
+      "games_started": 12,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": []
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 10,
+        "tackles_assisted": 8,
+        "tackles_total": 18.0,
+        "tfl": 3.0,
+        "tfl_yards": 11,
+        "sacks": 2.0,
+        "sack_yards": 10,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 1,
+        "qb_hurries": 0,
+        "fumble_recoveries": 1,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": [
+        "Identified as the handwritten '+ DCB' on Softy's chart (see plus_dcb)."
+      ]
+    },
+    {
+      "unit": "Specialists",
+      "position": "K / PAT",
+      "depth_chart_number": 95,
+      "official_jersey": 95,
+      "name": "Tyler Robles",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 0,
+        "tackles_assisted": 0,
+        "tackles_total": 0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "kicking": {
+          "fg_made": 17,
+          "fg_att": 22,
+          "fg_pct": "77.27%",
+          "long": 50,
+          "blocked": 0,
+          "by_distance": {
+            "20_29": "5-6",
+            "30_39": "6-7",
+            "40_49": "5-8",
+            "50_plus": "1-1"
+          },
+          "xp_made": 33,
+          "xp_att": 33
+        },
+        "scoring": {
+          "touchdowns": 0,
+          "points": 84
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Specialists",
+      "position": "KO / P",
+      "depth_chart_number": 93,
+      "official_jersey": 93,
+      "name": "Hunter Green",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 3,
+        "tackles_assisted": 0,
+        "tackles_total": 3.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "punting": {
+          "punts": 62,
+          "yards": 2928,
+          "avg": 47.23,
+          "long": 64,
+          "touchbacks": 4,
+          "fair_catches": 22,
+          "inside_20": 24,
+          "fifty_plus": 22,
+          "blocked": 0
+        },
+        "kickoffs": {
+          "kickoffs": 34,
+          "yards": 2194,
+          "avg": 64.5,
+          "touchbacks": 24,
+          "out_of_bounds": 0
+        }
+      },
+      "notes": []
+    },
+    {
+      "unit": "Specialists",
+      "position": "H",
+      "depth_chart_number": 45,
+      "official_jersey": 45,
+      "name": "Luke Dunne",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": null,
+      "special_teams": null,
+      "notes": [
+        "Not listed in the official defensive leaders table (no defensive stats recorded).",
+        "Holder: listed in player participation for all 12 games; no individual stats are kept for holders."
+      ]
+    },
+    {
+      "unit": "Specialists",
+      "position": "LS",
+      "depth_chart_number": 53,
+      "official_jersey": 53,
+      "name": "Ryan Kean",
+      "games_played": 12,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 1,
+        "tackles_assisted": 0,
+        "tackles_total": 1.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": null,
+      "notes": [
+        "Long snapper: listed in player participation for all 12 games; only stat recorded is 1 tackle."
+      ]
+    },
+    {
+      "unit": "Specialists",
+      "position": "PR",
+      "depth_chart_number": 2,
+      "official_jersey": 2,
+      "name": "Dezmen Roebuck",
+      "games_played": 12,
+      "games_started": 11,
+      "games_detail": {
+        "started": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "minnesota",
+          "nebraska",
+          "penn-st-",
+          "purdue",
+          "usc",
+          "utah-st-",
+          "washington-st-"
+        ],
+        "appeared_off_bench": [
+          "oregon"
+        ]
+      },
+      "offense": {
+        "passing": {
+          "gp_listed": 12,
+          "rating": 372.4,
+          "completions": 3,
+          "attempts": 3,
+          "interceptions": 0,
+          "completion_pct": "100.00%",
+          "yards": 58,
+          "tds": 1,
+          "long": 27
+        },
+        "rushing": {
+          "gp_listed": 12,
+          "attempts": 11,
+          "yards": 33,
+          "avg": 3.0,
+          "tds": 0,
+          "long": 9
+        },
+        "receiving": {
+          "gp_listed": 12,
+          "receptions": 81,
+          "yards": 728,
+          "avg": 8.99,
+          "tds": 5,
+          "long": 43
+        }
+      },
+      "defense": {
+        "gp_listed": 12,
+        "tackles_solo": 1,
+        "tackles_assisted": 0,
+        "tackles_total": 1.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "scoring": {
+          "touchdowns": 5,
+          "points": 30
+        },
+        "punt_returns": {
+          "returns": 3,
+          "yards": 15,
+          "avg": 5.0,
+          "tds": 0,
+          "long": 10
+        }
+      },
+      "notes": [
+        "Same player as WR #2; stats repeated here for the PR role."
+      ]
+    },
+    {
+      "unit": "Specialists",
+      "position": "KOR",
+      "depth_chart_number": 17,
+      "official_jersey": 17,
+      "name": "Elijah Durr",
+      "games_played": 9,
+      "games_started": 0,
+      "games_detail": {
+        "started": [],
+        "appeared_off_bench": [
+          "eastern-wash-",
+          "indiana",
+          "iowa",
+          "michigan-st-",
+          "nebraska",
+          "oregon",
+          "penn-st-",
+          "purdue",
+          "usc"
+        ]
+      },
+      "offense": {
+        "passing": null,
+        "rushing": null,
+        "receiving": null
+      },
+      "defense": {
+        "gp_listed": 9,
+        "tackles_solo": 1,
+        "tackles_assisted": 1,
+        "tackles_total": 2.0,
+        "tfl": 0,
+        "tfl_yards": 0,
+        "sacks": 0,
+        "sack_yards": 0,
+        "interceptions": 0,
+        "int_return_yards": 0,
+        "pass_breakups": 0,
+        "qb_hurries": 0,
+        "fumble_recoveries": 0,
+        "forced_fumbles": 0,
+        "blocked_kicks": 0
+      },
+      "special_teams": {
+        "kick_returns": {
+          "returns": 5,
+          "yards": 103,
+          "avg": 20.6,
+          "tds": 0,
+          "long": 31
+        }
+      },
+      "notes": []
+    }
+  ]
+}

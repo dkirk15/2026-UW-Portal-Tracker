@@ -1,0 +1,894 @@
+{
+  "coverage": "partial",
+  "as_of": "2026 regular season, all 12 games (Sept 6 - Nov 28, 2026; 8-4), before the Dec 22, 2026 bowl game vs. Arizona State. PFF player pages show 'Last updated' 12/18-12/19/2026.",
+  "sources": [
+    "https://www.pff.com/grades/ncaa/teams/washington-huskies",
+    "https://www.pff.com/ncaa/players/kodi-greene/214925",
+    "https://www.pff.com/ncaa/players/alex-mclaughlin/170717",
+    "https://www.pff.com/ncaa/players/demond-williams/183648",
+    "https://www.pff.com/ncaa/players/tyler-robles/176643",
+    "https://www.pff.com/ncaa/players/hunter-green/159043",
+    "https://www.pff.com/ncaa/players/luke-dunne/174112"
+  ],
+  "notes": "Public PFF team grades page for Washington (season 2026) lists season offensive snaps for 33 offensive players and season defensive snaps for 30 defensive players, with breakdowns (offense: pass/run/route/pass-block/run-block; defense: run defense/pass rush/coverage). Spot checks against individual PFF player pages matched (Kodi Greene 651 offense; Alex McLaughlin 806 defense). Special-teams snap counts are NOT shown on the public PFF pages: the kickers and punters tables have no snaps column, and player pages for Robles, Green, and Dunne show no snap counts. PFF Premium (paid) holds fuller snap data. Dawgman/247Sports publishes per-game 'How did Pro Football Focus grade...' articles for 2026 UW games and ran snap-count trackers in 2025 (marked VIP), but 247sports.com pages would not load for the fetch tools (site error page / HTTP 406), and no archived copies of the 2026 articles were found, so nothing from 247Sports is used. No 2026 snap-count posts were found on X. Because special-teams snaps are unverified, total_snaps (all phases) is null for every player. Team-level snap totals are not published on the public pages, so team_totals is null. Games played/started from the stats file are not snap counts.",
+  "team_totals": null,
+  "players": [
+    {
+      "name": "Demond Williams Jr.",
+      "offense_snaps": 642,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 436,
+        "run": 27,
+        "receiving_route": 3,
+        "pass_block": 0,
+        "run_block": 176
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/demond-williams/183648",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Elijah Brown",
+      "offense_snaps": 173,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 120,
+        "run": 4,
+        "receiving_route": 2,
+        "pass_block": 0,
+        "run_block": 47
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/elijah-brown/183276",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Jayden Limar",
+      "offense_snaps": 227,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 57,
+        "receiving_route": 103,
+        "pass_block": 58,
+        "run_block": 9
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/jayden-limar/174130",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Brian Bonner Jr.",
+      "offense_snaps": 333,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 91,
+        "receiving_route": 144,
+        "pass_block": 79,
+        "run_block": 19
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/brian-bonner/214960",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Trey Cooley",
+      "offense_snaps": 170,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 41,
+        "receiving_route": 72,
+        "pass_block": 49,
+        "run_block": 8
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/trey-cooley/144150",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Chris Lawson",
+      "offense_snaps": 680,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 3,
+        "receiving_route": 478,
+        "pass_block": 0,
+        "run_block": 199
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/chris-lawson/199517",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Justice Williams",
+      "offense_snaps": 40,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 24,
+        "pass_block": 0,
+        "run_block": 16
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/justice-williams/183647",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Jordan Clay",
+      "offense_snaps": 137,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 91,
+        "pass_block": 0,
+        "run_block": 46
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/jordan-clay/215085",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Dezmen Roebuck",
+      "offense_snaps": 650,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 3,
+        "run": 10,
+        "receiving_route": 457,
+        "pass_block": 4,
+        "run_block": 176
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/dezmen-roebuck/199530",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Mason James",
+      "offense_snaps": 53,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 1,
+        "receiving_route": 40,
+        "pass_block": 0,
+        "run_block": 12
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/mason-james/215064",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Rashid Williams",
+      "offense_snaps": 583,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 402,
+        "pass_block": 7,
+        "run_block": 174
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/rashid-williams/171943",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Trez Davis",
+      "offense_snaps": 122,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 1,
+        "receiving_route": 83,
+        "pass_block": 3,
+        "run_block": 35
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/trez-davis/215071",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Decker DeGraaf",
+      "offense_snaps": 497,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 258,
+        "pass_block": 73,
+        "run_block": 166
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/decker-degraaf/183635",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Baron Naone",
+      "offense_snaps": 466,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 224,
+        "pass_block": 83,
+        "run_block": 159
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/baron-naone/199526",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Kade Eldridge",
+      "offense_snaps": 55,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 5,
+        "receiving_route": 18,
+        "pass_block": 13,
+        "run_block": 19
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/kade-eldridge/176636",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages.",
+        "PFF lists Eldridge as FB on offense (55 snaps)."
+      ]
+    },
+    {
+      "name": "Kodi Greene",
+      "offense_snaps": 651,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 455,
+        "run_block": 196
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/kodi-greene/214925",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Soane Faasolo",
+      "offense_snaps": 7,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 4,
+        "run_block": 3
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/soane-faasolo/171922",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "John Mills",
+      "offense_snaps": 806,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 555,
+        "run_block": 251
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/john-mills/199518",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Geirean Hatchett",
+      "offense_snaps": 518,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 367,
+        "run_block": 151
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/geirean-hatchett/131898",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Kolt Dieterich",
+      "offense_snaps": 764,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 530,
+        "run_block": 234
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/kolt-dieterich/175612",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Champ Taulealea",
+      "offense_snaps": 377,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 247,
+        "run_block": 130
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/champ-taulealea/199524",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Drew Azzopardi",
+      "offense_snaps": 807,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 556,
+        "run_block": 251
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/drew-azzopardi/158777",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Justin Hylkema",
+      "offense_snaps": 6,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "offense_snap_breakdown": {
+        "pass": 0,
+        "run": 0,
+        "receiving_route": 0,
+        "pass_block": 3,
+        "run_block": 3
+      },
+      "pff_offense_url": "https://www.pff.com/ncaa/players/justin-hylkema/183639",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Jacob Lane",
+      "offense_snaps": null,
+      "defense_snaps": 496,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 221,
+        "pass_rush": 268,
+        "coverage": 7
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/jacob-lane/171930",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Logan George",
+      "offense_snaps": null,
+      "defense_snaps": 279,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 127,
+        "pass_rush": 150,
+        "coverage": 2
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/logan-george/178270",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Isaiah Ward",
+      "offense_snaps": null,
+      "defense_snaps": 424,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 190,
+        "pass_rush": 190,
+        "coverage": 44
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/isaiah-ward/158749",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Ramzak Fruean",
+      "offense_snaps": null,
+      "defense_snaps": 322,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 140,
+        "pass_rush": 138,
+        "coverage": 44
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/ramzak-fruean/214820",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Elinneus Davis",
+      "offense_snaps": null,
+      "defense_snaps": 384,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 181,
+        "pass_rush": 203,
+        "coverage": 0
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/elinneus-davis/171920",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Kai McClendon",
+      "offense_snaps": null,
+      "defense_snaps": 140,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 74,
+        "pass_rush": 66,
+        "coverage": 0
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/kai-mcclendon/184759",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Darin Conley",
+      "offense_snaps": null,
+      "defense_snaps": 419,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 172,
+        "pass_rush": 247,
+        "coverage": 0
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/darin-conley/176088",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "DeSean Watts",
+      "offense_snaps": null,
+      "defense_snaps": 179,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 101,
+        "pass_rush": 78,
+        "coverage": 0
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/desean-watts/176842",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Zaydrius Rainey-Sale",
+      "offense_snaps": null,
+      "defense_snaps": 484,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 211,
+        "pass_rush": 48,
+        "coverage": 225
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/zaydrius-rainey-sale/199508",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Xe'Ree Alexander",
+      "offense_snaps": null,
+      "defense_snaps": 341,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 165,
+        "pass_rush": 37,
+        "coverage": 139
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/xeree-alexander/175071",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Jacob Manu",
+      "offense_snaps": null,
+      "defense_snaps": 628,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 275,
+        "pass_rush": 37,
+        "coverage": 316
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/jacob-manu/158733",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Buddah Al-Uqdah",
+      "offense_snaps": null,
+      "defense_snaps": 236,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 112,
+        "pass_rush": 12,
+        "coverage": 112
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/taariq-al-uqdah/74119",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Rahshawn Clark",
+      "offense_snaps": null,
+      "defense_snaps": 431,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 171,
+        "pass_rush": 18,
+        "coverage": 242
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/rahshawn-clark/183634",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Jeron Jones",
+      "offense_snaps": null,
+      "defense_snaps": 414,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 164,
+        "pass_rush": 6,
+        "coverage": 244
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/jeron-jones/214837",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Dylan Robinson",
+      "offense_snaps": null,
+      "defense_snaps": 761,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 332,
+        "pass_rush": 7,
+        "coverage": 422
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/dylan-robinson/199528",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Emmanuel Karnley",
+      "offense_snaps": null,
+      "defense_snaps": 581,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 247,
+        "pass_rush": 5,
+        "coverage": 329
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/emmanuel-karnley/171856",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Elias Johnson",
+      "offense_snaps": null,
+      "defense_snaps": 30,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 12,
+        "pass_rush": 0,
+        "coverage": 18
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/elias-johnson/183640",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Rylon Dillard-Allen",
+      "offense_snaps": null,
+      "defense_snaps": 797,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 354,
+        "pass_rush": 2,
+        "coverage": 441
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/rylon-dillard-allen/199507",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Gavin Day",
+      "offense_snaps": null,
+      "defense_snaps": 57,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 30,
+        "pass_rush": 0,
+        "coverage": 27
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/gavin-day/215010",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Alex McLaughlin",
+      "offense_snaps": null,
+      "defense_snaps": 806,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 355,
+        "pass_rush": 19,
+        "coverage": 432
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/alex-mclaughlin/170717",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Rahim Wright Jr.",
+      "offense_snaps": null,
+      "defense_snaps": 6,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 1,
+        "pass_rush": 0,
+        "coverage": 5
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/rahim-wright/183649",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Derek Colman-Brusa (DCB)",
+      "offense_snaps": null,
+      "defense_snaps": 433,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 188,
+        "pass_rush": 245,
+        "coverage": 0
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/derek-colman-brusa/214788",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    },
+    {
+      "name": "Tyler Robles",
+      "offense_snaps": null,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "verified": false,
+      "notes": [
+        "Listed on PFF's 2026 kickers/punters grades table, which has no snap-count column.",
+        "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
+      ]
+    },
+    {
+      "name": "Hunter Green",
+      "offense_snaps": null,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "verified": false,
+      "notes": [
+        "Listed on PFF's 2026 kickers/punters grades table, which has no snap-count column.",
+        "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
+      ]
+    },
+    {
+      "name": "Luke Dunne",
+      "offense_snaps": null,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "verified": false,
+      "notes": [
+        "Specialist (holder / long snapper). No public PFF snap count found.",
+        "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
+      ]
+    },
+    {
+      "name": "Ryan Kean",
+      "offense_snaps": null,
+      "defense_snaps": null,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "verified": false,
+      "notes": [
+        "Specialist (holder / long snapper). No public PFF snap count found.",
+        "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
+      ]
+    },
+    {
+      "name": "Elijah Durr",
+      "offense_snaps": null,
+      "defense_snaps": 6,
+      "special_teams_snaps": null,
+      "total_snaps": null,
+      "defense_snap_breakdown": {
+        "run_defense": 1,
+        "pass_rush": 0,
+        "coverage": 5
+      },
+      "pff_defense_url": "https://www.pff.com/ncaa/players/elijah-durr/214988",
+      "verified": true,
+      "notes": [
+        "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
+      ]
+    }
+  ]
+}
