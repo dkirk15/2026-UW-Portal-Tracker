@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { APPEARANCES, initialStatusMap, PLAYERS } from "../src/lib/roster";
+import { APPEARANCES, depthSlidesFor, initialStatusMap, PLAYERS } from "../src/lib/roster";
 import { LISTED_DEFENSE_SNAPS, LISTED_OFFENSE_SNAPS, missingSnapPlayers, returningSnaps, snapCount, snapLabel } from "../src/lib/snaps";
 import { missingStatsPlayers, returningProduction, shortStatLine, STATS_BY_ID } from "../src/lib/stats";
 import { summarize } from "../src/lib/summary";
@@ -114,4 +114,27 @@ test("snap counts and position-aware lines use verified data", () => {
   assert.equal(APPEARANCES.find((item) => item.playerId === "justin-hylkema")?.number, "70");
   assert.equal(APPEARANCES.find((item) => item.playerId === "jeron-jones" && item.group === "CB1")?.number, "24");
   assert.equal(APPEARANCES.find((item) => item.playerId === "elias-johnson")?.number, "26");
+});
+
+test("depthSlidesFor returns ordered deduplicated slides for the requested position group", () => {
+  const dt1 = depthSlidesFor("elinneus-davis", { unit: "defense", group: "DT1" });
+  assert.deepEqual(dt1.slides.map((item) => item.playerId), ["elinneus-davis", "dcb", "kai-mcclendon"]);
+  assert.equal(dt1.initialIndex, 0);
+  assert.equal(dt1.groupLabel, "Defensive Tackle");
+
+  const dcbDefault = depthSlidesFor("dcb");
+  assert.deepEqual(dcbDefault.slides.map((item) => item.playerId), ["elinneus-davis", "dcb", "kai-mcclendon"]);
+  assert.equal(dcbDefault.initialIndex, 1);
+
+  const cb1 = depthSlidesFor("jeron-jones", { unit: "defense", group: "CB1" });
+  assert.deepEqual(cb1.slides.map((item) => item.playerId), ["dylan-robinson", "jeron-jones"]);
+  assert.equal(cb1.initialIndex, 1);
+
+  const nickel = depthSlidesFor("jeron-jones", { unit: "defense", group: "NICKEL" });
+  assert.deepEqual(nickel.slides.map((item) => item.playerId), ["rahshawn-clark", "jeron-jones"]);
+  assert.equal(nickel.initialIndex, 1);
+
+  const fg = depthSlidesFor("tyler-robles", { unit: "specialists", group: "FG" });
+  assert.deepEqual(fg.slides.map((item) => item.playerId), ["tyler-robles"]);
+  assert.equal(fg.initialIndex, 0);
 });

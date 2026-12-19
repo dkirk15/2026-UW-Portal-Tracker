@@ -187,3 +187,36 @@ export function initialStatusMap(): Record<string, Status> {
 export function appearancesFor(playerId: string): Appearance[] {
   return APPEARANCES.filter((item) => item.playerId === playerId);
 }
+
+export function depthSlidesFor(
+  playerId: string,
+  context?: { unit: Unit; group: string },
+): { slides: Appearance[]; initialIndex: number; groupLabel: string } {
+  const anchor =
+    (context &&
+      APPEARANCES.find(
+        (item) => item.playerId === playerId && item.unit === context.unit && item.group === context.group,
+      )) ||
+    (context && APPEARANCES.find((item) => item.unit === context.unit && item.group === context.group)) ||
+    appearancesFor(playerId)[0];
+
+  if (!anchor) {
+    return { slides: [], initialIndex: 0, groupLabel: "" };
+  }
+
+  const seen = new Set<string>();
+  const slides: Appearance[] = [];
+  for (const item of APPEARANCES) {
+    if (item.unit !== anchor.unit || item.group !== anchor.group) continue;
+    if (seen.has(item.playerId)) continue;
+    seen.add(item.playerId);
+    slides.push(item);
+  }
+
+  const foundIndex = slides.findIndex((item) => item.playerId === playerId);
+  return {
+    slides,
+    initialIndex: foundIndex >= 0 ? foundIndex : 0,
+    groupLabel: anchor.groupLabel,
+  };
+}

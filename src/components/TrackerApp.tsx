@@ -141,7 +141,7 @@ export function TrackerApp() {
   const [startersOnly, setStartersOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [pickerId, setPickerId] = useState<string | null>(null);
-  const [statsId, setStatsId] = useState<string | null>(null);
+  const [statsTarget, setStatsTarget] = useState<{ playerId: string; unit?: Unit; group?: string } | null>(null);
   const [view, setView] = useState<View>("chart");
   const [fullDepth, setFullDepth] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -162,7 +162,7 @@ export function TrackerApp() {
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setPickerId(null);
-      setStatsId(null);
+      setStatsTarget(null);
       setConfirmReset(false);
     }
     window.addEventListener("keydown", onKey);
@@ -254,13 +254,17 @@ export function TrackerApp() {
     } finally { busy.current = false; }
   };
 
+  function openStats(playerId: string, context?: { unit: Unit; group: string }) {
+    setStatsTarget({ playerId, unit: context?.unit, group: context?.group });
+  }
+
   function choosePlayer(id: string) {
     if (!session) {
-      if (PLAYER_BY_ID.has(id)) setStatsId(id);
+      if (PLAYER_BY_ID.has(id)) openStats(id);
       else window.location.hash = "roster";
       return;
     }
-    setStatsId(null);
+    setStatsTarget(null);
     setPending(null);
     setSaveError(null);
     setSource("");
@@ -294,7 +298,7 @@ export function TrackerApp() {
   }
 
   const pickerPlayer = pickerId ? SQUAD_BY_ID.get(pickerId) : null;
-  const statsPlayer = statsId ? PLAYER_BY_ID.get(statsId) : null;
+  const statsPlayer = statsTarget ? PLAYER_BY_ID.get(statsTarget.playerId) : null;
   const showFilters = view === "list" || (view === "chart" && filtersOpen);
 
   return (
@@ -533,10 +537,10 @@ export function TrackerApp() {
             : <p className="banner">Loading the depth chart…</p>
         ) : view === "portal" ? (
           <PortalBoard key={session?.name ?? "public"} sources={tracker.sources} statusMeta={tracker.statusMeta} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
-            onStats={(id) => PLAYER_BY_ID.has(id) ? setStatsId(id) : choosePlayer(id)} />
+            onStats={(id) => PLAYER_BY_ID.has(id) ? openStats(id) : choosePlayer(id)} />
         ) : view === "roster" || view === "projected" ? (
           <SeasonBoard key={view} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources} statusMeta={tracker.statusMeta}
-            projection={view === "projected"} edit={session ? choosePlayer : undefined} onStats={setStatsId} />
+            projection={view === "projected"} edit={session ? choosePlayer : undefined} onStats={openStats} />
         ) : view === "chart" ? (
           <>
             <DepthChartBoard
@@ -546,7 +550,7 @@ export function TrackerApp() {
               fullDepth={fullDepth}
               savingId={savingId}
               onPick={choosePlayer}
-              onStats={setStatsId}
+              onStats={openStats}
             />
             <StatusLegend />
           </>
@@ -585,7 +589,7 @@ export function TrackerApp() {
             savingId={savingId}
             statusFilter={statusFilter}
             onPick={choosePlayer}
-            onStats={setStatsId}
+            onStats={openStats}
             onShowAll={() => {
               setStatusFilter("all");
               setGoneOpen(false);
@@ -684,16 +688,17 @@ export function TrackerApp() {
         </div>
       ) : null}
 
-      {statsPlayer ? (
+      {statsTarget && statsPlayer && statuses ? (
         <PlayerStatsDrawer
-          playerId={statsPlayer.id}
-          playerName={displayName(statsPlayer.id, statsPlayer.name)}
-          status={statuses?.[statsPlayer.id] ?? "unmarked"}
-          saving={savingId === statsPlayer.id}
-          source={tracker?.sources[statsPlayer.id]}
-          evidence={tracker?.statusMeta?.[statsPlayer.id]}
-          onStatus={session ? (status) => { choosePlayer(statsPlayer.id); setPending(status); } : undefined}
-          onClose={() => setStatsId(null)}
+          playerId={statsTarget.playerId}
+          unit={statsTarget.unit}
+          group={statsTarget.group}
+          statuses={statuses}
+          sources={tracker?.sources}
+          statusMeta={tracker?.statusMeta}
+          savingId={savingId}
+          onStatus={session ? (id, status) => { choosePlayer(id); setPending(status); } : undefined}
+          onClose={() => setStatsTarget(null)}
         />
       ) : null}
 
@@ -795,7 +800,7 @@ function DepthChart({
   savingId: string | null;
   statusFilter: StatusFilter;
   onPick: (playerId: string) => void;
-  onStats: (playerId: string) => void;
+  onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
   onShowAll: () => void;
 }) {
   if (appearances.length === 0) {
@@ -842,7 +847,7 @@ function DepthChart({
                           <button
                             type="button"
                             className="who who-button"
-                            onClick={() => onStats(player.id)}
+                            onClick={() => onStats(player.id, { unit: appearance.unit, group: appearance.group })}
                             aria-label={`View 2026 stats for ${displayName(player.id, player.name)}`}
                           >
                             <p className="name">

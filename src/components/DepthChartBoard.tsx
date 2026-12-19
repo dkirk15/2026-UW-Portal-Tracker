@@ -105,7 +105,7 @@ export function DepthChartBoard({
   fullDepth: boolean;
   savingId: string | null;
   onPick: (playerId: string) => void;
-  onStats: (playerId: string) => void;
+  onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
   const [openSpot, setOpenSpot] = useState<string | null>(null);
   const phone = usePhoneFormation();
@@ -214,7 +214,7 @@ function FormationField({
   phone: boolean;
   onToggleSpot: (key: string) => void;
   onPick: (playerId: string) => void;
-  onStats: (playerId: string) => void;
+  onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
   return (
     <section className={`formation-field ${side}-field`}>
@@ -277,7 +277,7 @@ function SpotNode({
   phone: boolean;
   onToggle: () => void;
   onPick: (playerId: string) => void;
-  onStats: (playerId: string) => void;
+  onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
   const starter = depth[0];
   if (!starter) return null;
@@ -343,7 +343,7 @@ function DepthList({
   matchIds: Set<string>;
   savingId: string | null;
   onPick: (playerId: string) => void;
-  onStats: (playerId: string) => void;
+  onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
   const rows = spots.flatMap((spot) => depthFor(spot).slice(1).map((appearance) => ({ spot, appearance })));
   if (rows.length === 0) return null;
@@ -384,7 +384,7 @@ function DepthChip({
   savingId: string | null;
   labelStyle: "compact" | "full";
   onPick: (playerId: string) => void;
-  onStats: (playerId: string) => void;
+  onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return null;
@@ -393,7 +393,7 @@ function DepthChip({
   const snaps = snapText(player.id);
   return (
     <div className={`depth-chip status-${status}${dimmed ? " is-dimmed" : ""}`}>
-      <button type="button" className="depth-chip-who" onClick={() => onStats(player.id)}>
+      <button type="button" className="depth-chip-who" onClick={() => onStats(player.id, { unit: appearance.unit, group: appearance.group })}>
         <strong>
           {label ? `${label} ` : ""}#{appearance.number} {lastName(player.id, player.name)}
         </strong>
@@ -438,7 +438,7 @@ function PlayerCard({
   savingId: string | null;
   phone: boolean;
   onPick: (playerId: string) => void;
-  onStats: (playerId: string) => void;
+  onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return null;
@@ -451,7 +451,7 @@ function PlayerCard({
       <button
         type="button"
         className="player-card-main"
-        onClick={() => onStats(player.id)}
+        onClick={() => onStats(player.id, { unit: appearance.unit, group: appearance.group })}
         aria-label={`View 2026 stats for ${name}`}
       >
         <span className="player-card-pos">
@@ -473,7 +473,7 @@ function PlayerCard({
       <button
         type="button"
         className={`player-card-status status-${status}`}
-        onClick={() => (phone ? onStats(player.id) : onPick(player.id))}
+        onClick={() => (phone ? onStats(player.id, { unit: appearance.unit, group: appearance.group }) : onPick(player.id))}
         aria-label={
           phone
             ? `Open ${name}, currently ${STATUS_META[status].label}`
