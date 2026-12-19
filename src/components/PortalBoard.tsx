@@ -1,0 +1,175 @@
+import { useState, type FormEvent } from "react";
+import { portalBoard, POSITIONS, SEASON, STAGES, type Arrival } from "@/lib/portal";
+import { snapLabel } from "@/lib/snaps";
+import type { StatusMap } from "@/lib/types";
+import styles from "./PortalBoard.module.css";
+
+import type { Save } from "./EditorControls";
+import { reportedPlans, SQUAD, SQUAD_BY_ID, INTENT } from "@/lib/squad";
+
+export function PortalBoard({ statuses, sources, arrivals, onStats, save }: {
+  statuses: StatusMap; sources: Record<string, string>; arrivals: Arrival[]; onStats: (id: string) => void; save?: Save;
+}) {
+  const plans = SQUAD.filter(({ id }) => reportedPlans.has(id) && statuses[id] === "unmarked" && !sources[id]);
+  const [editing, setEditing] = useState<Arrival | "new" | null>(null);
+  const [query, setQuery] = useState("");
+
+  function reload() {
+    setEditing(null);
+    setQuery("");
+  }
+
+  const { rooms, outgoing, net } = portalBoard(statuses, arrivals);
+  const matches = arrivals.filter((player) =>
+    [player.name, player.school, player.position, player.stage].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+  );
+
+  return (
+    <section className={styles.board} aria-label="Washington transfer portal">
+      <header className={styles.header}>
+        <div>
+          <p>Washington · {SEASON} roster</p>
+          <h2>Transfer portal</h2>
+        </div>
+        <dl>
+          <div><dt>In</dt><dd>{arrivals.length}</dd></div>
+          <div><dt>Out</dt><dd>{outgoing.length}</dd></div>
+          <div><dt>Net listed</dt><dd>{net > 0 ? "+" : ""}{net}</dd></div>
+        </dl>
+      </header>
+      <p className={styles.note}>
+        Net counts incoming transfers minus players marked Portal out on the full roster.
+        Reported plans, graduation and the NFL draft are excluded.
+      </p>
+
+      <div className={styles.columns}>
+        <section className={styles.panel}>
+          <div className={styles.title}>
+            <h3>Incoming to UW</h3>
+            {save && !editing && (
+              <button type="button" className="chip active" onClick={() => setEditing("new")}>+ Add transfer</button>
+            )}
+          </div>
+          {editing && save && <ArrivalEditor player={editing === "new" ? undefined : editing} save={save}
+            onSaved={reload} onCancel={() => setEditing(null)} />}
+          {!arrivals.length && !editing && (
+            <p className={styles.empty}>No incoming transfers listed yet. Each addition will show the player’s position,
+              previous school and a link to the announcement.</p>
+          )}
+          {arrivals.length > 0 && !editing && (
+            <>
+              <input type="search" value={query} aria-label="Search incoming transfers"
+                placeholder="Name, school, position or status" onChange={(event) => setQuery(event.target.value)} />
+              {!matches.length && <p role="status">No matching transfers. <button className="chip" onClick={() => setQuery("")}>Clear search</button></p>}
+              {matches.map((player) => (
+                <article key={player.id} className={styles.row}>
+                  <span className={styles.position}>{player.position}</span>
+                  <div>
+                    <h4>{player.name}</h4>
+                    <p>From {player.school}</p>
+                    <a href={player.source} target="_blank" rel="noreferrer" aria-label={`Source for ${player.name} on ${new URL(player.source).hostname}`}>
+                      {new URL(player.source).hostname.replace(/^www\./, "")} ↗
+                    </a>
+                  </div>
+                  <div className={styles.stage}>
+                    <strong>{player.stage}</strong>
+                    <time dateTime={player.announced}>{new Date(player.announced).toLocaleDateString("en-US", {
+                      month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+                    })}</time>
+                    {save && <button className={styles.edit} aria-label={`Edit ${player.name}`}
+                      onClick={() => setEditing(player)}>Edit</button>}
+                  </div>
+                </article>
+              ))}
+            </>
+          )}
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.title}><h3>Entering the portal from UW</h3></div>
+          {!outgoing.length && <p className={styles.empty}>No UW players are currently marked Portal out.</p>}
+          {!!plans.length && <p className={styles.note}><a href={INTENT} target="_blank" rel="noreferrer">Reported plans to enter</a> · {plans.map((p) => p.name).join(", ")}</p>}
+          {outgoing.map((player) => (
+            <div key={player.id} className={styles.row}>
+              <span className={styles.position}>{player.position}</span>
+              <span>{SQUAD_BY_ID.get(player.id)?.chartName || save ?
+                <button className={styles.edit} onClick={() => onStats(player.id)}><b>{player.name}</b></button> :
+                <b>{player.name}</b>}<small>{snapLabel(player.id)} · 2026</small></span>
+              {sources[player.id] && <a href={sources[player.id]} target="_blank" rel="noreferrer">Source ↗</a>}
+            </div>
+          ))}
+        </section>
+      </div>
+      <section className={styles.panel}>
+        <div className={styles.title}><h3>Roster by position</h3></div>
+        <p className={styles.note}>Each player counts once. Gone includes all departure reasons. Transfers in are separate from returning production.</p>
+        <table>
+          <thead><tr><th scope="col">Pos</th><th scope="col">Back</th><th scope="col">Waiting</th>
+            <th scope="col">Unmarked</th><th scope="col">Gone</th><th scope="col">In</th></tr></thead>
+          <tbody>
+            {rooms.map((room) => (
+              <tr key={room.position}>
+                <th scope="row">{room.position}</th>
+                <td>{room.back}</td><td>{room.waiting}</td><td>{room.unmarked}</td>
+                <td className={room.gone ? styles.loss : undefined}>{room.gone}</td>
+                <td className={room.incoming ? styles.gain : undefined}>{room.incoming}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className={styles.note}>Groups follow UW roster positions. ST includes kickers, punters and long snappers. Signed freshmen are in the full roster.</p>
+      </section>
+    </section>
+  );
+}
+
+function ArrivalEditor({ player, save, onSaved, onCancel }: {
+  player?: Arrival;
+  save: Save;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    if (data.get("action") === "remove" && !window.confirm(`Remove ${player?.name} from incoming transfers?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await save("arrivals", { ...Object.fromEntries(data), id: player?.id, revision: player?.revision });
+      onSaved();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this transfer.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <label>Player name<input autoFocus required maxLength={100} name="name" defaultValue={player?.name} /></label>
+      <label>Previous school<input required maxLength={100} name="school" defaultValue={player?.school} /></label>
+      <label>Position<select required name="position" defaultValue={player?.position ?? ""}>
+        <option value="" disabled>Select position</option>
+        {POSITIONS.map((p) => <option key={p}>{p}</option>)}
+      </select></label>
+      <label>Status<select name="stage" defaultValue={player?.stage}>
+        {STAGES.map((stage) => <option key={stage}>{stage}</option>)}
+      </select></label>
+      <label>Announcement date<input required type="date" name="announced" defaultValue={player?.announced} /></label>
+      <label>Source link<input required type="url" name="source" maxLength={2048} placeholder="https://" defaultValue={player?.source} /></label>
+
+      {error && <p className="banner error" role="alert">{error}</p>}
+      <div className="chip-row">
+        <button className="chip active" disabled={busy} type="submit" name="action" value={player ? "edit" : "add"}>
+          {busy ? "Saving…" : "Save transfer"}
+        </button>
+        <button className="chip" disabled={busy} type="button" onClick={onCancel}>Cancel</button>
+        {player && <button className="reset" disabled={busy} type="submit" name="action" value="remove">Remove</button>}
+      </div>
+    </form>
+  );
+}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DepthChartBoard } from "@/components/DepthChartBoard";
 import { PlayerStatsDrawer } from "@/components/PlayerStatsDrawer";
+import { PortalBoard } from "@/components/PortalBoard";
 import { ProductionPanel } from "@/components/ProductionPanel";
 import { StatusIcon } from "@/components/StatusIcon";
 import { StatusPicker } from "@/components/StatusPicker";
@@ -22,13 +23,22 @@ import {
   isStarterRole,
 } from "@/lib/types";
 
+import { SeasonBoard } from "./SeasonBoard";
+import { EditorControls, type Session, type Save } from "./EditorControls";
+import { SQUAD_BY_ID } from "@/lib/squad";
+import type { Arrival } from "@/lib/portal";
+
 type TrackerPayload = {
+  revision: number;
+  arrivals: Arrival[];
+  sources: Record<string, string>;
   updatedAt: string;
   statuses: StatusMap;
   summary: ReturnType<typeof summarize>;
 };
 
-type View = "chart" | "production" | "list";
+const VIEWS = { chart: "Bowl Chart", projected: "2027 Depth", roster: "Full Roster", portal: "Transfers", production: "Production", list: "Chart List" };
+type View = keyof typeof VIEWS;
 
 const UNIT_LABEL: Record<Unit, string> = {
   offense: "Offense",
@@ -110,8 +120,13 @@ function appearanceMatches(
 }
 
 export function TrackerApp() {
-  const [statuses, setStatuses] = useState<StatusMap | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [tracker, setTracker] = useState<TrackerPayload | null>(null);
+  const statuses = tracker?.statuses;
+  const updatedAt = tracker?.updatedAt ?? null;
+  const [session, setSession] = useState<Session | null>(null);
+  const busy = useRef(false);
+  const [pending, setPending] = useState<Status | null>(null);
+  const [source, setSource] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -127,6 +142,16 @@ export function TrackerApp() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+
+  useEffect(() => {
+    function syncView() {
+      const hash = window.location.hash.slice(1);
+      setView(Object.hasOwn(VIEWS, hash) ? hash as View : "chart");
+    }
+    syncView();
+    window.addEventListener("hashchange", syncView);
+    return () => window.removeEventListener("hashchange", syncView);
+  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -148,8 +173,7 @@ export function TrackerApp() {
       })
       .then((payload) => {
         if (cancelled) return;
-        setStatuses(payload.statuses);
-        setUpdatedAt(payload.updatedAt);
+        setTracker(payload);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -159,6 +183,29 @@ export function TrackerApp() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (session || !tracker) return;
+    const controller = new AbortController();
+    async function refresh() {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/tracker", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) return;
+        const next: TrackerPayload = await response.json();
+        if (!controller.signal.aborted) setTracker((prev) => !prev || next.revision > prev.revision ? next : prev);
+      } catch {
+        // Keep the last good snapshot available while disconnected.
+      }
+    }
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [session, tracker]);
 
   const summary = useMemo(() => (statuses ? summarize(statuses) : null), [statuses]);
   const production = useMemo(() => (statuses ? returningProduction(statuses) : null), [statuses]);
@@ -186,49 +233,54 @@ export function TrackerApp() {
   const activeFilterCount =
     (query.trim() ? 1 : 0) + (unitFilter !== "all" ? 1 : 0) + (view === "list" && startersOnly ? 1 : 0);
 
-  async function updateStatus(playerId: string, status: Status) {
-    if (!statuses) return;
-    const previous = statuses[playerId];
-    setStatuses({ ...statuses, [playerId]: status });
-    setPickerId(null);
-    setSavingId(playerId);
+  const save: Save = async (action, data) => {
+    if (!session || !tracker || busy.current) throw new Error("Wait for the current edit to finish.");
+    busy.current = true;
     setSaveError(null);
     try {
-      const response = await fetch("/api/status", {
+      const response = await fetch("/api/" + action, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playerId, status }),
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.key },
+        body: JSON.stringify({ ...data, version: tracker.revision }),
       });
-      const payload = (await response.json()) as TrackerPayload & { error?: string };
-      if (!response.ok) throw new Error(payload.error || "Could not save that status");
-      setStatuses(payload.statuses);
-      setUpdatedAt(payload.updatedAt);
-    } catch (error) {
-      setStatuses((current) => (current ? { ...current, [playerId]: previous } : current));
-      setSaveError(error instanceof Error ? error.message : "Could not save that status");
-    } finally {
-      setSavingId(null);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not publish this change.");
+      setTracker(result);
+    } finally { busy.current = false; }
+  };
+
+  function choosePlayer(id: string) {
+    if (!session) {
+      if (PLAYER_BY_ID.has(id)) setStatsId(id);
+      else window.location.hash = "roster";
+      return;
     }
+    setStatsId(null);
+    setPending(null);
+    setSaveError(null);
+    setSource("");
+    setPickerId(id);
+  }
+
+  async function updateStatus(playerId: string) {
+    setSavingId(playerId);
+    try {
+      await save("status", { playerId, status: pending, source });
+      setPickerId(null);
+    } catch (error) { setSaveError((error as Error).message); }
+    finally { setSavingId(null); }
   }
 
   async function resetSnapshot() {
     setResetting(true);
-    setSaveError(null);
     try {
-      const response = await fetch("/api/reset", { method: "POST" });
-      const payload = (await response.json()) as TrackerPayload & { error?: string };
-      if (!response.ok) throw new Error(payload.error || "Could not reset the tracker");
-      setStatuses(payload.statuses);
-      setUpdatedAt(payload.updatedAt);
+      await save("reset", {});
       setConfirmReset(false);
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Could not reset the tracker");
-    } finally {
-      setResetting(false);
-    }
+    } catch (error) { setSaveError((error as Error).message); }
+    finally { setResetting(false); }
   }
 
-  const pickerPlayer = pickerId ? PLAYER_BY_ID.get(pickerId) : null;
+  const pickerPlayer = pickerId ? SQUAD_BY_ID.get(pickerId) : null;
   const statsPlayer = statsId ? PLAYER_BY_ID.get(statsId) : null;
   const showFilters = view === "list" || (view === "chart" && filtersOpen);
 
@@ -245,7 +297,7 @@ export function TrackerApp() {
         {loadError ? <p className="banner error">{loadError}</p> : null}
         {saveError ? <p className="banner error">{saveError}</p> : null}
 
-        <section className="kpi-strip" aria-live="polite" aria-label="Roster status summary">
+        {(view === "chart" || view === "list") && <section className="kpi-strip" aria-live="polite" aria-label="Roster status summary">
           <div className="kpi-starters">
             <strong>{summary ? summary.returningStarters : "—"}</strong>
             <span>Starters Back</span>
@@ -259,8 +311,8 @@ export function TrackerApp() {
             }}
           >
             {summary
-              ? `${summary.counts.graduating} Grad · ${summary.counts.draft} Draft · ${summary.counts.portal} Portal`
-              : "— Grad · — Draft · — Portal"}
+              ? `${summary.counts.graduating} Grad · ${summary.counts.draft} Draft · ${summary.counts.portal} Portal out`
+              : "— Grad · — Draft · — Portal out"}
           </button>
           <div className="kpi-pills" role="group" aria-label="Filter by status">
             <KpiPill
@@ -377,38 +429,15 @@ export function TrackerApp() {
               </button>
             </div>
           ) : null}
-        </section>
+        </section>}
 
         <div className="nav-bar">
-          <div className="segmented" role="tablist" aria-label="Tracker view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "chart"}
-              className={view === "chart" ? "active" : ""}
-              onClick={() => setView("chart")}
-            >
-              Depth Chart
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "production"}
-              className={view === "production" ? "active" : ""}
-              onClick={() => setView("production")}
-            >
-              Production
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "list"}
-              className={view === "list" ? "active" : ""}
-              onClick={() => setView("list")}
-            >
-              Roster List
-            </button>
-          </div>
+          <nav className="segmented tracker-nav" aria-label="Tracker view">
+            {Object.entries(VIEWS).map(([key, label]) => (
+              <a key={key} href={`#${key}`} aria-current={view === key ? "page" : undefined}
+                className={view === key ? "active" : ""}>{label}</a>
+            ))}
+          </nav>
 
           {view === "chart" ? (
             <div className="nav-actions">
@@ -432,6 +461,7 @@ export function TrackerApp() {
           ) : null}
         </div>
 
+        {tracker && <EditorControls session={session} change={setSession} save={save} revision={tracker.revision} />}
         {showFilters ? (
           <section className="toolbar compact" aria-label="Filters">
             <label className="search">
@@ -477,8 +507,15 @@ export function TrackerApp() {
           </section>
         ) : null}
 
-        {!statuses ? (
-          <p className="banner">Loading the depth chart…</p>
+        {!statuses || !tracker ? (
+          loadError ? <button className="chip" onClick={() => window.location.reload()}>Retry</button>
+            : <p className="banner">Loading the depth chart…</p>
+        ) : view === "portal" ? (
+          <PortalBoard key={session?.name ?? "public"} sources={tracker.sources} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
+            onStats={(id) => PLAYER_BY_ID.has(id) ? setStatsId(id) : choosePlayer(id)} />
+        ) : view === "roster" || view === "projected" ? (
+          <SeasonBoard key={view} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources}
+            projection={view === "projected"} edit={session ? choosePlayer : undefined} onStats={setStatsId} />
         ) : view === "chart" ? (
           <>
             <DepthChartBoard
@@ -487,7 +524,7 @@ export function TrackerApp() {
               unitFilter={unitFilter}
               fullDepth={fullDepth}
               savingId={savingId}
-              onPick={setPickerId}
+              onPick={choosePlayer}
               onStats={setStatsId}
             />
             <StatusLegend />
@@ -515,9 +552,8 @@ export function TrackerApp() {
               Starts at 17 from {SNAPSHOT_LABEL}. Co-starters and the handwritten + DCB note count once.
             </p>
             <p className="summary-note">
-              Returning starters are 17 unique offense and defense starters, including + DCB. Unit cards show
-              9 + 8 + 1 because Dezmen Roebuck counts in both Offense and Specialists. The 18 Back players are
-              those 17 starters plus backup DeSean Watts.
+              Players can count in multiple units. Overall totals count each player once, including specialists.
+              Incoming transfers are listed separately in the <a href="#portal">transfer portal</a>.
             </p>
             {production ? <ProductionPanel panel={production} /> : null}
           </section>
@@ -527,26 +563,28 @@ export function TrackerApp() {
             statuses={statuses}
             savingId={savingId}
             statusFilter={statusFilter}
-            onPick={setPickerId}
+            onPick={choosePlayer}
             onStats={setStatsId}
             onShowAll={() => {
               setStatusFilter("all");
               setGoneOpen(false);
+              setQuery("");
+              setUnitFilter("all");
+              setStartersOnly(false);
             }}
           />
         )}
 
-        <div className="utility-bar">
-          <p className="updated">Last updated {formatUpdated(updatedAt)}</p>
-          <button type="button" className="reset" onClick={() => setConfirmReset(true)}>
+        {statuses && <div className="utility-bar">
+          <p className="updated">Tracker updated {formatUpdated(updatedAt)}</p>
+          {session?.owner && <button type="button" className="reset" onClick={() => setConfirmReset(true)}>
             Reset to Softy&apos;s Dec 18 Snapshot
-          </button>
-        </div>
+          </button>}
+        </div>}
 
         <footer className="credit">
           <p>
-            2026 Husky Depth Chart for the Independence Bowl, tracking the 2027 roster. Tap a status to
-            update it. Repeated names stay linked, so one change updates every spot that player is listed.
+            2026 Husky Depth Chart for the Independence Bowl, tracking the 2027 roster. Shared edits require editor access. Repeated names stay linked, so one change updates every spot that player is listed.
           </p>
           <p>
             Source: Dave &quot;Softy&quot; Mahler (
@@ -583,7 +621,7 @@ export function TrackerApp() {
         </footer>
       </main>
 
-      {pickerPlayer && statuses ? (
+      {session && pickerPlayer && statuses ? (
         <div className="sheet-backdrop" onClick={() => setPickerId(null)}>
           <div
             className="sheet"
@@ -595,16 +633,23 @@ export function TrackerApp() {
             <p className="sheet-kicker">Update status</p>
             <h2 id="status-sheet-title">{displayName(pickerPlayer.id, pickerPlayer.name)}</h2>
             <p className="sheet-copy">
-              This updates every depth-chart spot for this player.
+              This publishes a change to the shared roster.
               {appearancesFor(pickerPlayer.id).length > 1
                 ? ` Listed ${appearancesFor(pickerPlayer.id).length} times.`
                 : ""}
             </p>
             <StatusPicker
               variant="sheet"
-              value={statuses[pickerPlayer.id] ?? "unmarked"}
-              onPick={(status) => updateStatus(pickerPlayer.id, status)}
+              value={pending ?? statuses[pickerPlayer.id] ?? "unmarked"}
+              onPick={setPending}
+              disabled={!!savingId}
             />
+            <form className="editor-source" onSubmit={(e) => { e.preventDefault(); void updateStatus(pickerPlayer.id); }}>
+              <label>Public source link<input type="url" required placeholder="https://" value={source} maxLength={2048}
+                onChange={(e) => setSource(e.target.value)} /></label>
+              {saveError && <p role="alert">{saveError}</p>}
+              <button className="chip active" disabled={!pending || !!savingId}>Publish status</button>
+            </form>
             <button type="button" className="sheet-cancel" onClick={() => setPickerId(null)}>
               Cancel
             </button>
@@ -618,12 +663,13 @@ export function TrackerApp() {
           playerName={displayName(statsPlayer.id, statsPlayer.name)}
           status={statuses?.[statsPlayer.id] ?? "unmarked"}
           saving={savingId === statsPlayer.id}
-          onStatus={(status) => updateStatus(statsPlayer.id, status)}
+          source={tracker?.sources[statsPlayer.id]}
+          onStatus={session ? (status) => { choosePlayer(statsPlayer.id); setPending(status); } : undefined}
           onClose={() => setStatsId(null)}
         />
       ) : null}
 
-      {confirmReset ? (
+      {confirmReset && session?.owner ? (
         <div className="sheet-backdrop" onClick={() => !resetting && setConfirmReset(false)}>
           <div
             className="sheet"
@@ -635,8 +681,9 @@ export function TrackerApp() {
             <p className="sheet-kicker">Confirm reset</p>
             <h2 id="reset-title">Restore Softy&apos;s Dec 18 snapshot?</h2>
             <p className="sheet-copy">
-              This replaces every saved status with Softy&apos;s Dec 18 markings, including 17 returning starters and 5 graduating seniors.
+              This resets {PLAYERS.filter((p) => statuses?.[p.id] !== p.initialStatus).length} changed bowl-chart statuses and clears the 50 chart players’ source overrides. Other roster players and arrivals stay unchanged.
             </p>
+            {saveError && <p role="alert">{saveError}</p>}
             <div className="sheet-actions">
               <button type="button" className="sheet-cancel" onClick={() => setConfirmReset(false)} disabled={resetting}>
                 Keep current statuses
@@ -794,7 +841,7 @@ function DepthChart({
                             type="button"
                             className={`badge status-${status}`}
                             onClick={() => onPick(player.id)}
-                            aria-label={`Change status for ${player.name}, currently ${STATUS_META[status].label}`}
+                            aria-label={`Status for ${player.name}, currently ${STATUS_META[status].label}`}
                           >
                             {savingId === player.id ? (
                               "Saving"

@@ -1,5 +1,6 @@
 "use client";
 
+import { STATUS_META } from "@/lib/statusMeta";
 import { StatusPicker } from "@/components/StatusPicker";
 import { PLAYER_BY_ID } from "@/lib/roster";
 import { formatStat, statsFor } from "@/lib/stats";
@@ -17,6 +18,7 @@ export function PlayerStatsDrawer({
   playerName,
   status,
   saving,
+  source,
   onStatus,
   onClose,
 }: {
@@ -24,7 +26,8 @@ export function PlayerStatsDrawer({
   playerName: string;
   status: Status;
   saving: boolean;
-  onStatus: (status: Status) => void;
+  source?: string;
+  onStatus?: (status: Status) => void;
   onClose: () => void;
 }) {
   const stats = statsFor(playerId);
@@ -71,7 +74,9 @@ export function PlayerStatsDrawer({
         <div className="stats-body">
           {stats ? (
             <>
-              <StatusPicker variant="drawer" value={status} disabled={saving} onPick={onStatus} />
+              {onStatus ? <StatusPicker variant="drawer" value={status} disabled={saving} onPick={onStatus} /> :
+                <strong>{STATUS_META[status].label}</strong>}
+              {source && <p><a href={source} target="_blank" rel="noreferrer">Status source</a></p>}
               <p className="stats-gp">
                 {stats.games_played} GP · {stats.games_started} GS
               </p>

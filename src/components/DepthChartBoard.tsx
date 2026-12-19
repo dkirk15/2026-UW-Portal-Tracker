@@ -407,7 +407,7 @@ function DepthChip({
         type="button"
         className={`depth-chip-status status-${status}`}
         onClick={() => onPick(player.id)}
-        aria-label={`Change status for ${name}, currently ${STATUS_META[status].label}`}
+        aria-label={`Status for ${name}, currently ${STATUS_META[status].label}`}
       >
         {savingId === player.id ? (
           "…"
@@ -477,8 +477,8 @@ function PlayerCard({
         onClick={() => (phone ? onStats(player.id) : onPick(player.id))}
         aria-label={
           phone
-            ? `Open ${name} to edit status, currently ${STATUS_META[status].label}`
-            : `Change status for ${name}, currently ${STATUS_META[status].label}`
+            ? `Open ${name}, currently ${STATUS_META[status].label}`
+            : `Status for ${name}, currently ${STATUS_META[status].label}`
         }
       >
         {savingId === player.id ? (

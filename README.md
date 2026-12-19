@@ -4,24 +4,50 @@ Interactive tracker built from Dave "Softy" Mahler's marked-up 2026 Husky Depth 
 
 - Yellow = Back
 - Pink = Waiting
-- X = Gone
+- X = Gone, now split into Graduating, NFL Draft, and Portal out
 - Unmarked stays unmarked
 
 The snapshot starts at 17 returning starters. Status edits are saved on the server and shared across reloads and devices.
 
 Returning production uses official GoHuskies 2026 stats through the 12-game regular season. Players marked Back are counted once, including Dezmen Roebuck, Geirean Hatchett, Jeron Jones, and Hunter Green. The handwritten `+ DCB` note is Derek Colman-Brusa.
 
-Snap counts are PFF 2026 regular-season totals for listed players. Tyler Robles, Hunter Green, Luke Dunne, and Ryan Kean have no public PFF snap counts, so the tracker shows those as unpublished. Use Depth Chart or Roster List to switch views.
+Snap counts are PFF 2026 regular-season totals for listed players. Tyler Robles, Hunter Green, Luke Dunne, and Ryan Kean have no public PFF snap counts, so the tracker shows those as unpublished.
+
+## Tracking transfers
+
+Open **Transfers** or share the site URL ending in `/#portal`. Use **Add transfer** for a 2027 UW commitment, signing or enrollment. Enter the previous school, position group, announcement date and a public HTTPS source. Update the same player as the stage changes. Use **Edit → Remove** to retract a listing. These are manually maintained records. There is no automatic import.
+
+Mark any 2026 player **Portal out** from Full Roster. The board counts each departing player once. Reports of intent are listed separately. Net listed covers tracked arrivals minus roster players marked Portal out. A chart reset only restores the original 50 statuses and clears their source overrides.
+
+## Roster and projections
+
+- **Bowl Chart** and **Chart List** cover the original 50 players at 55 spots. Production uses the same population and keeps its original denominators.
+- **Full Roster** (`/#roster`) tracks 103 people from the [online roster](https://gohuskies.com/sports/football/roster/2026) and [bowl guide](https://gohuskies.com/documents/download/2026/12/8/2026_UW_FB_Indy_Bowl_Guide.pdf), plus [26 December signees](https://gohuskies.com/news/2026/12/2/uw-football-adds-25-high-school-athletes-on-signing-day) and saved transfers. The 2027 filter includes returning players, signees and transfer commitments. Source data was checked December 19, 2026. Keep the JSON files in `src/data` and existing player IDs stable when updating these snapshots. Preserve bowl-chart aliases.
+- **2027 Depth** (`/#projected`) promotes returning players by original chart order and lists newcomers as candidates. Try different starters and optionally include Waiting players. Leaving the view clears private selections. UW roster positions determine position groups. Experience totals include only known bowl-chart snaps or OL starts. No prior-school production is counted as returning UW production.
+
+## Editor access and recovery
+
+Every environment starts read-only unless a server-side key is configured. Use long independent random values. Place local credentials in the ignored `.env.local` file and configure separate production secrets through your host. Use HTTPS on the public site. Never use a public Next.js environment prefix for credentials.
+
+- Set `PORTAL_OWNER_KEY` for the owner. Only the owner can reset the bowl chart or restore history.
+- Set one `PORTAL_EDITOR_KEY_<NAME>` per editor, such as `PORTAL_EDITOR_KEY_ALEX`. The suffix identifies the editor in history. The original `PORTAL_EDITOR_KEY` is also supported as a single generic editor. Rotate or remove an individual key and restart the server to revoke access.
+- Open **Editor sign-in** under the navigation and enter your key. The browser keeps it in memory until sign-out or reload. Edit a status and provide a public HTTPS source before publishing. The Transfers tab offers Add, Edit and Remove when signed in.
+- **Refresh history** lists changes since migration 004. **Restore before** restores all tracked statuses, sources and arrivals to the state just before a selected change. That also reverses later changes. Restoration records a new change and keeps prior history. It cannot restore edits from before logging began.
+- All writes require the current tracker version. Stale edits are rejected. Reload and sign in again before retrying. Public views refresh on focus and every minute while visible. The tracker does not automatically publish external reports.
 
 ## Local development
 
 ```bash
-npm install
+npm ci
 npm test
-env -u DATABASE_URL npm run dev
+npm run dev
 ```
 
-Without `DATABASE_URL`, the app stores statuses in a local PGlite database under `.pglite/`.
+For isolated development, leave `DATABASE_URL` and `CURSOR_APP_ID` unset. Development PGlite stores records under `.pglite/` and runs migrations on first access. A standalone production process without a database uses temporary memory. A published Cursor app requires a database.
+
+For persistence in production, provide PostgreSQL via `DATABASE_URL`. The build runs `node scripts/migrate.mjs` after Next compiles. Supply the database environment to the migration process before serving traffic, including migrations 003 for transfers and 004 for versioned changes. Run migrations with the intended database environment explicitly set. The standalone migration script does not load Next.js environment files.
+
+See the [December 2026 review](docs/tracker-review.md) for coverage limits, priorities and validation.
 
 ## Source
 

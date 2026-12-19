@@ -38,11 +38,11 @@ export const STATUS_META: Record<Status, StatusMeta> = {
     legendDesc: "Pro draft",
   },
   portal: {
-    label: "Portal",
+    label: "Portal out",
     cardLabel: "Portal",
-    compactLabel: "Portal",
+    compactLabel: "Portal out",
     microLabel: "PORTAL",
-    legendDesc: "Transfer portal",
+    legendDesc: "Leaving UW via the portal",
   },
   unmarked: {
     label: "Unmarked",
