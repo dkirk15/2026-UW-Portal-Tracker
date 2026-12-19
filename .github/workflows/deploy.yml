@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
-      url: https://uw-portal-tracker.dkirk15.workers.dev
+      url: https://dawgportal.com
     env:
       CF_SEND_TELEMETRY: "false"
     steps:
@@ -53,8 +53,8 @@ jobs:
         run: npx --no-install cf deploy --prebuilt --message "GitHub main $GITHUB_SHA"
       - name: Check the live tracker and public access
         run: |
-          site=https://uw-portal-tracker.dkirk15.workers.dev
-          curl -fsS --retry 4 --max-time 20 "$site/" | grep -q 'UW Husky Football Portal Tracker'
+          site=https://dawgportal.com
+          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 "$site/" | grep -q 'UW Husky Football Portal Tracker'
           curl -fsS --retry 4 --max-time 20 "$site/api/tracker" |
             jq -e '(.revision | type == "number") and (.statuses | length > 0) and (.arrivals | type == "array")'
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/api/editor")" = 403
