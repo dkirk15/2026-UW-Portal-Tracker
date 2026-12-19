@@ -8,6 +8,7 @@ type Entry = { revision: number; description: string; changed_at: string; editor
 export type Save = (action: "status" | "reset" | "restore" | "arrivals", data: object) => Promise<void>;
 
 type QueueMeta = {
+  targetedUndo?: boolean;
   candidates: CandidateView[];
   runs: IngestionRunView[];
   autoPublishEnabled: boolean;
@@ -42,6 +43,7 @@ export function EditorControls({
   onTrackerUpdate?: (tracker: TrackerSnapshotPayload) => void;
 }) {
   const [history, setHistory] = useState<Entry[]>([]);
+  const [preview, setPreview] = useState<{ label: string; reason: string }[]>([]);
   const [queue, setQueue] = useState<QueueMeta | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -63,6 +65,9 @@ export function EditorControls({
       setHistory(data.history);
       if (queueRes.ok) {
         setQueue((await queueRes.json()) as QueueMeta);
+      } else {
+        setQueue(null);
+        setError("Signed in, but the review queue could not be loaded. Try refreshing.");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign-in failed.");
@@ -75,12 +80,15 @@ export function EditorControls({
     if (!session || checking) return;
     if (
       action === "undo" &&
-      !window.confirm("Undo this auto-published change and restore the tracker to immediately before it?")
+      !window.confirm(queue?.targetedUndo
+        ? "Undo this automatic change? Other roster edits will be preserved."
+        : "Restore the entire roster to before this automatic change? This also reverses later edits.")
     ) {
       return;
     }
     setChecking(true);
     setError("");
+    setPreview([]);
     setNotice("");
     try {
       const response = await fetch("/api/candidates", {
@@ -89,12 +97,13 @@ export function EditorControls({
           "Content-Type": "application/json",
           Authorization: "Bearer " + session.key,
         },
-        body: JSON.stringify({ action, candidateId, version: revision }),
+        body: JSON.stringify({ action, candidateId, version: revision, updatedAt: queue?.candidates.find(c => c.id === candidateId)?.updatedAt }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update review item.");
       if (data.tracker && onTrackerUpdate) onTrackerUpdate(data.tracker);
       setQueue({
+        targetedUndo: data.targetedUndo,
         candidates: data.candidates,
         runs: data.runs,
         autoPublishEnabled: data.autoPublishEnabled,
@@ -117,6 +126,7 @@ export function EditorControls({
     if (!session?.owner || checking) return;
     setChecking(true);
     setError("");
+    setPreview([]);
     setNotice("");
     try {
       const response = await fetch("/api/ingest", {
@@ -129,6 +139,7 @@ export function EditorControls({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Grok check failed.");
+      if (dryRun) setPreview(data.decisions ?? []);
       setNotice(
         `${dryRun ? "Dry run" : "Live check"}: ${data.reportsReceived} reports, ${data.queued} queued, ${data.autoPublished} auto-published.`,
       );
@@ -194,6 +205,7 @@ export function EditorControls({
                 setHistory([]);
                 setQueue(null);
                 setError("");
+                setPreview([]);
                 setNotice("");
               }}
             >
@@ -205,10 +217,11 @@ export function EditorControls({
             <section className="review-queue" aria-label="Quorum review queue">
               <h3>Quorum review queue ({queue.candidates.length})</h3>
               <p className="queue-meta">
-                Monitoring: {queue.monitoredAccounts.map((a) => a.displayName).join(", ")} · Auto-publish:{" "}
+                {queue.grokConfigured ? "Sources" : "Monitoring unavailable. Sources"} · {queue.monitoredAccounts.map((a) => a.displayName).join(", ")} · Auto-publish:{" "}
                 <strong>{queue.autoPublishEnabled ? "ON" : "OFF"}</strong>
                 {queue.runs[0] ? ` · Last check ${new Date(queue.runs[0].startedAt).toLocaleString()}` : ""}
               </p>
+              {queue.runs[0]?.error && <p role="alert">Last check failed. Review the monitoring configuration.</p>}
               {session.owner && (
                 <div className="chip-row">
                   <button
@@ -233,6 +246,10 @@ export function EditorControls({
                 </div>
               )}
               {notice && <p className="queue-notice" role="status">{notice}</p>}
+              {preview.length > 0 && <div>
+                <strong>Dry-run preview · no changes saved</strong>
+                <ul>{preview.map((d, index) => <li key={index}>{d.label} · {d.reason}</li>)}</ul>
+              </div>}
               {!queue.candidates.length && (
                 <p className="queue-empty">No pending or unverified auto-published items.</p>
               )}
@@ -247,6 +264,8 @@ export function EditorControls({
                     </span>
                   </div>
                   <p className="queue-reason">{candidate.decisionReason}</p>
+                  {candidate.kind === "roster_status" && (!candidate.playerId || !candidate.proposedStatus) &&
+                    <p className="queue-hint">Check the roster manually before dismissing. Intent alone does not count as entry.</p>}
                   <ul className="queue-reports">
                     {candidate.reports.map((report) => (
                       <li key={report.id}>
@@ -267,7 +286,7 @@ export function EditorControls({
                         <button
                           type="button"
                           className="chip active"
-                          disabled={checking}
+                          disabled={checking || (candidate.kind === "roster_status" && (!candidate.playerId || !candidate.proposedStatus))}
                           onClick={() => void actOnCandidate("approve", candidate.id)}
                         >
                           Approve &amp; Publish

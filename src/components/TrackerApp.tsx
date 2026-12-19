@@ -26,7 +26,7 @@ import {
 import { SeasonBoard } from "./SeasonBoard";
 import { EditorControls, type Session, type Save } from "./EditorControls";
 import { SQUAD_BY_ID } from "@/lib/squad";
-import type { Arrival } from "@/lib/portal";
+import { portalBoard, type Arrival } from "@/lib/portal";
 import type { Certainty, EvidenceMeta } from "@/lib/sources";
 
 type TrackerPayload = {
@@ -40,8 +40,8 @@ type TrackerPayload = {
   summary: ReturnType<typeof summarize>;
 };
 
-const VIEWS = { chart: "Bowl Chart", projected: "2027 Depth", roster: "Full Roster", portal: "Transfers", production: "Production", list: "Chart List" };
-type View = keyof typeof VIEWS;
+const VIEWS = { overview: "Overview", chart: "Depth Chart", portal: "Transfers", roster: "Roster", production: "Analytics" };
+type View = keyof typeof VIEWS | "list" | "projected";
 
 const UNIT_LABEL: Record<Unit, string> = {
   offense: "Offense",
@@ -136,7 +136,17 @@ export function TrackerApp() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [goneOpen, setGoneOpen] = useState(false);
+  const [night, setNight] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("uw-theme");
+      setNight(saved ? saved === "night" : matchMedia("(prefers-color-scheme: dark)").matches);
+    } catch { /* Storage is optional. */ }
+  }, []);
+  function toggleNight() {
+    setNight(!night);
+    try { localStorage.setItem("uw-theme", night ? "day" : "night"); } catch { /* Session only. */ }
+  }
   const [unitFilter, setUnitFilter] = useState<Unit | "all">("all");
   const [startersOnly, setStartersOnly] = useState(false);
   const [query, setQuery] = useState("");
@@ -151,7 +161,9 @@ export function TrackerApp() {
   useEffect(() => {
     function syncView() {
       const hash = window.location.hash.slice(1);
-      setView(Object.hasOwn(VIEWS, hash) ? hash as View : "chart");
+      setView(hash === "list" || hash === "projected" || Object.hasOwn(VIEWS, hash) ? hash as View : "chart");
+      setStatsTarget(null);
+      window.scrollTo(0, 0);
     }
     syncView();
     window.addEventListener("hashchange", syncView);
@@ -230,13 +242,10 @@ export function TrackerApp() {
     const needle = query.trim().toLowerCase();
     return APPEARANCES.filter((appearance) => {
       if (unitFilter !== "all" && appearance.unit !== unitFilter) return false;
-      if (startersOnly && !isStarterRole(appearance.role)) return false;
+      if (view === "list" && startersOnly && !isStarterRole(appearance.role)) return false;
       return appearanceMatches(appearance, statuses, statusFilter, needle);
     });
-  }, [query, startersOnly, statusFilter, statuses, unitFilter]);
-
-  const activeFilterCount =
-    (query.trim() ? 1 : 0) + (unitFilter !== "all" ? 1 : 0) + (view === "list" && startersOnly ? 1 : 0);
+  }, [query, view, startersOnly, statusFilter, statuses, unitFilter]);
 
   const save: Save = async (action, data) => {
     if (!session || !tracker || busy.current) throw new Error("Wait for the current edit to finish.");
@@ -269,7 +278,7 @@ export function TrackerApp() {
     setSaveError(null);
     setSource("");
     setSourceLabel("");
-    setCertainty("confirmed");
+    setCertainty(tracker?.statusMeta?.[id]?.certainty ?? "confirmed");
     setPickerId(id);
   }
 
@@ -299,255 +308,136 @@ export function TrackerApp() {
 
   const pickerPlayer = pickerId ? SQUAD_BY_ID.get(pickerId) : null;
   const statsPlayer = statsTarget ? PLAYER_BY_ID.get(statsTarget.playerId) : null;
-  const showFilters = view === "list" || (view === "chart" && filtersOpen);
+  const reported = new Set(Object.keys(tracker?.statusMeta ?? {}).filter(id => tracker?.statusMeta?.[id]?.certainty === "reported"));
+  const bowl = view === "chart" || view === "list";
+  const depth = bowl || view === "projected";
+  const filtered = query.trim() || statusFilter !== "all" || (view === "list" && startersOnly);
+  const transfers = tracker && view === "overview" ? portalBoard(tracker.statuses, tracker.arrivals) : null;
+  const chartOnly = bowl || view === "production";
+  const includesReports = Array.from(reported).some(id => {
+    if (view === "portal") return statuses?.[id] === "portal";
+    return !chartOnly || PLAYER_BY_ID.has(id);
+  }) || (!chartOnly && Object.values(tracker?.arrivalMeta ?? {}).some(meta => meta.certainty === "reported"));
+  const shell = useRef<HTMLElement>(null);
+  function revealChart() {
+    if (shell.current && shell.current.getBoundingClientRect().top < 0) shell.current.scrollIntoView();
+  }
+  function clearFilters() {
+    setQuery("");
+    setUnitFilter("all");
+    setStatusFilter("all");
+    setStartersOnly(false);
+  }
 
   return (
-    <div className="page">
+    <div className="page" data-theme={night ? "night" : "day"}>
       <header className="hero-compact">
         <div className="hero-inner">
-          <h1>UW Husky Football Portal Tracker</h1>
-          <p className="hero-meta">2026 Independence Bowl → 2027 Roster · Dec 22 vs. ASU</p>
+          <div>
+            <p className="eyebrow">Washington Football &nbsp; / &nbsp; 2026 → 2027</p>
+            <h1>Husky Portal Tracker</h1>
+          </div>
+          <div className="hero-meta">
+            <button type="button" aria-pressed={night} onClick={toggleNight} aria-label="Night mode">
+              {night ? "☀ Day" : "☾ Night"}
+            </button>
+            <span>{tracker ? tracker.revision === 0 ? "Dec 18, 2026 snapshot" : "Updated " + formatUpdated(updatedAt) : "Loading…"}</span>
+          </div>
         </div>
       </header>
 
-      <main className="shell">
-        {loadError ? <p className="banner error">{loadError}</p> : null}
-        {saveError ? <p className="banner error">{saveError}</p> : null}
-
-        {(view === "chart" || view === "list") && <section className="kpi-strip" aria-live="polite" aria-label="Roster status summary">
-          <div className="kpi-starters">
-            <strong>{summary ? summary.returningStarters : "—"}</strong>
-            <span>Starters Back</span>
-          </div>
-          <button
-            type="button"
-            className="kpi-gone-tally"
-            onClick={() => {
-              setGoneOpen(true);
-              setStatusFilter("gone");
-            }}
-          >
-            {summary
-              ? `${summary.counts.graduating} Grad · ${summary.counts.draft} Draft · ${summary.counts.portal} Portal out`
-              : "— Grad · — Draft · — Portal out"}
-          </button>
-          <div className="kpi-pills" role="group" aria-label="Filter by status">
-            <KpiPill
-              status="back"
-              count={summary?.counts.back}
-              active={statusFilter === "back"}
-              onClick={() => {
-                setGoneOpen(false);
-                setStatusFilter((current) => (current === "back" ? "all" : "back"));
-              }}
-            />
-            <KpiPill
-              status="waiting"
-              count={summary?.counts.waiting}
-              active={statusFilter === "waiting"}
-              onClick={() => {
-                setGoneOpen(false);
-                setStatusFilter((current) => (current === "waiting" ? "all" : "waiting"));
-              }}
-            />
-            <button
-              type="button"
-              className={`kpi-pill kpi-gone-toggle${statusFilter === "gone" || goneOpen ? " active" : ""}`}
-              aria-expanded={goneOpen}
-              onClick={() => {
-                if (goneOpen || statusFilter === "gone") {
-                  setGoneOpen(false);
-                  setStatusFilter("all");
-                  return;
-                }
-                setGoneOpen(true);
-                setStatusFilter("gone");
-              }}
-            >
-              <span>Gone</span>
-              <strong>{summary ? summary.goneTotal : "—"}</strong>
-              <span aria-hidden="true">{goneOpen ? "▴" : "▾"}</span>
-            </button>
-            <div className="kpi-gone-group" role="group" aria-label="Departure reasons">
-              <button
-                type="button"
-                className={`kpi-pill kpi-gone-anchor${statusFilter === "gone" ? " active" : ""}`}
-                onClick={() => setStatusFilter((current) => (current === "gone" ? "all" : "gone"))}
-              >
-                <span>Gone</span>
-                <strong>{summary ? summary.goneTotal : "—"}</strong>
-              </button>
-              {(["graduating", "draft", "portal"] as const).map((status) => {
-                const count = summary?.counts[status] ?? 0;
-                const active = statusFilter === status;
-                return (
-                  <button
-                    key={status}
-                    type="button"
-                    className={`kpi-pill status-${status}${active ? " active" : ""}${count === 0 && !active ? " quiet" : ""}`}
-                    onClick={() => setStatusFilter((current) => (current === status ? "all" : status))}
-                  >
-                    <StatusIcon status={status} />
-                    <span>{STATUS_META[status].compactLabel}</span>
-                    <strong>{summary ? count : "—"}</strong>
-                  </button>
-                );
-              })}
-            </div>
-            <KpiPill
-              status="unmarked"
-              count={summary?.counts.unmarked}
-              active={statusFilter === "unmarked"}
-              onClick={() => {
-                setGoneOpen(false);
-                setStatusFilter((current) => (current === "unmarked" ? "all" : "unmarked"));
-              }}
-            />
-            {statusFilter !== "all" ? (
-              <button
-                type="button"
-                className="kpi-clear kpi-clear-desktop"
-                onClick={() => {
-                  setGoneOpen(false);
-                  setStatusFilter("all");
-                }}
-              >
-                Clear
-              </button>
-            ) : null}
-          </div>
-          {goneOpen ? (
-            <div className="kpi-gone-breakdown" role="group" aria-label="Departure breakdown">
-              {(["graduating", "draft", "portal"] as const).map((status) => {
-                const count = summary?.counts[status] ?? 0;
-                const active = statusFilter === status;
-                return (
-                  <button
-                    key={status}
-                    type="button"
-                    className={`kpi-pill status-${status}${active ? " active" : ""}${count === 0 && !active ? " quiet" : ""}`}
-                    onClick={() => setStatusFilter((current) => (current === status ? "gone" : status))}
-                  >
-                    <StatusIcon status={status} />
-                    <span>{STATUS_META[status].compactLabel}</span>
-                    <strong>{summary ? count : "—"}</strong>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                className="kpi-clear"
-                onClick={() => {
-                  setGoneOpen(false);
-                  setStatusFilter("all");
-                }}
-              >
-                Clear
-              </button>
-            </div>
-          ) : null}
-        </section>}
-
-        <div className="nav-bar">
-          <nav className="segmented tracker-nav" aria-label="Tracker view">
+      <main className="shell" ref={shell}>
+        <div className="navigation">
+          <nav className="tracker-nav" aria-label="Tracker view">
             {Object.entries(VIEWS).map(([key, label]) => (
-              <a key={key} href={`#${key}`} aria-current={view === key ? "page" : undefined}
-                className={view === key ? "active" : ""}>{label}</a>
+              <a key={key} href={`#${key}`} aria-current={(depth ? "chart" : view) === key ? "page" : undefined}>{label}</a>
             ))}
           </nav>
-
-          {view === "chart" ? (
-            <div className="nav-actions">
-              <div className="segmented compact" role="group" aria-label="Depth">
-                <button type="button" className={!fullDepth ? "active" : ""} onClick={() => setFullDepth(false)}>
-                  1st String
-                </button>
-                <button type="button" className={fullDepth ? "active" : ""} onClick={() => setFullDepth(true)}>
-                  Full Depth
-                </button>
-              </div>
-              <button
-                type="button"
-                className={`chip filter-toggle${filtersOpen || activeFilterCount > 0 ? " active" : ""}`}
-                aria-expanded={filtersOpen}
-                onClick={() => setFiltersOpen((open) => !open)}
-              >
-                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-              </button>
-            </div>
-          ) : null}
+          {depth && <nav className="depth-nav" aria-label="Depth chart layout">
+            {Object.entries({ chart: "2026 Field", list: "2026 List", projected: "2027 Projection" }).map(([key, label]) =>
+              <a key={key} href={`#${key}`} aria-current={view === key ? "page" : undefined}>{label}</a>)}
+          </nav>}
+          {bowl && <div className="quick-filters" role="group" aria-label="Unit filter">
+            {(["all", ...UNITS] as const).map(unit =>
+              <button type="button" key={unit} aria-pressed={unitFilter === unit} onClick={() => { setUnitFilter(unit); revealChart(); }}>
+                {unit === "all" ? "All" : UNIT_LABEL[unit]}
+              </button>)}
+            <button type="button" aria-expanded={filtersOpen} onClick={() => { setFiltersOpen(!filtersOpen); revealChart(); }}>
+              Filters{filtered ? " •" : ""}
+            </button>
+          </div>}
         </div>
+        {includesReports &&
+          <p className="report-note">Totals include reported moves. Check the source on the player or transfer before treating a report as confirmed.</p>}
+        {loadError && <p className="banner error">{loadError}</p>}
+        {saveError && <p className="banner error">{saveError}</p>}
+        {bowl && filtersOpen && <section className="toolbar compact" aria-label="Filters">
+          <label className="search"><span>Search bowl chart</span>
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, position, or hometown" type="search" />
+          </label>
+          <div className="chip-row">
+            <select aria-label="Player status" value={statusFilter} onChange={e => setStatusFilter(e.target.value as StatusFilter)}>
+              <option value="all">All statuses</option>
+              <option value="gone">All departures</option>
+              {STATUSES.map(status => <option key={status} value={status}>{STATUS_META[status].label}</option>)}
+            </select>
+            {view === "list" && <label className="toggle"><input type="checkbox" checked={startersOnly}
+              onChange={e => setStartersOnly(e.target.checked)} />Starters only</label>}
+            <button className="chip" onClick={clearFilters}>Clear all</button>
+          </div>
+        </section>}
 
-        {tracker && (
-          <EditorControls
-            session={session}
-            change={setSession}
-            save={save}
-            revision={tracker.revision}
-            onTrackerUpdate={setTracker}
-          />
-        )}
-        {showFilters ? (
-          <section className="toolbar compact" aria-label="Filters">
-            <label className="search">
-              <span>Search</span>
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Name, position, or hometown"
-                type="search"
-              />
-            </label>
-
-            <div className="chip-row" role="group" aria-label="Unit filter">
-              <button
-                type="button"
-                className={unitFilter === "all" ? "chip active" : "chip"}
-                onClick={() => setUnitFilter("all")}
-              >
-                All units
-              </button>
-              {UNITS.map((unit) => (
-                <button
-                  key={unit}
-                  type="button"
-                  className={unitFilter === unit ? "chip active" : "chip"}
-                  onClick={() => setUnitFilter(unit)}
-                >
-                  {UNIT_LABEL[unit]}
-                </button>
-              ))}
-            </div>
-
-            {view === "list" ? (
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={startersOnly}
-                  onChange={(event) => setStartersOnly(event.target.checked)}
-                />
-                <span>Starters only</span>
-              </label>
-            ) : null}
+        {(bowl || view === "overview") && summary && <>
+          <section className="scoreboard" aria-label="Bowl chart status summary">
+            {(["back","waiting","gone","unmarked"] as const).map(status =>
+              <button key={status} aria-pressed={statusFilter === status} onClick={() => {
+                if (!bowl) clearFilters();
+                setStatusFilter(status === statusFilter && bowl ? "all" : status);
+                if (!bowl) window.location.hash = "list";
+              }}><strong>{status === "gone" ? summary.goneTotal : summary.counts[status]}</strong>
+                {status === "gone" ? "Departing" : STATUS_META[status].label}
+              </button>)}
           </section>
-        ) : null}
+          <div className="chart-info">
+            <details><summary>{summary.returningStarters} starters back · {summary.uniquePlayers} bowl players</summary>
+              <p>We count each returning starter or co-starter once, including specialists. Derek Colman-Brusa is listed as a backup at defensive tackle. The original Dec 18 chart has 16 returning starters.</p>
+              <p>{summary.counts.graduating} graduating · {summary.counts.draft} NFL draft · {summary.counts.portal} portal out</p>
+            </details>
+            {view === "chart" && <label><input type="checkbox" checked={fullDepth || Boolean(filtered)} disabled={Boolean(filtered)} onChange={e => setFullDepth(e.target.checked)} /> Full depth</label>}
+          </div>
+          {bowl && filtered && <div className="matches" role="status">
+            <span>{visibleAppearances.length} matching {visibleAppearances.length === 1 ? "spot" : "spots"}{statusFilter !== "all" ? " · " + (statusFilter === "gone" ? "Departing" : STATUS_META[statusFilter].label) : ""}{query && " · " + query}{view === "list" && startersOnly && " · Starters"}</span>
+            <button className="chip" onClick={clearFilters}>Clear</button>
+          </div>}
+        </>}
 
         {!statuses || !tracker ? (
           loadError ? <button className="chip" onClick={() => window.location.reload()}>Retry</button>
             : <p className="banner">Loading the depth chart…</p>
+        ) : view === "overview" && transfers && summary ? (
+          <section className="overview">
+            <h2>2027 roster outlook</h2>
+            <a href="#portal">Full roster transfers <strong>{tracker.arrivals.length} in · {transfers.outgoing.length} out →</strong></a>
+            {summary.units.map(unit => <a key={unit.unit} href="#chart" onClick={() => { clearFilters(); setUnitFilter(unit.unit); }}>
+              {UNIT_LABEL[unit.unit]} <strong>{unit.startersBack} starters back →</strong>
+            </a>)}
+            <p>Unit counts can overlap when a player starts in multiple units.</p>
+            <a href="#projected">Explore the projected lineup →</a>
+          </section>
         ) : view === "portal" ? (
           <PortalBoard key={session?.name ?? "public"} sources={tracker.sources} statusMeta={tracker.statusMeta} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
             onStats={(id) => PLAYER_BY_ID.has(id) ? openStats(id) : choosePlayer(id)} />
         ) : view === "roster" || view === "projected" ? (
-          <SeasonBoard key={view} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources} statusMeta={tracker.statusMeta}
+          <SeasonBoard key={view} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources} statusMeta={tracker.statusMeta}
             projection={view === "projected"} edit={session ? choosePlayer : undefined} onStats={openStats} />
         ) : view === "chart" ? (
           <>
             <DepthChartBoard
+              reported={reported}
               statuses={statuses}
               matchIds={matchIds}
               unitFilter={unitFilter}
-              fullDepth={fullDepth}
+              fullDepth={fullDepth || Boolean(filtered)}
               savingId={savingId}
               onPick={choosePlayer}
               onStats={openStats}
@@ -574,7 +464,7 @@ export function TrackerApp() {
               })}
             </div>
             <p className="starter-note">
-              Starts at 16 from {SNAPSHOT_LABEL}. Co-starters count once; Derek Colman-Brusa (+ DCB) is listed as a backup DT.
+              Starts at 16 from {SNAPSHOT_LABEL}. Co-starters count once. Derek Colman-Brusa (+ DCB) is listed as a backup DT.
             </p>
             <p className="summary-note">
               Players can count in multiple units. Overall totals count each player once, including specialists.
@@ -584,29 +474,32 @@ export function TrackerApp() {
           </section>
         ) : (
           <DepthChart
+            reported={reported}
             appearances={visibleAppearances}
             statuses={statuses}
             savingId={savingId}
             statusFilter={statusFilter}
             onPick={choosePlayer}
             onStats={openStats}
-            onShowAll={() => {
-              setStatusFilter("all");
-              setGoneOpen(false);
-              setQuery("");
-              setUnitFilter("all");
-              setStartersOnly(false);
-            }}
+            onShowAll={clearFilters}
           />
         )}
 
-        {statuses && <div className="utility-bar">
-          <p className="updated">Tracker updated {formatUpdated(updatedAt)}</p>
-          {session?.owner && <button type="button" className="reset" onClick={() => setConfirmReset(true)}>
+        {statuses && session?.owner && <div className="utility-bar">
+          <button type="button" className="reset" onClick={() => setConfirmReset(true)}>
             Reset to Softy&apos;s Dec 18 Snapshot
-          </button>}
+          </button>
         </div>}
 
+        {tracker && (
+          <EditorControls
+            session={session}
+            change={setSession}
+            save={save}
+            revision={tracker.revision}
+            onTrackerUpdate={setTracker}
+          />
+        )}
         <footer className="credit">
           <p>
             2026 Husky Depth Chart for the Independence Bowl, tracking the 2027 roster. Shared edits require editor access. Repeated names stay linked, so one change updates every spot that player is listed.
@@ -623,9 +516,8 @@ export function TrackerApp() {
               rel="noreferrer"
             >
               Original tweet
-            </a>
-            : yellow is back, pink is waiting, X is gone, 17 starters back. Original &apos;X&apos; (gone) markings are split into Graduating, NFL Draft, and Portal using verified eligibility and departure reports. Updated after the Champ
-            Taulealea signing; Elinneus Davis is marked back from waiting. The handwritten + DCB note is
+            </a>. Yellow means Back, pink means Waiting and X means Gone. Original &apos;X&apos; (gone) markings are split into Graduating, NFL Draft, and Portal using verified eligibility and departure reports. Updated after the Champ
+            Taulealea signing. Elinneus Davis moved from Waiting to Back. The handwritten + DCB note is
             Derek Colman-Brusa, listed as a backup DT (16 returning starters on the base chart).
           </p>
           <p>
@@ -732,25 +624,6 @@ export function TrackerApp() {
   );
 }
 
-function KpiPill({
-  status,
-  count,
-  active,
-  onClick,
-}: {
-  status: Status;
-  count: number | undefined;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className={`kpi-pill status-${status}${active ? " active" : ""}`} onClick={onClick}>
-      <span>{STATUS_META[status].label}</span>
-      <strong>{count ?? "—"}</strong>
-    </button>
-  );
-}
-
 function UnitCounts({ counts }: { counts: Record<Status, number> }) {
   const departures = (["graduating", "draft", "portal"] as const).filter((status) => counts[status] > 0);
   return (
@@ -781,12 +654,12 @@ function StatusLegend() {
           <span>{STATUS_META[status].legendDesc}</span>
         </span>
       ))}
-      <p className="status-legend-dots">● Back/Wait ■ Grad ◆ Draft ▲ Portal ○ Unmarked</p>
     </section>
   );
 }
 
 function DepthChart({
+  reported,
   appearances,
   statuses,
   savingId,
@@ -795,6 +668,7 @@ function DepthChart({
   onStats,
   onShowAll,
 }: {
+  reported: Set<string>;
   appearances: typeof APPEARANCES;
   statuses: StatusMap;
   savingId: string | null;
@@ -852,6 +726,7 @@ function DepthChart({
                           >
                             <p className="name">
                               {displayName(player.id, player.name)}
+                              {reported.has(player.id) && <span className="source-badge reported">Reported</span>}
                               {appearance.orAfter ? <span className="or"> OR</span> : null}
                             </p>
                             <p className="meta">

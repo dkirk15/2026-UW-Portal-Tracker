@@ -16,6 +16,7 @@ type Props = {
   arrivals: Arrival[];
   sources: Record<string, string>;
   statusMeta?: Record<string, EvidenceMeta>;
+  arrivalMeta?: Record<number, EvidenceMeta>;
   edit?: (id: string) => void;
   onStats: (id: string) => void;
 };
@@ -41,13 +42,16 @@ function Experience({ position, statuses }: { position: string; statuses: Status
   </div>;
 }
 
-export function SeasonBoard({ statuses, arrivals, sources, statusMeta, edit, onStats, projection }: Props & { projection: boolean }) {
+export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMeta, edit, onStats, projection }: Props & { projection: boolean }) {
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState("");
   const [scope, setScope] = useState("all");
   const [waiting, setWaiting] = useState(false);
   const [picks, setPicks] = useState<Record<string, string>>({});
   const rooms = project(statuses, arrivals, waiting, picks);
+  function isReported(id: string) {
+    return (id.startsWith("transfer-") ? arrivalMeta?.[Number(id.slice(9))] : statusMeta?.[id])?.certainty === "reported";
+  }
   const directory = [
     ...SQUAD.map((p) => ({
       ...p, category: "2026", subtitle: [p.year + " year", p.hometown, p.chartName !== p.name && p.chartName].filter(Boolean).join(" · "),
@@ -56,20 +60,20 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, edit, onS
     ...SIGNEES.map((p) => ({ ...p, category: "freshmen", number: "", chartName: "", subtitle: p.hometown,
       label: "Signed · Freshman", status: "", source: SIGNING, report: "" })),
     ...arrivals.map((p) => ({ ...p, id: "transfer-" + p.id, category: "transfers", number: "", chartName: "",
-      subtitle: "From " + p.school, label: p.stage, status: "", report: "" })),
+      subtitle: "From " + p.school, label: p.stage + (isReported("transfer-" + p.id) ? " · Reported" : ""), status: "", report: "" })),
   ];
   const matches = directory.filter((p) =>
     (!position || room(p.position) === position) &&
     (scope === "all" || scope === p.category || scope === p.status ||
       (scope === "confirmed" && (p.status === "back" || p.category !== "2026"))) &&
     [p.name, p.position, p.number, p.subtitle, p.label].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-  const confirmed = SQUAD.filter((p) => statuses[p.id] === "back").length;
+  const returning = SQUAD.filter((p) => statuses[p.id] === "back").length;
 
   return <section className={styles.board}>
     <header>
       <p>{projection ? "Unofficial projection" : "Washington football"}</p>
       <h2>{projection ? "2027 depth chart" : "Full roster"}</h2>
-      <span>{projection ? confirmed + " returning" : SQUAD.length + " tracked in 2026"} · {SIGNEES.length} signed freshmen · {arrivals.length} {arrivals.length === 1 ? "transfer" : "transfers"} in</span>
+      <span>{projection ? returning + " returning" : SQUAD.length + " tracked in 2026"} · {SIGNEES.length} signed freshmen · {arrivals.length} {arrivals.length === 1 ? "transfer" : "transfers"} in</span>
     </header>
     <div className={styles.filters}>
       {projection ? <>
@@ -109,7 +113,7 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, edit, onS
                   setPicks(next);
                 }}>
                   <option value="">{selected ? "Automatic" : "Choose a player"}</option>
-                  {choices.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.label}</option>)}
+                  {choices.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.label}{isReported(p.id) && " · Reported"}</option>)}
                 </select>
                 <small>{selected ? (picks[group] === selected.id ? "Your pick" : "Projected") + " · " + selected.label : "Open competition"}</small>
               </label>
@@ -117,7 +121,7 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, edit, onS
             <h4>Other candidates</h4>
             {!r.reserves.length && <p>No additional players listed.</p>}
             {r.reserves.map((p) => <div className={styles.candidate} key={p.id}>
-              <strong>{p.name}</strong><small>{p.label}{r.position === "ST" && " · " + p.position}</small>
+              <strong>{p.name}</strong><small>{p.label}{isReported(p.id) && " · Reported"}{r.position === "ST" && " · " + p.position}</small>
             </div>)}
           </article>
         ))}

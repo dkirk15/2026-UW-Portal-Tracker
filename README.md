@@ -9,23 +9,27 @@ Interactive tracker built from Dave "Softy" Mahler's marked-up 2026 Husky Depth 
 - X = Gone, now split into Graduating, NFL Draft, and Portal out
 - Unmarked stays unmarked
 
-The snapshot starts at 17 returning starters. Status edits are saved on the server and shared across reloads and devices.
+The original snapshot has 18 returning players, including 16 unique returning starters and co-starters across offense, defense and special teams. Derek Colman-Brusa is a backup at defensive tackle. Status edits are saved on the server and shared across reloads and devices.
 
 Returning production uses official GoHuskies 2026 stats through the 12-game regular season. Players marked Back are counted once, including Dezmen Roebuck, Geirean Hatchett, Jeron Jones, and Hunter Green. The handwritten `+ DCB` note is Derek Colman-Brusa.
 
 Snap counts are PFF 2026 regular-season totals for listed players. Tyler Robles, Hunter Green, Luke Dunne, and Ryan Kean have no public PFF snap counts, so the tracker shows those as unpublished.
 
+## Finding your way around
+
+Open **Overview** for unit and transfer counts. The default **Depth Chart** keeps the formation, list and projection together. Tap a position’s depth button for backups or open a player to move through that position. Search and status filters reveal backups automatically. Use the header’s Night or Day button to save a theme locally. The palette follows the [UW Athletics guide](https://gohuskies.com/documents/download/2026/3/25/25_26_UW_ICA_Brand_Guidelines.pdf#page=5). Yellow and pink preserve the original chart markings.
+
 ## Tracking transfers
 
-Open **Transfers** or share the site URL ending in `/#portal`. Use **Add transfer** for a 2027 UW commitment, signing or enrollment. Enter the previous school, position group, announcement date and a public HTTPS source. Update the same player as the stage changes. Use **Edit → Remove** to retract a listing. These are manually maintained records. There is no automatic import.
+Open **Transfers** or share the site URL ending in `/#portal`. Use **Add transfer** for a 2027 UW commitment, signing or enrollment. Enter the previous school, position group, announcement date and a public HTTPS source. Update the same player as the stage changes. Use **Edit → Remove** to retract a listing. Editors can also review imported reports when monitoring is configured.
 
 Mark any 2026 player **Portal out** from Full Roster. The board counts each departing player once. Reports of intent are listed separately. Net listed covers tracked arrivals minus roster players marked Portal out. A chart reset only restores the original 50 statuses and clears their source overrides.
 
 ## Roster and projections
 
-- **Bowl Chart** and **Chart List** cover the original 50 players at 55 spots. Production uses the same population and keeps its original denominators.
+- **Depth Chart → 2026 Field** (`/#chart`) and **2026 List** (`/#list`) cover the original 50 players at 55 spots. Production uses the same population and keeps its original denominators.
 - **Full Roster** (`/#roster`) tracks 103 people from the [online roster](https://gohuskies.com/sports/football/roster/2026) and [bowl guide](https://gohuskies.com/documents/download/2026/12/8/2026_UW_FB_Indy_Bowl_Guide.pdf), plus [26 December signees](https://gohuskies.com/news/2026/12/2/uw-football-adds-25-high-school-athletes-on-signing-day) and saved transfers. The 2027 filter includes returning players, signees and transfer commitments. Source data was checked December 19, 2026. Keep the JSON files in `src/data` and existing player IDs stable when updating these snapshots. Preserve bowl-chart aliases.
-- **2027 Depth** (`/#projected`) promotes returning players by original chart order and lists newcomers as candidates. Try different starters and optionally include Waiting players. Leaving the view clears private selections. UW roster positions determine position groups. Experience totals include only known bowl-chart snaps or OL starts. No prior-school production is counted as returning UW production.
+- **2027 Projection** (`/#projected`) promotes returning players by original chart order and lists newcomers as candidates. Try different starters and optionally include Waiting players. Leaving the view clears private selections. UW roster positions determine position groups. Experience totals include only known bowl-chart snaps or OL starts. No prior-school production is counted as returning UW production.
 
 ## Editor access and recovery
 
@@ -33,15 +37,15 @@ Every environment starts read-only unless a server-side key is configured. Use l
 
 - Set `PORTAL_OWNER_KEY` for the owner. Only the owner can reset the bowl chart or restore history.
 - Set one `PORTAL_EDITOR_KEY_<NAME>` per editor, such as `PORTAL_EDITOR_KEY_ALEX`. The suffix identifies the editor in history. The original `PORTAL_EDITOR_KEY` is also supported as a single generic editor. Rotate or remove an individual key and restart the server to revoke access.
-- Open **Editor sign-in** under the navigation and enter your key. The browser keeps it in memory until sign-out or reload. Edit a status and provide a public HTTPS source before publishing. The Transfers tab offers Add, Edit and Remove when signed in.
-- **Refresh history** lists changes since migration 004. **Restore before** restores all tracked statuses, sources and arrivals to the state just before a selected change. That also reverses later changes. Restoration records a new change and keeps prior history. It cannot restore edits from before logging began.
-- All writes require the current tracker version. Stale edits are rejected. Reload and sign in again before retrying. Public views refresh on focus and every minute while visible. The tracker does not automatically publish external reports.
+- Open **Editor sign-in** near the footer and enter your key. The browser keeps it in memory until sign-out or reload. Edit a status and provide a public HTTPS source before publishing. The Transfers tab offers Add, Edit and Remove when signed in.
+- **Refresh queue & history** lists changes since migration 004. **Restore before** restores all tracked statuses, sources and arrivals to the state just before a selected change. That also reverses later changes. Restoration records a new change and keeps prior history. It cannot restore edits from before logging began.
+- All writes require the current tracker version. Stale edits are rejected. Reload and sign in again before retrying. Public views refresh on focus and every minute while visible. Automatic publication is disabled by default.
 
 ## Cloudflare production
 
 The public site runs on the `uw-portal-tracker` Worker. Vite builds the same React components used by Next.js. The Worker serves the API with a separate D1 database, `uw-portal-tracker-2027`. Each published change appends a version containing status overrides, sources and arrivals. A unique revision prevents concurrent writers from silently replacing one another. Revision zero uses the bundled seed. D1 and the Next.js database are independent.
 
-Use **Editor sign-in** beneath the navigation. The production owner credential is a Cloudflare Worker secret. Keep a private copy in a password manager. Never commit it. Cloudflare hosting does not use the Next.js development key.
+Use **Editor sign-in** near the footer. The production owner credential is a Cloudflare Worker secret. Keep a private copy in a password manager. Never commit it. Cloudflare hosting does not use the Next.js development key.
 
 Pushing to `main` automatically runs [Deploy tracker to Cloudflare](https://github.com/dkirk15/2026-UW-Portal-Tracker/actions/workflows/deploy.yml). The workflow tests, type-checks, builds and validates the Worker before deploying the tested package. It then checks the public site, tracker API and editor access. Other branches do not deploy. Use **Run workflow** on the latest `main` commit to retry a release.
 
@@ -51,7 +55,11 @@ The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installe
 
 ## Automated X monitoring (Grok quorum)
 
-The Next.js API includes a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). Official `@UW_Football` confirmations pass alone; otherwise at least two independent outlets must agree on a confirmed forward move before auto-publishing. Reported portal intent, withdrawals, conflicts, reversals, and editor-verified overrides always stay in the review queue.
+The Cloudflare Worker and Next.js API both include a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). Official `@UW_Football` confirmations pass alone; otherwise at least two independent outlets must agree on a confirmed forward move before auto-publishing. Reported portal intent, withdrawals, conflicts, reversals, and editor-verified overrides always stay in the review queue.
+
+Cloudflare stores attribution and certainty with each new revision. Earlier D1 revisions with only a URL retain that link without an invented confirmation. Published reports count in the totals, with reported status labeled separately. Unpublished queue items and reports of intent do not count. The first authorized queue request creates the private D1 tables `review_state` and `review_items` automatically. No PostgreSQL migrations are needed on Cloudflare.
+
+For scheduled checks, configure an external scheduler to POST JSON `{}` to `/api/ingest` with the `Authorization: Bearer <CRON_SECRET>` header. The deployment itself does not start a schedule. Use `{"dryRun":true}` to preview decisions without saving reports, changing the roster or sending alerts. A dry run still uses the provider API. The Cloudflare owner’s Undo reverses just the automatic change if the record is still current. On PostgreSQL, Undo restores the preceding full snapshot.
 
 Configure these server environment variables (e.g. in `.env.local` for local testing or your host's secrets manager — never commit keys):
 

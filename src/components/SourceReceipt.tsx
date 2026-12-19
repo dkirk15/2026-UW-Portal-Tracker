@@ -33,13 +33,14 @@ export function SourceReceipt({
   const extras = citations.slice(1);
   const inferred = fallbackUrl ? inferSourceFromUrl(fallbackUrl) : null;
   const primaryLabel =
-    primary?.label || meta?.sourceLabel || inferred?.label || "Source";
+    meta?.sourceLabel || primary?.label || inferred?.label || "Source";
   const primaryUrl = primary?.url || fallbackUrl || "";
   const dateLabel = formatShortDate(meta?.reportedAt ?? primary?.postedAt);
 
   if (compact) {
     return (
       <span className="source-receipt-compact">
+        {meta?.certainty === "confirmed" && <span className="source-badge official">Confirmed</span>}
         {meta?.certainty === "reported" && <span className="source-badge reported">Reported</span>}
         {meta?.verifiedBy === "auto" && (
           <span className="source-badge auto">
@@ -59,6 +60,7 @@ export function SourceReceipt({
   return (
     <div className="source-receipt">
       <div className="source-receipt-badges">
+        {meta?.certainty === "confirmed" && <span className="source-badge official">Confirmed</span>}
         {meta?.certainty === "reported" && <span className="source-badge reported">Reported</span>}
         {meta?.sourceTier === "official" && <span className="source-badge official">Official</span>}
         {meta?.verifiedBy === "auto" && (
@@ -71,7 +73,7 @@ export function SourceReceipt({
       <div className="source-receipt-links">
         {citations.map((citation) => (
           <a key={citation.url} href={citation.url} target="_blank" rel="noreferrer">
-            {citation.label || inferSourceFromUrl(citation.url).label} ↗
+            {citation === primary ? primaryLabel : citation.label || inferSourceFromUrl(citation.url).label} ↗
           </a>
         ))}
       </div>

@@ -58,7 +58,7 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
               <button type="button" className="chip active" onClick={() => setEditing("new")}>+ Add transfer</button>
             )}
           </div>
-          {editing && save && <ArrivalEditor player={editing === "new" ? undefined : editing} save={save}
+          {editing && save && <ArrivalEditor certainty={editing === "new" ? "confirmed" : arrivalMeta?.[editing.id]?.certainty} player={editing === "new" ? undefined : editing} save={save}
             onSaved={reload} onCancel={() => setEditing(null)} />}
           {!arrivals.length && !editing && (
             <p className={styles.empty}>No incoming transfers listed yet. Each addition will show the player’s position,
@@ -131,7 +131,8 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
   );
 }
 
-function ArrivalEditor({ player, save, onSaved, onCancel }: {
+function ArrivalEditor({ player, save, onSaved, onCancel, certainty }: {
+  certainty?: EvidenceMeta["certainty"];
   player?: Arrival;
   save: Save;
   onSaved: () => void;
@@ -166,6 +167,10 @@ function ArrivalEditor({ player, save, onSaved, onCancel }: {
       </select></label>
       <label>Status<select name="stage" defaultValue={player?.stage}>
         {STAGES.map((stage) => <option key={stage}>{stage}</option>)}
+      </select></label>
+      <label>Certainty<select name="certainty" defaultValue={certainty ?? "confirmed"}>
+        <option value="confirmed">Confirmed</option>
+        <option value="reported">Reported</option>
       </select></label>
       <label>Announcement date<input required type="date" name="announced" defaultValue={player?.announced} /></label>
       <label>Source link<input required type="url" name="source" maxLength={2048} placeholder="https://" defaultValue={player?.source} /></label>

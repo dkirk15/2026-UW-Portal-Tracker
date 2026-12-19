@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { StatusIcon } from "@/components/StatusIcon";
 import { APPEARANCES, PLAYER_BY_ID } from "@/lib/roster";
 import { snapCount } from "@/lib/snaps";
@@ -90,7 +90,10 @@ function usePhoneFormation(): boolean {
   return phone;
 }
 
+const ReportedPlayers = createContext<Set<string>>(new Set());
+
 export function DepthChartBoard({
+  reported,
   statuses,
   matchIds,
   unitFilter,
@@ -99,6 +102,7 @@ export function DepthChartBoard({
   onPick,
   onStats,
 }: {
+  reported: Set<string>;
   statuses: StatusMap;
   matchIds: Set<string>;
   unitFilter: Unit | "all";
@@ -109,83 +113,98 @@ export function DepthChartBoard({
 }) {
   const [openSpot, setOpenSpot] = useState<string | null>(null);
   const phone = usePhoneFormation();
+  useEffect(() => {
+    if (!openSpot) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as Element).closest(".is-open")) setOpenSpot(null);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [openSpot]);
+  useEffect(() => setOpenSpot(null), [fullDepth, unitFilter]);
   const showOffense = unitFilter === "all" || unitFilter === "offense";
   const showDefense = unitFilter === "all" || unitFilter === "defense";
   const showSpecialists = unitFilter === "all" || unitFilter === "specialists";
 
   return (
-    <div className={`formation-board${fullDepth ? " is-full" : ""}`}>
-      {showOffense ? (
-        <FormationField
-          title="Starting Offense"
-          side="offense"
-          spots={OFFENSE_SPOTS}
-          statuses={statuses}
-          matchIds={matchIds}
-          fullDepth={fullDepth}
-          openSpot={openSpot}
-          savingId={savingId}
-          phone={phone}
-          onToggleSpot={(key) => setOpenSpot((current) => (current === key ? null : key))}
-          onPick={onPick}
-          onStats={onStats}
-        />
-      ) : null}
+    <ReportedPlayers.Provider value={reported}>
+      <div className={`formation-board${fullDepth ? " is-full" : ""}`}>
+        {showOffense ? (
+          <FormationField
+            title="Starting Offense"
+            side="offense"
+            spots={OFFENSE_SPOTS}
+            statuses={statuses}
+            matchIds={matchIds}
+            fullDepth={fullDepth}
+            openSpot={openSpot}
+            savingId={savingId}
+            phone={phone}
+            onToggleSpot={(key) => setOpenSpot((current) => (current === key ? null : key))}
+            onPick={onPick}
+            onStats={onStats}
+          />
+        ) : null}
 
-      {showDefense ? (
-        <FormationField
-          title="Starting Defense"
-          side="defense"
-          spots={DEFENSE_SPOTS}
-          statuses={statuses}
-          matchIds={matchIds}
-          fullDepth={fullDepth}
-          openSpot={openSpot}
-          savingId={savingId}
-          phone={phone}
-          onToggleSpot={(key) => setOpenSpot((current) => (current === key ? null : key))}
-          onPick={onPick}
-          onStats={onStats}
-        />
-      ) : null}
+        {showDefense ? (
+          <FormationField
+            title="Starting Defense"
+            side="defense"
+            spots={DEFENSE_SPOTS}
+            statuses={statuses}
+            matchIds={matchIds}
+            fullDepth={fullDepth}
+            openSpot={openSpot}
+            savingId={savingId}
+            phone={phone}
+            onToggleSpot={(key) => setOpenSpot((current) => (current === key ? null : key))}
+            onPick={onPick}
+            onStats={onStats}
+          />
+        ) : null}
 
-      {showSpecialists ? (
-        <section className="formation-field specialists-field">
-          <header className="formation-head">
-            <h2>Specialists</h2>
-          </header>
-          <div className="specialist-grid">
-            {SPECIALIST_SPOTS.map((spot) => (
-              <SpotNode
-                key={spot.key}
-                spot={spot}
-                depth={depthFor(spot)}
+        {showSpecialists ? (
+          <section className="formation-field specialists-field">
+            <header className="formation-head">
+              <h2>Specialists</h2>
+            </header>
+            <div className="specialist-grid">
+              {SPECIALIST_SPOTS.map((spot) => (
+                <SpotNode
+                  key={spot.key}
+                  spot={spot}
+                  depth={depthFor(spot)}
+                  statuses={statuses}
+                  matchIds={matchIds}
+                  fullDepth={fullDepth}
+                  open={openSpot === spot.key}
+                  savingId={savingId}
+                  phone={phone}
+                  onToggle={() => setOpenSpot((current) => (current === spot.key ? null : spot.key))}
+                  onPick={onPick}
+                  onStats={onStats}
+                />
+              ))}
+            </div>
+            {fullDepth ? (
+              <DepthList
+                title="Specialists depth"
+                spots={SPECIALIST_SPOTS}
                 statuses={statuses}
                 matchIds={matchIds}
-                fullDepth={fullDepth}
-                open={openSpot === spot.key}
                 savingId={savingId}
-                phone={phone}
-                onToggle={() => setOpenSpot((current) => (current === spot.key ? null : spot.key))}
                 onPick={onPick}
                 onStats={onStats}
               />
-            ))}
-          </div>
-          {fullDepth ? (
-            <DepthList
-              title="Specialists depth"
-              spots={SPECIALIST_SPOTS}
-              statuses={statuses}
-              matchIds={matchIds}
-              savingId={savingId}
-              onPick={onPick}
-              onStats={onStats}
-            />
-          ) : null}
-        </section>
-      ) : null}
-    </div>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
+    </ReportedPlayers.Provider>
   );
 }
 
@@ -296,20 +315,13 @@ function SpotNode({
         onPick={onPick}
         onStats={onStats}
       />
-      {extras.length > 0 ? (
-        <div className="backup-dots" aria-hidden="true">
-          {extras.map((appearance) => (
-            <span key={appearance.id} className={`backup-dot status-${statuses[appearance.playerId] ?? "unmarked"}`} />
-          ))}
-        </div>
-      ) : null}
-      {extras.length > 0 ? (
-        <button type="button" className="depth-pill" onClick={onToggle} aria-expanded={open || fullDepth}>
+      {extras.length > 0 && !fullDepth ? (
+        <button type="button" className="depth-pill" onClick={onToggle} aria-expanded={open} aria-label={`Show depth at ${spot.label} behind #${starter.number}`}>
           {pillLabel(starter, extras)}
         </button>
       ) : null}
-      {extras.length > 0 && (fullDepth || open) ? (
-        <div className={fullDepth ? "depth-chips" : "depth-popover"}>
+      {extras.length > 0 && !fullDepth && open ? (
+        <div className="depth-popover">
           {extras.map((appearance) => (
             <DepthChip
               key={appearance.id}
@@ -319,7 +331,6 @@ function SpotNode({
               savingId={savingId}
               onPick={onPick}
               onStats={onStats}
-              labelStyle={fullDepth ? "compact" : "full"}
             />
           ))}
         </div>
@@ -360,7 +371,6 @@ function DepthList({
           savingId={savingId}
           onPick={onPick}
           onStats={onStats}
-          labelStyle="full"
         />
       ))}
     </div>
@@ -373,7 +383,6 @@ function DepthChip({
   statuses,
   dimmed,
   savingId,
-  labelStyle,
   onPick,
   onStats,
 }: {
@@ -382,10 +391,10 @@ function DepthChip({
   statuses: StatusMap;
   dimmed: boolean;
   savingId: string | null;
-  labelStyle: "compact" | "full";
   onPick: (playerId: string) => void;
   onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
+  const reported = useContext(ReportedPlayers).has(appearance.playerId);
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return null;
   const status = statuses[player.id] ?? "unmarked";
@@ -398,7 +407,7 @@ function DepthChip({
           {label ? `${label} ` : ""}#{appearance.number} {lastName(player.id, player.name)}
         </strong>
         <span>
-          {roleLabel(appearance.role, appearance.orAfter)}
+          {reported && "Reported · "}{roleLabel(appearance.role, appearance.orAfter)}
           {snaps ? ` · ${snaps} snaps` : ""}
         </span>
       </button>
@@ -413,7 +422,7 @@ function DepthChip({
         ) : (
           <>
             <StatusIcon status={status} />
-            {labelStyle === "compact" ? STATUS_META[status].compactLabel : STATUS_META[status].label}
+            {STATUS_META[status].label}
           </>
         )}
       </button>
@@ -440,6 +449,7 @@ function PlayerCard({
   onPick: (playerId: string) => void;
   onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
+  const reported = useContext(ReportedPlayers).has(appearance.playerId);
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return null;
   const status = statuses[player.id] ?? "unmarked";
@@ -452,7 +462,7 @@ function PlayerCard({
         type="button"
         className="player-card-main"
         onClick={() => onStats(player.id, { unit: appearance.unit, group: appearance.group })}
-        aria-label={`View 2026 stats for ${name}`}
+        aria-label={`View 2026 stats for ${name}${reported ? ", reported " + STATUS_META[status].label : ""}`}
       >
         <span className="player-card-pos">
           <b>{label}</b>
@@ -468,7 +478,10 @@ function PlayerCard({
         ) : (
           <span className="player-card-snaps is-empty" />
         )}
-        <span className="player-card-name">{lastName(player.id, player.name)}</span>
+        <span className="player-card-name">
+          {lastName(player.id, player.name)}
+          {reported && <small>Reported</small>}
+        </span>
       </button>
       <button
         type="button"

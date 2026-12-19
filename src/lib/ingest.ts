@@ -1,7 +1,7 @@
 import { sql, transaction, type Query } from "./db";
 import { parseArrival, SEASON, type Arrival } from "./portal";
 import {
-  buildFingerprint,
+  buildFingerprint, buildArrivalCandidatePayload, isOpposingMove, pickPrimaryReport,
   evaluateQuorum,
   moveTypeToStage,
   moveTypeToStatus,
@@ -144,46 +144,6 @@ function rowToReport(row: StoredReportRow): NormalizedReport {
     reasoning: row.reasoning,
     rawJson: row.raw_json ?? {},
   };
-}
-
-function isOpposingMove(targetMove: MoveType, otherMove: MoveType): boolean {
-  if (otherMove === "conflict" || otherMove === "portal_withdraw") {
-    return targetMove !== "portal_withdraw";
-  }
-  const returnMoves = new Set<MoveType>(["back"]);
-  const leaveMoves = new Set<MoveType>(["portal_intent", "portal_entry", "draft", "graduating"]);
-  if (returnMoves.has(targetMove) && leaveMoves.has(otherMove)) return true;
-  if (leaveMoves.has(targetMove) && returnMoves.has(otherMove)) return true;
-  return false;
-}
-
-function buildArrivalCandidatePayload(reports: NormalizedReport[], moveType: MoveType): Record<string, unknown> | null {
-  const stage = moveTypeToStage(moveType);
-  if (!stage) return null;
-  const sorted = [...reports].sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt));
-  const bestName = sorted.find((r) => r.rawPlayerName.trim())?.rawPlayerName ?? "";
-  const bestSchool = sorted.find((r) => r.previousSchool?.trim())?.previousSchool ?? "";
-  const bestPosition = sorted.find((r) => r.position)?.position ?? "";
-  const primary = sorted.find((r) => r.tier === "official") ?? sorted[0];
-  const announced = primary ? primary.postedAt.slice(0, 10) : new Date().toISOString().slice(0, 10);
-  const raw = {
-    name: bestName,
-    school: bestSchool,
-    position: bestPosition,
-    stage,
-    announced,
-    source: primary?.url ?? "",
-  };
-  const parsed = parseArrival(raw);
-  return parsed ? { ...parsed } : raw;
-}
-
-function pickPrimaryReport(reports: NormalizedReport[]): NormalizedReport {
-  const rank = (report: NormalizedReport) => (report.tier === "official" ? 0 : report.tier === "beat" ? 1 : 2);
-  return [...reports].sort((a, b) => {
-    const diff = rank(a) - rank(b);
-    return diff !== 0 ? diff : Date.parse(b.postedAt) - Date.parse(a.postedAt);
-  })[0];
 }
 
 function candidateLabel(

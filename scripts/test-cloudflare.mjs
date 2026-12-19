@@ -5,6 +5,8 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 const dir = ".cloudflare/output/v1/workers/default";
 const owner = crypto.randomUUID();
 const editor = crypto.randomUUID();
+const cron = crypto.randomUUID();
+let reports = [];
 const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
   name: "uw-test",
   modules: true,
@@ -12,7 +14,12 @@ const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
   compatibilityDate: "2026-12-01",
   compatibilityFlags: ["nodejs_compat"],
   d1Databases: ["DB"],
-  bindings: { PORTAL_OWNER_KEY: owner, PORTAL_EDITOR_KEY_Writer: editor },
+  bindings: { PORTAL_OWNER_KEY: owner, PORTAL_EDITOR_KEY_Writer: editor, CRON_SECRET: cron,
+    XAI_API_KEY: "test-only", AUTO_PUBLISH_ENABLED: "true" },
+  outboundService: request => {
+    assert.equal(request.url, "https://api.x.ai/v1/responses");
+    return Response.json({ output_text: JSON.stringify({ reports }) });
+  },
 }] }));
 
 try {
@@ -38,11 +45,12 @@ try {
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
   const player = (await read()).arrivals[0];
   assert.equal((await api("arrivals", { ...player, action: "edit", stage: "Signed", version: 1 }, editor)).status, 200);
-  assert.equal((await api("status", { version: 2, playerId: "chris-lawson", source: transfer.source, status: "portal" }, editor)).status, 200);
+  assert.equal((await api("status", { version: 2, playerId: "chris-lawson", source: transfer.source, status: "portal", sourceLabel: "Local beat", certainty: "reported" }, editor)).status, 200);
   assert.equal((await read()).summary.returningStarters, 15);
   assert.equal((await api("reset", { version: 3 }, editor)).status, 403);
   assert.equal((await api("reset", { version: 3 }, owner)).status, 200);
   assert.equal((await read()).summary.returningStarters, 16);
+  assert.deepEqual((await read()).statusMeta, {});
   assert.equal((await api("arrivals", { ...player, action: "remove", revision: 2, version: 4 }, editor)).status, 200);
   assert.equal((await read()).arrivals.length, 0);
   assert.equal((await api("restore", { before: 4, version: 5 }, owner)).status, 200);
@@ -50,6 +58,71 @@ try {
   assert.equal(restored.arrivals[0].stage, "Signed");
   assert.equal(restored.summary.returningStarters, 15);
   assert.equal((await (await api("editor", undefined, owner)).json()).history.length, 6);
+  const meta = restored.statusMeta["chris-lawson"];
+  assert.equal(meta.certainty, "reported");
+  assert.equal(meta.citations[0].label, "Local beat");
+  assert.equal(meta.verifiedBy, "editor");
+  assert.equal(restored.arrivalMeta[player.id].certainty, "confirmed");
+  assert.equal((await api("candidates")).status, 403);
+  assert.equal((await api("ingest", {}, editor)).status, 403);
+  assert.equal((await api("candidates", undefined, cron)).status, 403);
+  const queue = async () => (await api("candidates", undefined, editor)).json();
+  assert.deepEqual((await queue()).candidates, []);
+  const report = { rawPlayerName: "Decker DeGraaf", postedAt: new Date().toISOString(),
+    verbatimText: "Decker DeGraaf is returning", certainty: "confirmed", moveType: "back" };
+  reports = [{ ...report, url: "https://x.com/ChristianCaple/status/123" }];
+  const poll = async (dryRun = false) => {
+    const response = await api("ingest", { dryRun }, dryRun ? owner : cron);
+    const result = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(result));
+    return result;
+  };
+  assert.equal((await poll(true)).queued, 1);
+  assert.deepEqual((await queue()).runs, []);
+  assert.equal((await poll()).queued, 1);
+  assert.equal((await poll()).newReports, 0);
+  const pending = (await queue()).candidates[0];
+  assert.equal(pending.playerId, "decker-degraaf");
+  reports = [{ ...report, url: "https://x.com/LockedOnHuskies/status/124" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const auto = (await read()).statusMeta["decker-degraaf"];
+  assert.equal(auto.citations.length, 2);
+  assert.equal(auto.verifiedBy, "auto");
+  const undo = { action: "undo", candidateId: pending.id, version: 7 };
+  assert.equal((await api("candidates", undo, editor)).status, 403);
+  assert.equal((await api("candidates", undo, owner)).status, 200);
+  assert.equal((await read()).statuses["decker-degraaf"], "waiting");
+  reports = [{ ...report, url: "https://x.com/ChristianCaple/status/125", certainty: "reported" }];
+  assert.equal((await poll()).queued, 1);
+  const approve = { action: "approve", candidateId: (await queue()).candidates[0].id, version: 8 };
+  assert.equal((await api("candidates", approve, editor)).status, 200);
+  assert.equal((await read()).statusMeta["decker-degraaf"].certainty, "reported");
+  assert.equal((await api("candidates", approve, editor)).status, 409);
+  reports = [{ ...report, rawPlayerName: "New Player", position: "OL", previousSchool: "Example",
+    moveType: "transfer_in_signed", url: "https://x.com/UW_Football/status/126", verbatimText: "New Player transfers to UW" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const verify = { action: "verify", version: 10, candidateId: (await queue()).candidates[0].id };
+  assert.equal((await api("candidates", verify, editor)).status, 200);
+  assert.equal((await read()).arrivalMeta[10].verifiedBy, "editor");
+  reports = [{ ...report, moveType: "portal_intent", url: "https://x.com/UW_Football/status/127" }];
+  assert.equal((await poll()).queued, 1);
+  assert.equal((await api("candidates", { action: "dismiss", candidateId: (await queue()).candidates[0].id, version: 11 }, editor)).status, 200);
+  assert.deepEqual((await queue()).candidates, []);
+  // Undo only the automated record, even if someone has since edited another player.
+  reports = [{ ...report, rawPlayerName: "Rashid Williams", url: "https://x.com/UW_Football/status/128",
+    verbatimText: "Rashid Williams is returning" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const autoItem = (await queue()).candidates[0];
+  const edit = { version: 12, playerId: "chris-lawson", source: transfer.source, status: "back" };
+  assert.equal((await api("status", { ...edit, certainty: "guess" }, editor)).status, 400);
+  assert.equal((await api("status", edit, editor)).status, 200);
+  assert.equal((await api("candidates", { action: "undo", candidateId: autoItem.id, version: 13 }, owner)).status, 200);
+  const afterUndo = await read();
+  assert.equal(afterUndo.statuses["rashid-williams"], "waiting");
+  assert.equal(afterUndo.statuses["chris-lawson"], "back");
+  assert.equal(afterUndo.statusMeta["chris-lawson"].certainty, "confirmed");
+  assert.equal(afterUndo.candidates, undefined);
+  assert.equal(afterUndo.runs, undefined);
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();

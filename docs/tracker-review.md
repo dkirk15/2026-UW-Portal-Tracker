@@ -11,7 +11,7 @@ The analysis below records the original review and first Transfers implementatio
 - 2027 Depth lists projected starters, candidates, openings and returning experience. Readers can include Waiting players and experiment privately. Changes have no effect on shared records.
 - Thirteen automated tests and the production build passed. Chrome checks covered read-only browsing, sign-in, transfer management, off-chart status updates, projected picks and owner recovery. The hosted environment and live PostgreSQL remain untested.
 
-See the [current setup guide](../README.md) for access and recovery. A public activity feed, editorial queue, per-player routes, managed identity provider and alerts remain future work.
+See the [current setup guide](../README.md) for access, recovery, the editorial queue and optional monitoring alerts. The original findings below describe an earlier version.
 
 ## Original product verdict
 
@@ -21,7 +21,7 @@ Build for three visits. A fan arriving from a post wants to verify the news. A f
 
 ## What the current numbers actually mean
 
-The Dec 18 seed has 50 people across 55 chart appearances. Of those, 18 are Back, eight Waiting, five Graduating and 19 Unmarked. None are initially marked NFL Draft or Portal out. The 17 returning starters are unique people with a starter, co-starter or handwritten note role. Specialists also qualify. Unit totals can overlap. These counts describe a marked bowl chart, not the entire UW roster.
+The Dec 18 seed has 50 people across 55 chart appearances. Of those, 18 are Back, eight Waiting, five Graduating and 19 Unmarked. None are initially marked NFL Draft or Portal out. The corrected total is 16 unique returning starters and co-starters. The handwritten DCB note identifies a backup defensive tackle. Specialists also qualify. Unit totals can overlap. These counts describe a marked bowl chart, not the entire UW roster.
 
 - **Offensive line is the best first case for a position story.** Four returning players account for 40 of 60 team line starts. Two graduating linemen account for 18 more. Two starts fall outside this chart. Show an incoming lineman’s prior starts next to those 18 departing starts, with school and season attached. Let the reader assess fit without assigning a starting job.
 - **The secondary has a meaningful range of outcomes.** Six of 13 team interceptions are Back. Five more belong to Waiting players across the defense. Show the potential range of six to eleven, with the players behind it. Label this as a scenario, separate from confirmed totals.
