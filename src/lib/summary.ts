@@ -10,7 +10,11 @@ import {
 } from "./types";
 
 function emptyCounts(): StatusCounts {
-  return { back: 0, waiting: 0, gone: 0, unmarked: 0 };
+  return { back: 0, waiting: 0, graduating: 0, draft: 0, portal: 0, unmarked: 0 };
+}
+
+export function goneTotal(counts: StatusCounts): number {
+  return counts.graduating + counts.draft + counts.portal;
 }
 
 export function statusOf(statuses: StatusMap, playerId: string): Status {
@@ -37,6 +41,7 @@ export function summarize(statuses: StatusMap): Summary {
     returningStarters,
     uniquePlayers: PLAYERS.length,
     counts,
+    goneTotal: goneTotal(counts),
     units,
   };
 }

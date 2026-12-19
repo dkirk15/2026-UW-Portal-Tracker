@@ -1,7 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { formatPercent, formatStat, percentOf, type ProductionMetric, type ProductionPanel as Panel } from "@/lib/stats";
+import {
+  formatPercent,
+  formatStat,
+  percentOf,
+  type DepartingProduction,
+  type ProductionMetric,
+  type ProductionPanel as Panel,
+} from "@/lib/stats";
+
+function departingLine(departing: DepartingProduction | undefined): string | null {
+  if (!departing) return null;
+  const parts = [
+    departing.graduating > 0 ? `${formatStat(departing.graduating)} Grad` : "",
+    departing.draft > 0 ? `${formatStat(departing.draft)} Draft` : "",
+    departing.portal > 0 ? `${formatStat(departing.portal)} Portal` : "",
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  const total = departing.graduating + departing.draft + departing.portal;
+  return `Departing: ${formatStat(total)} (${parts.join(", ")})`;
+}
 
 const TABS = [
   { id: "offense", label: "Offense" },
@@ -76,6 +95,7 @@ function ProductionGroup({ title, metrics }: { title: string; metrics: Productio
               {metric.waiting > 0 ? (
                 <p className="metric-detail">{formatStat(metric.waiting)} more if Waiting players return</p>
               ) : null}
+              {departingLine(metric.departing) ? <p className="metric-detail">{departingLine(metric.departing)}</p> : null}
               {metric.detail && metric.key !== "ol-gs" ? <p className="metric-detail">{metric.detail}</p> : null}
             </article>
           );

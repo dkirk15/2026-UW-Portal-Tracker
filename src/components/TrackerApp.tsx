@@ -4,16 +4,21 @@ import { useEffect, useMemo, useState } from "react";
 import { DepthChartBoard } from "@/components/DepthChartBoard";
 import { PlayerStatsDrawer } from "@/components/PlayerStatsDrawer";
 import { ProductionPanel } from "@/components/ProductionPanel";
+import { StatusIcon } from "@/components/StatusIcon";
+import { StatusPicker } from "@/components/StatusPicker";
 import { APPEARANCES, appearancesFor, PLAYERS, PLAYER_BY_ID, SNAPSHOT_LABEL } from "@/lib/roster";
 import { snapLabel } from "@/lib/snaps";
 import { returningProduction, shortStatLine } from "@/lib/stats";
+import { STATUS_META } from "@/lib/statusMeta";
 import { roleLabel, summarize } from "@/lib/summary";
 import {
   STATUSES,
   type Status,
+  type StatusFilter,
   type StatusMap,
   type Unit,
   UNITS,
+  isDepartureStatus,
   isStarterRole,
 } from "@/lib/types";
 
@@ -24,13 +29,6 @@ type TrackerPayload = {
 };
 
 type View = "chart" | "production" | "list";
-
-const STATUS_LABEL: Record<Status, string> = {
-  back: "Back",
-  waiting: "Waiting",
-  gone: "Gone",
-  unmarked: "Unmarked",
-};
 
 const UNIT_LABEL: Record<Unit, string> = {
   offense: "Offense",
@@ -83,12 +81,17 @@ function displayName(playerId: string, fallback: string): string {
 function appearanceMatches(
   appearance: (typeof APPEARANCES)[number],
   statuses: StatusMap,
-  statusFilter: Status | "all",
+  statusFilter: StatusFilter,
   needle: string,
 ): boolean {
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return false;
-  if (statusFilter !== "all" && statuses[player.id] !== statusFilter) return false;
+  const status = statuses[player.id] ?? "unmarked";
+  if (statusFilter === "gone") {
+    if (!isDepartureStatus(status)) return false;
+  } else if (statusFilter !== "all" && status !== statusFilter) {
+    return false;
+  }
   if (!needle) return true;
   const haystack = [
     player.name,
@@ -112,7 +115,8 @@ export function TrackerApp() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [goneOpen, setGoneOpen] = useState(false);
   const [unitFilter, setUnitFilter] = useState<Unit | "all">("all");
   const [startersOnly, setStartersOnly] = useState(false);
   const [query, setQuery] = useState("");
@@ -246,24 +250,133 @@ export function TrackerApp() {
             <strong>{summary ? summary.returningStarters : "—"}</strong>
             <span>Starters Back</span>
           </div>
+          <button
+            type="button"
+            className="kpi-gone-tally"
+            onClick={() => {
+              setGoneOpen(true);
+              setStatusFilter("gone");
+            }}
+          >
+            {summary
+              ? `${summary.counts.graduating} Grad · ${summary.counts.draft} Draft · ${summary.counts.portal} Portal`
+              : "— Grad · — Draft · — Portal"}
+          </button>
           <div className="kpi-pills" role="group" aria-label="Filter by status">
-            {STATUSES.map((status) => (
+            <KpiPill
+              status="back"
+              count={summary?.counts.back}
+              active={statusFilter === "back"}
+              onClick={() => {
+                setGoneOpen(false);
+                setStatusFilter((current) => (current === "back" ? "all" : "back"));
+              }}
+            />
+            <KpiPill
+              status="waiting"
+              count={summary?.counts.waiting}
+              active={statusFilter === "waiting"}
+              onClick={() => {
+                setGoneOpen(false);
+                setStatusFilter((current) => (current === "waiting" ? "all" : "waiting"));
+              }}
+            />
+            <button
+              type="button"
+              className={`kpi-pill kpi-gone-toggle${statusFilter === "gone" || goneOpen ? " active" : ""}`}
+              aria-expanded={goneOpen}
+              onClick={() => {
+                if (goneOpen || statusFilter === "gone") {
+                  setGoneOpen(false);
+                  setStatusFilter("all");
+                  return;
+                }
+                setGoneOpen(true);
+                setStatusFilter("gone");
+              }}
+            >
+              <span>Gone</span>
+              <strong>{summary ? summary.goneTotal : "—"}</strong>
+              <span aria-hidden="true">{goneOpen ? "▴" : "▾"}</span>
+            </button>
+            <div className="kpi-gone-group" role="group" aria-label="Departure reasons">
               <button
-                key={status}
                 type="button"
-                className={`kpi-pill status-${status}${statusFilter === status ? " active" : ""}`}
-                onClick={() => setStatusFilter((current) => (current === status ? "all" : status))}
+                className={`kpi-pill kpi-gone-anchor${statusFilter === "gone" ? " active" : ""}`}
+                onClick={() => setStatusFilter((current) => (current === "gone" ? "all" : "gone"))}
               >
-                <span>{STATUS_LABEL[status]}</span>
-                <strong>{summary ? summary.counts[status] : "—"}</strong>
+                <span>Gone</span>
+                <strong>{summary ? summary.goneTotal : "—"}</strong>
               </button>
-            ))}
+              {(["graduating", "draft", "portal"] as const).map((status) => {
+                const count = summary?.counts[status] ?? 0;
+                const active = statusFilter === status;
+                return (
+                  <button
+                    key={status}
+                    type="button"
+                    className={`kpi-pill status-${status}${active ? " active" : ""}${count === 0 && !active ? " quiet" : ""}`}
+                    onClick={() => setStatusFilter((current) => (current === status ? "all" : status))}
+                  >
+                    <StatusIcon status={status} />
+                    <span>{STATUS_META[status].compactLabel}</span>
+                    <strong>{summary ? count : "—"}</strong>
+                  </button>
+                );
+              })}
+            </div>
+            <KpiPill
+              status="unmarked"
+              count={summary?.counts.unmarked}
+              active={statusFilter === "unmarked"}
+              onClick={() => {
+                setGoneOpen(false);
+                setStatusFilter((current) => (current === "unmarked" ? "all" : "unmarked"));
+              }}
+            />
             {statusFilter !== "all" ? (
-              <button type="button" className="kpi-clear" onClick={() => setStatusFilter("all")}>
+              <button
+                type="button"
+                className="kpi-clear kpi-clear-desktop"
+                onClick={() => {
+                  setGoneOpen(false);
+                  setStatusFilter("all");
+                }}
+              >
                 Clear
               </button>
             ) : null}
           </div>
+          {goneOpen ? (
+            <div className="kpi-gone-breakdown" role="group" aria-label="Departure breakdown">
+              {(["graduating", "draft", "portal"] as const).map((status) => {
+                const count = summary?.counts[status] ?? 0;
+                const active = statusFilter === status;
+                return (
+                  <button
+                    key={status}
+                    type="button"
+                    className={`kpi-pill status-${status}${active ? " active" : ""}${count === 0 && !active ? " quiet" : ""}`}
+                    onClick={() => setStatusFilter((current) => (current === status ? "gone" : status))}
+                  >
+                    <StatusIcon status={status} />
+                    <span>{STATUS_META[status].compactLabel}</span>
+                    <strong>{summary ? count : "—"}</strong>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="kpi-clear"
+                onClick={() => {
+                  setGoneOpen(false);
+                  setStatusFilter("all");
+                }}
+              >
+                Clear
+              </button>
+            </div>
+          ) : null}
         </section>
 
         <div className="nav-bar">
@@ -367,15 +480,18 @@ export function TrackerApp() {
         {!statuses ? (
           <p className="banner">Loading the depth chart…</p>
         ) : view === "chart" ? (
-          <DepthChartBoard
-            statuses={statuses}
-            matchIds={matchIds}
-            unitFilter={unitFilter}
-            fullDepth={fullDepth}
-            savingId={savingId}
-            onPick={setPickerId}
-            onStats={setStatsId}
-          />
+          <>
+            <DepthChartBoard
+              statuses={statuses}
+              matchIds={matchIds}
+              unitFilter={unitFilter}
+              fullDepth={fullDepth}
+              savingId={savingId}
+              onPick={setPickerId}
+              onStats={setStatsId}
+            />
+            <StatusLegend />
+          </>
         ) : view === "production" ? (
           <section className="production-view">
             <div className="unit-grid">
@@ -389,16 +505,7 @@ export function TrackerApp() {
                       {unitSummary?.startersBack === 1 ? "starter" : "starters"} back
                     </p>
                     <p className="unit-counts">
-                      {unitSummary ? (
-                        <>
-                          <span>{unitSummary.counts.back} back</span>
-                          <span>{unitSummary.counts.waiting} waiting</span>
-                          <span>{unitSummary.counts.gone} gone</span>
-                          <span>{unitSummary.counts.unmarked} unmarked</span>
-                        </>
-                      ) : (
-                        "Loading unit totals"
-                      )}
+                      {unitSummary ? <UnitCounts counts={unitSummary.counts} /> : "Loading unit totals"}
                     </p>
                   </article>
                 );
@@ -419,8 +526,13 @@ export function TrackerApp() {
             appearances={visibleAppearances}
             statuses={statuses}
             savingId={savingId}
+            statusFilter={statusFilter}
             onPick={setPickerId}
             onStats={setStatsId}
+            onShowAll={() => {
+              setStatusFilter("all");
+              setGoneOpen(false);
+            }}
           />
         )}
 
@@ -449,7 +561,7 @@ export function TrackerApp() {
             >
               Original tweet
             </a>
-            : yellow is back, pink is waiting, X is gone, 17 starters back. Updated after the Champ
+            : yellow is back, pink is waiting, X is gone, 17 starters back. Original &apos;X&apos; (gone) markings are split into Graduating, NFL Draft, and Portal using verified eligibility and departure reports. Updated after the Champ
             Taulealea signing; Elinneus Davis is marked back from waiting. The handwritten + DCB note is
             Derek Colman-Brusa.
           </p>
@@ -488,18 +600,11 @@ export function TrackerApp() {
                 ? ` Listed ${appearancesFor(pickerPlayer.id).length} times.`
                 : ""}
             </p>
-            <div className="sheet-options">
-              {STATUSES.map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  className={`sheet-option status-${status}${statuses[pickerPlayer.id] === status ? " current" : ""}`}
-                  onClick={() => updateStatus(pickerPlayer.id, status)}
-                >
-                  {STATUS_LABEL[status]}
-                </button>
-              ))}
-            </div>
+            <StatusPicker
+              variant="sheet"
+              value={statuses[pickerPlayer.id] ?? "unmarked"}
+              onPick={(status) => updateStatus(pickerPlayer.id, status)}
+            />
             <button type="button" className="sheet-cancel" onClick={() => setPickerId(null)}>
               Cancel
             </button>
@@ -530,7 +635,7 @@ export function TrackerApp() {
             <p className="sheet-kicker">Confirm reset</p>
             <h2 id="reset-title">Restore Softy&apos;s Dec 18 snapshot?</h2>
             <p className="sheet-copy">
-              This replaces every saved status with the original markings, including 17 returning starters.
+              This replaces every saved status with Softy&apos;s Dec 18 markings, including 17 returning starters and 5 graduating seniors.
             </p>
             <div className="sheet-actions">
               <button type="button" className="sheet-cancel" onClick={() => setConfirmReset(false)} disabled={resetting}>
@@ -547,21 +652,90 @@ export function TrackerApp() {
   );
 }
 
+function KpiPill({
+  status,
+  count,
+  active,
+  onClick,
+}: {
+  status: Status;
+  count: number | undefined;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className={`kpi-pill status-${status}${active ? " active" : ""}`} onClick={onClick}>
+      <span>{STATUS_META[status].label}</span>
+      <strong>{count ?? "—"}</strong>
+    </button>
+  );
+}
+
+function UnitCounts({ counts }: { counts: Record<Status, number> }) {
+  const departures = (["graduating", "draft", "portal"] as const).filter((status) => counts[status] > 0);
+  return (
+    <>
+      <span>{counts.back} back</span>
+      <span>{counts.waiting} waiting</span>
+      {departures.length === 0 ? <span>0 gone</span> : null}
+      {departures.map((status) => (
+        <span key={status} className={`unit-departure unit-departure-${status}`}>
+          <i aria-hidden="true" />
+          {counts[status]} {STATUS_META[status].compactLabel.toLowerCase()}
+        </span>
+      ))}
+      <span>{counts.unmarked} unmarked</span>
+    </>
+  );
+}
+
+function StatusLegend() {
+  return (
+    <section className="status-legend" aria-label="Status legend">
+      {STATUSES.map((status) => (
+        <span key={status} className="status-legend-item">
+          <span className={`status-legend-badge status-${status}`}>
+            <StatusIcon status={status} />
+            {STATUS_META[status].label}
+          </span>
+          <span>{STATUS_META[status].legendDesc}</span>
+        </span>
+      ))}
+      <p className="status-legend-dots">● Back/Wait ■ Grad ◆ Draft ▲ Portal ○ Unmarked</p>
+    </section>
+  );
+}
+
 function DepthChart({
   appearances,
   statuses,
   savingId,
+  statusFilter,
   onPick,
   onStats,
+  onShowAll,
 }: {
   appearances: typeof APPEARANCES;
   statuses: StatusMap;
   savingId: string | null;
+  statusFilter: StatusFilter;
   onPick: (playerId: string) => void;
   onStats: (playerId: string) => void;
+  onShowAll: () => void;
 }) {
   if (appearances.length === 0) {
-    return <p className="banner">No players match those filters.</p>;
+    const emptyDeparture =
+      statusFilter === "draft" || statusFilter === "portal"
+        ? `No players currently marked ${STATUS_META[statusFilter].label}.`
+        : "No players match those filters.";
+    return (
+      <p className="banner">
+        {emptyDeparture}{" "}
+        <button type="button" className="chip" onClick={onShowAll}>
+          Show all
+        </button>
+      </p>
+    );
   }
 
   return (
@@ -620,9 +794,16 @@ function DepthChart({
                             type="button"
                             className={`badge status-${status}`}
                             onClick={() => onPick(player.id)}
-                            aria-label={`Change status for ${player.name}, currently ${STATUS_LABEL[status]}`}
+                            aria-label={`Change status for ${player.name}, currently ${STATUS_META[status].label}`}
                           >
-                            {savingId === player.id ? "Saving" : status === "gone" ? "Gone ✕" : STATUS_LABEL[status]}
+                            {savingId === player.id ? (
+                              "Saving"
+                            ) : (
+                              <>
+                                <StatusIcon status={status} />
+                                {STATUS_META[status].label}
+                              </>
+                            )}
                           </button>
                         </li>
                       );

@@ -1,5 +1,10 @@
-export const STATUSES = ["back", "waiting", "gone", "unmarked"] as const;
+export const STATUSES = ["back", "waiting", "graduating", "draft", "portal", "unmarked"] as const;
 export type Status = (typeof STATUSES)[number];
+
+export const DEPARTURE_STATUSES = ["graduating", "draft", "portal"] as const;
+export type DepartureStatus = (typeof DEPARTURE_STATUSES)[number];
+
+export type StatusFilter = Status | "all" | "gone";
 
 export const UNITS = ["offense", "defense", "specialists"] as const;
 export type Unit = (typeof UNITS)[number];
@@ -44,11 +49,16 @@ export type Summary = {
   returningStarters: number;
   uniquePlayers: number;
   counts: StatusCounts;
+  goneTotal: number;
   units: UnitSummary[];
 };
 
 export function isStatus(value: unknown): value is Status {
   return typeof value === "string" && (STATUSES as readonly string[]).includes(value);
+}
+
+export function isDepartureStatus(status: Status): status is DepartureStatus {
+  return status === "graduating" || status === "draft" || status === "portal";
 }
 
 export function isStarterRole(role: Role): boolean {

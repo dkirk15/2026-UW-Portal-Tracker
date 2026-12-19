@@ -1,17 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { StatusIcon } from "@/components/StatusIcon";
 import { APPEARANCES, PLAYER_BY_ID } from "@/lib/roster";
 import { snapCount } from "@/lib/snaps";
+import { STATUS_META } from "@/lib/statusMeta";
 import { roleLabel } from "@/lib/summary";
-import type { Appearance, Status, StatusMap, Unit } from "@/lib/types";
-
-const STATUS_LABEL: Record<Status, string> = {
-  back: "Back",
-  waiting: "Waiting",
-  gone: "Gone",
-  unmarked: "Unmarked",
-};
+import type { Appearance, StatusMap, Unit } from "@/lib/types";
 
 type Spot = {
   key: string;
@@ -325,6 +320,7 @@ function SpotNode({
               savingId={savingId}
               onPick={onPick}
               onStats={onStats}
+              labelStyle={fullDepth ? "compact" : "full"}
             />
           ))}
         </div>
@@ -365,6 +361,7 @@ function DepthList({
           savingId={savingId}
           onPick={onPick}
           onStats={onStats}
+          labelStyle="full"
         />
       ))}
     </div>
@@ -377,6 +374,7 @@ function DepthChip({
   statuses,
   dimmed,
   savingId,
+  labelStyle,
   onPick,
   onStats,
 }: {
@@ -385,6 +383,7 @@ function DepthChip({
   statuses: StatusMap;
   dimmed: boolean;
   savingId: string | null;
+  labelStyle: "compact" | "full";
   onPick: (playerId: string) => void;
   onStats: (playerId: string) => void;
 }) {
@@ -408,9 +407,16 @@ function DepthChip({
         type="button"
         className={`depth-chip-status status-${status}`}
         onClick={() => onPick(player.id)}
-        aria-label={`Change status for ${name}, currently ${STATUS_LABEL[status]}`}
+        aria-label={`Change status for ${name}, currently ${STATUS_META[status].label}`}
       >
-        {savingId === player.id ? "…" : STATUS_LABEL[status]}
+        {savingId === player.id ? (
+          "…"
+        ) : (
+          <>
+            <StatusIcon status={status} />
+            {labelStyle === "compact" ? STATUS_META[status].compactLabel : STATUS_META[status].label}
+          </>
+        )}
       </button>
     </div>
   );
@@ -471,11 +477,27 @@ function PlayerCard({
         onClick={() => (phone ? onStats(player.id) : onPick(player.id))}
         aria-label={
           phone
-            ? `Open ${name} to edit status, currently ${STATUS_LABEL[status]}`
-            : `Change status for ${name}, currently ${STATUS_LABEL[status]}`
+            ? `Open ${name} to edit status, currently ${STATUS_META[status].label}`
+            : `Change status for ${name}, currently ${STATUS_META[status].label}`
         }
       >
-        {savingId === player.id ? "Saving" : STATUS_LABEL[status]}
+        {savingId === player.id ? (
+          "Saving"
+        ) : (
+          <>
+            <span className="label-desktop">
+              <StatusIcon status={status} />
+              {status === "draft" ? (
+                <>
+                  <span className="status-nfl-prefix">NFL </span>Draft
+                </>
+              ) : (
+                STATUS_META[status].cardLabel
+              )}
+            </span>
+            <span className="label-phone">{STATUS_META[status].microLabel}</span>
+          </>
+        )}
       </button>
     </article>
   );

@@ -1,15 +1,10 @@
 "use client";
 
+import { StatusPicker } from "@/components/StatusPicker";
+import { PLAYER_BY_ID } from "@/lib/roster";
 import { formatStat, statsFor } from "@/lib/stats";
 import { snapsFor } from "@/lib/snaps";
-import { STATUSES, type Status } from "@/lib/types";
-
-const STATUS_LABEL: Record<Status, string> = {
-  back: "Back",
-  waiting: "Waiting",
-  gone: "Gone",
-  unmarked: "Unmarked",
-};
+import { type Status } from "@/lib/types";
 
 const JERSEY_TYPOS: Record<string, string> = {
   "justin-hylkema": "The bowl depth chart printed #7 after a column wrap; the official 2026 roster lists #70.",
@@ -76,22 +71,11 @@ export function PlayerStatsDrawer({
         <div className="stats-body">
           {stats ? (
             <>
-              <div className="drawer-status" role="group" aria-label="Update status">
-                {STATUSES.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    className={`drawer-status-btn status-${item}${status === item ? " current" : ""}`}
-                    onClick={() => onStatus(item)}
-                    disabled={saving}
-                  >
-                    {STATUS_LABEL[item]}
-                  </button>
-                ))}
-              </div>
+              <StatusPicker variant="drawer" value={status} disabled={saving} onPick={onStatus} />
               <p className="stats-gp">
                 {stats.games_played} GP · {stats.games_started} GS
               </p>
+              {PLAYER_BY_ID.get(playerId)?.note ? <p className="player-note">{PLAYER_BY_ID.get(playerId)?.note}</p> : null}
               {JERSEY_TYPOS[playerId] ? <p className="sheet-copy">{JERSEY_TYPOS[playerId]}</p> : null}
               {!hasProduction ? (
                 <p className="sheet-copy">No box-score production stats recorded. Games played and started come from the official box scores.</p>

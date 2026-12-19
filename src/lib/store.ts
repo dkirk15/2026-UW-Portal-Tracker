@@ -1,7 +1,16 @@
 import { initialStatusMap, PLAYERS, PLAYER_BY_ID } from "./roster";
 import { sql } from "./db";
+import { SEEDED_GRADUATING_IDS } from "./statusMeta";
 import { summarize } from "./summary";
 import { isStatus, type Status, type StatusMap } from "./types";
+
+const SEEDED_GRADUATING = new Set<string>(SEEDED_GRADUATING_IDS);
+
+export function normalizeDbStatus(playerId: string, raw: string): Status | null {
+  if (isStatus(raw)) return raw;
+  if (raw !== "gone") return null;
+  return SEEDED_GRADUATING.has(playerId) ? "graduating" : "unmarked";
+}
 
 type StatusRow = { player_id: string; status: string };
 type MetaRow = { updated_at: Date | string };
@@ -23,8 +32,9 @@ async function readStatuses(): Promise<StatusMap> {
   const rows = await sql<StatusRow>("select player_id, status from player_status");
   const statuses = initialStatusMap();
   for (const row of rows) {
-    if (PLAYER_BY_ID.has(row.player_id) && isStatus(row.status)) {
-      statuses[row.player_id] = row.status;
+    const normalized = normalizeDbStatus(row.player_id, row.status);
+    if (PLAYER_BY_ID.has(row.player_id) && normalized) {
+      statuses[row.player_id] = normalized;
     }
   }
   return statuses;
