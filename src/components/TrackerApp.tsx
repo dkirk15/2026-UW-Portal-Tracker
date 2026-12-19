@@ -419,7 +419,7 @@ export function TrackerApp() {
             <h2>2027 roster outlook</h2>
             <a href="#portal">Full roster transfers <strong>{tracker.arrivals.length} in · {transfers.outgoing.length} out →</strong></a>
             {summary.units.map(unit => <a key={unit.unit} href="#chart" onClick={() => { clearFilters(); setUnitFilter(unit.unit); }}>
-              {UNIT_LABEL[unit.unit]} <strong>{unit.startersBack} starters back →</strong>
+              {UNIT_LABEL[unit.unit]} <strong>{unit.startersBack} {unit.startersBack === 1 ? "starter" : "starters"} back →</strong>
             </a>)}
             <p>Unit counts can overlap when a player starts in multiple units.</p>
             <a href="#projected">Explore the projected lineup →</a>
@@ -500,42 +500,6 @@ export function TrackerApp() {
             onTrackerUpdate={setTracker}
           />
         )}
-        <footer className="credit">
-          <p>
-            2026 Husky Depth Chart for the Independence Bowl, tracking the 2027 roster. Shared edits require editor access. Repeated names stay linked, so one change updates every spot that player is listed.
-          </p>
-          <p>
-            Source: Dave &quot;Softy&quot; Mahler (
-            <a href="https://x.com/Softykjr" target="_blank" rel="noreferrer">
-              @Softykjr
-            </a>
-            ), Dec 18, 2026.{" "}
-            <a
-              href="https://x.com/Softykjr/status/2134131990463185226"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Original tweet
-            </a>. Yellow means Back, pink means Waiting and X means Gone. Original &apos;X&apos; (gone) markings are split into Graduating, NFL Draft, and Portal using verified eligibility and departure reports. Updated after the Champ
-            Taulealea signing. Elinneus Davis moved from Waiting to Back. The handwritten + DCB note is
-            Derek Colman-Brusa, listed as a backup DT (16 returning starters on the base chart).
-          </p>
-          <p>
-            2026 player and team stats are from the official{" "}
-            <a href="https://gohuskies.com/sports/football/stats/2026" target="_blank" rel="noreferrer">
-              GoHuskies 2026 season stats
-            </a>
-            , through 12 regular-season games (8-4), entering the Independence Bowl. Snap counts are from{" "}
-            <a href="https://www.pff.com/grades/ncaa/teams/washington-huskies" target="_blank" rel="noreferrer">
-              PFF (pff.com/grades/ncaa/teams/washington-huskies)
-            </a>
-            . Returning production counts each player once.
-          </p>
-          <p>
-            Jersey numbers, class, size, and hometown follow the Independence Bowl depth chart as marked.{" "}
-            {PLAYERS.length} unique players, {APPEARANCES.length} chart spots.
-          </p>
-        </footer>
       </main>
 
       {session && pickerPlayer && statuses ? (
