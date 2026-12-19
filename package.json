@@ -5,6 +5,10 @@
   "description": "UW Husky Football Portal Tracker based on Dave Softy Mahler's Dec 18, 2026 depth chart.",
   "scripts": {
     "dev": "next dev",
+    "cf:dev": "vite",
+    "cf:build": "vite build",
+    "cf:test": "npm run cf:build && node scripts/test-cloudflare.mjs",
+    "cf:deploy": "npm run cf:build && cf deploy --prebuilt",
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start",
     "test": "tsx --test tests/*.test.ts"
@@ -17,11 +21,16 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "cf": "^1.2.0",
+    "miniflare": "^5.20261216.0",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   }
 }

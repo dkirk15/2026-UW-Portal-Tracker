@@ -1,5 +1,7 @@
 # UW Husky Football Portal Tracker
 
+**[Open the live tracker](https://uw-portal-tracker.dkirk15.workers.dev)** · [Transfers](https://uw-portal-tracker.dkirk15.workers.dev/#portal) · [2027 depth](https://uw-portal-tracker.dkirk15.workers.dev/#projected)
+
 Interactive tracker built from Dave "Softy" Mahler's marked-up 2026 Husky Depth Chart for Washington vs. Arizona State at the Independence Bowl.
 
 - Yellow = Back
@@ -35,7 +37,17 @@ Every environment starts read-only unless a server-side key is configured. Use l
 - **Refresh history** lists changes since migration 004. **Restore before** restores all tracked statuses, sources and arrivals to the state just before a selected change. That also reverses later changes. Restoration records a new change and keeps prior history. It cannot restore edits from before logging began.
 - All writes require the current tracker version. Stale edits are rejected. Reload and sign in again before retrying. Public views refresh on focus and every minute while visible. The tracker does not automatically publish external reports.
 
-## Local development
+## Cloudflare production
+
+The public site runs on the `uw-portal-tracker` Worker. Vite builds the same React components used by Next.js. The Worker serves the API with a separate D1 database, `uw-portal-tracker-2027`. Each published change appends a version containing status overrides, sources and arrivals. A unique revision prevents concurrent writers from silently replacing one another. Revision zero uses the bundled seed. D1 and the Next.js database are independent.
+
+Use **Editor sign-in** beneath the navigation. The production owner credential is a Cloudflare Worker secret. Keep a private copy in a password manager. Never commit it. Cloudflare hosting does not use the Next.js development key.
+
+For a normal update, sign in with the Cloudflare CLI, run `npm ci`, `npm test`, `npm run cf:test`, then `npm run cf:deploy`. Only deploy from the correct account. Deployments are manual. A push to GitHub alone does not publish the site. Existing Worker secrets are managed separately from Git. Do not use development credentials for production.
+
+The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installed on the live database. Apply it to a new empty D1 database when provisioning a separate environment and change the binding accordingly. The integration test creates an isolated database in Miniflare and exercises concurrent changes, sources, permissions, transfer edits, resets and restoration. The Next.js PostgreSQL migrations do not apply to D1.
+
+## Next.js local development and alternative PostgreSQL deployment
 
 ```bash
 npm ci
