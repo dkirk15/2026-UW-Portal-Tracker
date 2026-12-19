@@ -2,9 +2,11 @@
 
 import { STATUS_META } from "@/lib/statusMeta";
 import { StatusPicker } from "@/components/StatusPicker";
+import { SourceReceipt } from "@/components/SourceReceipt";
 import { PLAYER_BY_ID } from "@/lib/roster";
 import { formatStat, statsFor } from "@/lib/stats";
 import { snapsFor } from "@/lib/snaps";
+import type { EvidenceMeta } from "@/lib/sources";
 import { type Status } from "@/lib/types";
 
 const JERSEY_TYPOS: Record<string, string> = {
@@ -19,6 +21,7 @@ export function PlayerStatsDrawer({
   status,
   saving,
   source,
+  evidence,
   onStatus,
   onClose,
 }: {
@@ -27,6 +30,7 @@ export function PlayerStatsDrawer({
   status: Status;
   saving: boolean;
   source?: string;
+  evidence?: EvidenceMeta | null;
   onStatus?: (status: Status) => void;
   onClose: () => void;
 }) {
@@ -76,7 +80,7 @@ export function PlayerStatsDrawer({
             <>
               {onStatus ? <StatusPicker variant="drawer" value={status} disabled={saving} onPick={onStatus} /> :
                 <strong>{STATUS_META[status].label}</strong>}
-              {source && <p><a href={source} target="_blank" rel="noreferrer">Status source</a></p>}
+              {(source || evidence?.citations?.length) && <SourceReceipt meta={evidence} fallbackUrl={source} />}
               <p className="stats-gp">
                 {stats.games_played} GP · {stats.games_started} GS
               </p>

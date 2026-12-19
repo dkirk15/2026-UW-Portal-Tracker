@@ -27,11 +27,14 @@ import { SeasonBoard } from "./SeasonBoard";
 import { EditorControls, type Session, type Save } from "./EditorControls";
 import { SQUAD_BY_ID } from "@/lib/squad";
 import type { Arrival } from "@/lib/portal";
+import type { Certainty, EvidenceMeta } from "@/lib/sources";
 
 type TrackerPayload = {
   revision: number;
   arrivals: Arrival[];
   sources: Record<string, string>;
+  statusMeta?: Record<string, EvidenceMeta>;
+  arrivalMeta?: Record<number, EvidenceMeta>;
   updatedAt: string;
   statuses: StatusMap;
   summary: ReturnType<typeof summarize>;
@@ -127,6 +130,8 @@ export function TrackerApp() {
   const busy = useRef(false);
   const [pending, setPending] = useState<Status | null>(null);
   const [source, setSource] = useState("");
+  const [sourceLabel, setSourceLabel] = useState("");
+  const [certainty, setCertainty] = useState<Certainty>("confirmed");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -259,13 +264,21 @@ export function TrackerApp() {
     setPending(null);
     setSaveError(null);
     setSource("");
+    setSourceLabel("");
+    setCertainty("confirmed");
     setPickerId(id);
   }
 
   async function updateStatus(playerId: string) {
     setSavingId(playerId);
     try {
-      await save("status", { playerId, status: pending, source });
+      await save("status", {
+        playerId,
+        status: pending,
+        source,
+        sourceLabel: sourceLabel.trim() || undefined,
+        certainty,
+      });
       setPickerId(null);
     } catch (error) { setSaveError((error as Error).message); }
     finally { setSavingId(null); }
@@ -461,7 +474,15 @@ export function TrackerApp() {
           ) : null}
         </div>
 
-        {tracker && <EditorControls session={session} change={setSession} save={save} revision={tracker.revision} />}
+        {tracker && (
+          <EditorControls
+            session={session}
+            change={setSession}
+            save={save}
+            revision={tracker.revision}
+            onTrackerUpdate={setTracker}
+          />
+        )}
         {showFilters ? (
           <section className="toolbar compact" aria-label="Filters">
             <label className="search">
@@ -511,10 +532,10 @@ export function TrackerApp() {
           loadError ? <button className="chip" onClick={() => window.location.reload()}>Retry</button>
             : <p className="banner">Loading the depth chart…</p>
         ) : view === "portal" ? (
-          <PortalBoard key={session?.name ?? "public"} sources={tracker.sources} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
+          <PortalBoard key={session?.name ?? "public"} sources={tracker.sources} statusMeta={tracker.statusMeta} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
             onStats={(id) => PLAYER_BY_ID.has(id) ? setStatsId(id) : choosePlayer(id)} />
         ) : view === "roster" || view === "projected" ? (
-          <SeasonBoard key={view} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources}
+          <SeasonBoard key={view} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources} statusMeta={tracker.statusMeta}
             projection={view === "projected"} edit={session ? choosePlayer : undefined} onStats={setStatsId} />
         ) : view === "chart" ? (
           <>
@@ -647,6 +668,12 @@ export function TrackerApp() {
             <form className="editor-source" onSubmit={(e) => { e.preventDefault(); void updateStatus(pickerPlayer.id); }}>
               <label>Public source link<input type="url" required placeholder="https://" value={source} maxLength={2048}
                 onChange={(e) => setSource(e.target.value)} /></label>
+              <label>Source attribution (optional)<input type="text" placeholder="Auto-detected from URL" value={sourceLabel} maxLength={120}
+                onChange={(e) => setSourceLabel(e.target.value)} /></label>
+              <label>Certainty<select value={certainty} onChange={(e) => setCertainty(e.target.value as Certainty)}>
+                <option value="confirmed">Confirmed</option>
+                <option value="reported">Reported</option>
+              </select></label>
               {saveError && <p role="alert">{saveError}</p>}
               <button className="chip active" disabled={!pending || !!savingId}>Publish status</button>
             </form>
@@ -664,6 +691,7 @@ export function TrackerApp() {
           status={statuses?.[statsPlayer.id] ?? "unmarked"}
           saving={savingId === statsPlayer.id}
           source={tracker?.sources[statsPlayer.id]}
+          evidence={tracker?.statusMeta?.[statsPlayer.id]}
           onStatus={session ? (status) => { choosePlayer(statsPlayer.id); setPending(status); } : undefined}
           onClose={() => setStatsId(null)}
         />

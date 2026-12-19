@@ -6,13 +6,16 @@ import { project } from "@/lib/projection";
 import { PLAYER_BY_ID } from "@/lib/roster";
 import { GUIDE, SNAPSHOT, INTENT, reportedPlans, room, SIGNING, SIGNEES, SQUAD } from "@/lib/squad";
 import { STATUS_META } from "@/lib/statusMeta";
+import type { EvidenceMeta } from "@/lib/sources";
 import { isDepartureStatus, type StatusMap } from "@/lib/types";
+import { SourceReceipt } from "./SourceReceipt";
 import styles from "./SeasonBoard.module.css";
 
 type Props = {
   statuses: StatusMap;
   arrivals: Arrival[];
   sources: Record<string, string>;
+  statusMeta?: Record<string, EvidenceMeta>;
   edit?: (id: string) => void;
   onStats: (id: string) => void;
 };
@@ -38,7 +41,7 @@ function Experience({ position, statuses }: { position: string; statuses: Status
   </div>;
 }
 
-export function SeasonBoard({ statuses, arrivals, sources, edit, onStats, projection }: Props & { projection: boolean }) {
+export function SeasonBoard({ statuses, arrivals, sources, statusMeta, edit, onStats, projection }: Props & { projection: boolean }) {
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState("");
   const [scope, setScope] = useState("all");
@@ -129,7 +132,9 @@ export function SeasonBoard({ statuses, arrivals, sources, edit, onStats, projec
             {p.chartName ? <button className={styles.link} onClick={() => onStats(p.id)}>{p.name}</button> : <strong>{p.name}</strong>}
             <small>{p.subtitle}</small>
             <small><a href={p.source} target="_blank" rel="noreferrer">{p.category === "2026" ? "UW roster" : "Announcement"}</a>
-              {p.report && <> · <a href={p.report} target="_blank" rel="noreferrer">Status source</a></>}
+              {(p.report || (p.category === "2026" && statusMeta?.[p.id]?.citations?.length)) && (
+                <> · <SourceReceipt meta={p.category === "2026" ? statusMeta?.[p.id] : null} fallbackUrl={p.report} compact /></>
+              )}
               {p.chartName && !p.report && p.status !== "unmarked" && (
                 PLAYER_BY_ID.get(p.id)?.initialStatus === p.status ? <> · <a href={SNAPSHOT}>Dec 18 snapshot</a></> : " · Legacy edit, source unavailable"
               )}

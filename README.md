@@ -49,6 +49,20 @@ GitHub's `production` environment is restricted to `main`. Only the publish step
 
 The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installed on the live database. Apply it to a new empty D1 database when provisioning a separate environment and change the binding accordingly. The integration test creates an isolated database in Miniflare and exercises concurrent changes, sources, permissions, transfer edits, resets and restoration. The Next.js PostgreSQL migrations do not apply to D1.
 
+## Automated X monitoring (Grok quorum)
+
+The Next.js API includes a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). Official `@UW_Football` confirmations pass alone; otherwise at least two independent outlets must agree on a confirmed forward move before auto-publishing. Reported portal intent, withdrawals, conflicts, reversals, and editor-verified overrides always stay in the review queue.
+
+Configure these server environment variables (e.g. in `.env.local` for local testing or your host's secrets manager — never commit keys):
+
+- `XAI_API_KEY`: xAI API key from console.x.ai (required to poll X via `POST https://api.x.ai/v1/responses`).
+- `XAI_MODEL`: Optional model override (defaults to `grok-4-1-fast`).
+- `CRON_SECRET`: Bearer token authorizing scheduled `POST /api/ingest` calls (owners signed in with `PORTAL_OWNER_KEY` can also trigger dry-run or live checks from the editor panel).
+- `AUTO_PUBLISH_ENABLED`: Set to `true` only after verifying dry runs; defaults to `false` (queue-only mode).
+- `ALERT_WEBHOOK_URL`: Optional Discord/Slack webhook URL for newly queued or auto-published alerts.
+
+Signed-in editors can inspect pending and auto-detected items in **Editor sign-in → Quorum review queue** to approve, verify, dismiss, or (owner only) undo changes. Migration `005_source_ingestion.sql` creates the supporting PostgreSQL/PGlite tables.
+
 ## Next.js local development and alternative PostgreSQL deployment
 
 ```bash

@@ -1,14 +1,22 @@
 import { useState, type FormEvent } from "react";
 import { portalBoard, POSITIONS, SEASON, STAGES, type Arrival } from "@/lib/portal";
 import { snapLabel } from "@/lib/snaps";
+import type { EvidenceMeta } from "@/lib/sources";
 import type { StatusMap } from "@/lib/types";
+import { SourceReceipt } from "./SourceReceipt";
 import styles from "./PortalBoard.module.css";
 
 import type { Save } from "./EditorControls";
 import { reportedPlans, SQUAD, SQUAD_BY_ID, INTENT } from "@/lib/squad";
 
-export function PortalBoard({ statuses, sources, arrivals, onStats, save }: {
-  statuses: StatusMap; sources: Record<string, string>; arrivals: Arrival[]; onStats: (id: string) => void; save?: Save;
+export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arrivals, onStats, save }: {
+  statuses: StatusMap;
+  sources: Record<string, string>;
+  statusMeta?: Record<string, EvidenceMeta>;
+  arrivalMeta?: Record<number, EvidenceMeta>;
+  arrivals: Arrival[];
+  onStats: (id: string) => void;
+  save?: Save;
 }) {
   const plans = SQUAD.filter(({ id }) => reportedPlans.has(id) && statuses[id] === "unmarked" && !sources[id]);
   const [editing, setEditing] = useState<Arrival | "new" | null>(null);
@@ -67,9 +75,7 @@ export function PortalBoard({ statuses, sources, arrivals, onStats, save }: {
                   <div>
                     <h4>{player.name}</h4>
                     <p>From {player.school}</p>
-                    <a href={player.source} target="_blank" rel="noreferrer" aria-label={`Source for ${player.name} on ${new URL(player.source).hostname}`}>
-                      {new URL(player.source).hostname.replace(/^www\./, "")} ↗
-                    </a>
+                    <SourceReceipt meta={arrivalMeta?.[player.id]} fallbackUrl={player.source} compact />
                   </div>
                   <div className={styles.stage}>
                     <strong>{player.stage}</strong>
@@ -95,7 +101,9 @@ export function PortalBoard({ statuses, sources, arrivals, onStats, save }: {
               <span>{SQUAD_BY_ID.get(player.id)?.chartName || save ?
                 <button className={styles.edit} onClick={() => onStats(player.id)}><b>{player.name}</b></button> :
                 <b>{player.name}</b>}<small>{snapLabel(player.id)} · 2026</small></span>
-              {sources[player.id] && <a href={sources[player.id]} target="_blank" rel="noreferrer">Source ↗</a>}
+              {(sources[player.id] || statusMeta?.[player.id]?.citations?.length) && (
+                <SourceReceipt meta={statusMeta?.[player.id]} fallbackUrl={sources[player.id]} compact />
+              )}
             </div>
           ))}
         </section>
