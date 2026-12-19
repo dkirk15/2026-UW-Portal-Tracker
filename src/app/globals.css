@@ -1324,14 +1324,6 @@ a {
 .defense-field .place-dt-r { grid-column: 7 / span 2; grid-row: 3; }
 .defense-field .place-edge-r { grid-column: 9 / span 2; grid-row: 3; }
 
-.defense-field .place-dcb {
-  grid-column: 6 / span 2;
-  grid-row: 4;
-  width: auto;
-  justify-self: stretch;
-  margin-top: 0.2rem;
-}
-
 .spot-node {
   position: relative;
   min-width: 0;
@@ -1355,11 +1347,6 @@ a {
 .player-card.is-dimmed,
 .depth-chip.is-dimmed {
   opacity: 0.25;
-}
-
-.dcb-node .player-card {
-  border-color: #e0c56e;
-  box-shadow: 0 0 0 1px rgba(224, 197, 110, 0.55);
 }
 
 .player-card-main {
@@ -1691,10 +1678,6 @@ a {
   .defense-field .place-nickel,
   .defense-field .place-ss {
     margin-top: 2.25rem;
-  }
-
-  .defense-field .place-dcb {
-    margin-top: 0.35rem;
   }
 
   .specialist-grid .spot-node {

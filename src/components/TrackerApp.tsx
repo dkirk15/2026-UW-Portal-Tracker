@@ -570,7 +570,7 @@ export function TrackerApp() {
               })}
             </div>
             <p className="starter-note">
-              Starts at 17 from {SNAPSHOT_LABEL}. Co-starters and the handwritten + DCB note count once.
+              Starts at 16 from {SNAPSHOT_LABEL}. Co-starters count once; Derek Colman-Brusa (+ DCB) is listed as a backup DT.
             </p>
             <p className="summary-note">
               Players can count in multiple units. Overall totals count each player once, including specialists.
@@ -622,7 +622,7 @@ export function TrackerApp() {
             </a>
             : yellow is back, pink is waiting, X is gone, 17 starters back. Original &apos;X&apos; (gone) markings are split into Graduating, NFL Draft, and Portal using verified eligibility and departure reports. Updated after the Champ
             Taulealea signing; Elinneus Davis is marked back from waiting. The handwritten + DCB note is
-            Derek Colman-Brusa.
+            Derek Colman-Brusa, listed as a backup DT (16 returning starters on the base chart).
           </p>
           <p>
             2026 player and team stats are from the official{" "}

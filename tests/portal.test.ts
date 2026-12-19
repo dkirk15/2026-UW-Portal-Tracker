@@ -88,7 +88,7 @@ test("arrival API protects writes, prevents duplicate and stale records, and sur
   const res = await reset(request({ version: 4 }, "owner"));
   assert.equal(res.status, 200);
   const state = await res.json();
-  assert.equal(state.summary.returningStarters, 17);
+  assert.equal(state.summary.returningStarters, 16);
   assert.equal(state.statuses["devin-hyde"], "portal");
   assert.deepEqual(state.arrivals, [{ ...player, stage: "Enrolled", revision: 2 }]);
   assert.equal((await post({ ...player, version: 5, revision: 2, action: "remove" })).status, 200);
@@ -96,7 +96,7 @@ test("arrival API protects writes, prevents duplicate and stale records, and sur
   assert.equal((await restore(request({ version: 6, before: 5 }, "owner"))).status, 200);
   const restored = await getTracker();
   assert.equal(restored.arrivals.length, 1);
-  assert.equal(restored.summary.returningStarters, 16);
+  assert.equal(restored.summary.returningStarters, 15);
   assert.equal(restored.sources["chris-lawson"], player.source);
   const log = await (await editor(request({}, "testing"))).json();
   assert.equal(log.history.length, 7);

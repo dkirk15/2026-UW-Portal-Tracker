@@ -5,9 +5,9 @@ import { LISTED_DEFENSE_SNAPS, LISTED_OFFENSE_SNAPS, missingSnapPlayers, returni
 import { missingStatsPlayers, returningProduction, shortStatLine, STATS_BY_ID } from "../src/lib/stats";
 import { summarize } from "../src/lib/summary";
 
-test("Softy snapshot starts at 17 returning starters", () => {
+test("Softy snapshot starts at 16 returning starters (DCB as DT backup)", () => {
   const summary = summarize(initialStatusMap());
-  assert.equal(summary.returningStarters, 17);
+  assert.equal(summary.returningStarters, 16);
   assert.equal(summary.uniquePlayers, 50);
   assert.equal(summary.counts.back, 18);
   assert.equal(summary.counts.waiting, 8);
@@ -38,7 +38,7 @@ test("repeated players are counted once", () => {
   const statuses = initialStatusMap();
   statuses["dezmen-roebuck"] = "waiting";
   const summary = summarize(statuses);
-  assert.equal(summary.returningStarters, 16);
+  assert.equal(summary.returningStarters, 15);
   assert.equal(summary.counts.back, 17);
 });
 
@@ -59,6 +59,9 @@ test("every roster player has verified 2026 stats", () => {
   assert.equal(dcb?.defense?.tackles_total, 18);
   assert.equal(dcb?.defense?.sacks, 2);
   assert.equal(dcb?.defense?.fumble_recoveries, 1);
+  const dcbSpot = APPEARANCES.find((item) => item.playerId === "dcb");
+  assert.equal(dcbSpot?.group, "DT1");
+  assert.equal(dcbSpot?.role, "backup");
 });
 
 test("returning production counts each Back player once", () => {

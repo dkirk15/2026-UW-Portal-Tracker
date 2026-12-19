@@ -42,7 +42,6 @@ const DEFENSE_SPOTS: Spot[] = [
   { key: "dt-l", group: "DT1", unit: "defense", label: "DT", place: "dt-l" },
   { key: "dt-r", group: "DT2", unit: "defense", label: "DT", place: "dt-r" },
   { key: "edge-r", group: "EDGE2", unit: "defense", label: "EDGE", place: "edge-r" },
-  { key: "dcb", group: "DCB", unit: "defense", label: "+ DCB", place: "dcb" },
 ];
 
 const SPECIALIST_SPOTS: Spot[] = [
@@ -286,7 +285,7 @@ function SpotNode({
   const dimmed = !matchIds.has(starter.id);
 
   return (
-    <div className={`spot-node place-${spot.place}${spot.key === "dcb" ? " dcb-node" : ""}${open ? " is-open" : ""}`}>
+    <div className={`spot-node place-${spot.place}${open ? " is-open" : ""}`}>
       <PlayerCard
         appearance={starter}
         label={spot.label}
