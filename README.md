@@ -54,7 +54,9 @@ The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installe
 
 ## Automated X monitoring (Grok quorum)
 
-The Cloudflare Worker and Next.js API both include a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). A confirmed move requires an official `@UW_Football` confirmation or two independent outlets. Withdrawals, conflicts, reversals and changes to editor-verified records require review.
+The Cloudflare Worker and Next.js API share the account list in `src/lib/sources.ts`. They monitor `@UW_Football` (official), `@ChristianCaple`, `@LockedOnHuskies`, `@dubduphuskies`, `@ANYamashita` and `@Hayesfawcett3`. A confirmed move requires an official `@UW_Football` confirmation or two independent outlets. Withdrawals, conflicts, reversals and changes to editor-verified records require review.
+
+For national reports from `@Hayesfawcett3`, the post text must identify the player and UW. Roster moves must match the UW directory by name. Incoming college transfers need explicit transfer language and UW as the destination. Ambiguous posts are dropped before review. Changing an external bot's watchlist does not change the site's search. A POST to `/api/ingest` starts a separate search and returns per-player `decisions` for new items. An empty list means no new decision was returned.
 
 With auto-publishing on, one monitored account can trigger a **Reported** portal departure for a matching Waiting player on the full roster. The report must be within 48 hours and pass the identity, source and conflict checks. Editors can verify the report and the owner can undo it. A later entry that meets the confirmation rules upgrades the evidence without counting the player twice.
 

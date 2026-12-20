@@ -1,5 +1,5 @@
 import { POSITIONS } from "./portal";
-import { isMoveType, matchRosterPlayer, MOVE_TYPES, type NormalizedReport } from "./quorum";
+import { isMoveType, matchRosterPlayer, MOVE_TYPES, normalizeName, type NormalizedReport } from "./quorum";
 import { ACCOUNT_BY_HANDLE, isCertainty, MONITORED_ACCOUNTS, normalizeHandle, parseXStatusUrl } from "./sources";
 import { SQUAD, SQUAD_BY_ID } from "./squad";
 
@@ -93,6 +93,18 @@ function extractOutputText(payload: Record<string, unknown>): string {
   return chunks.join("\n").trim();
 }
 
+// National coverage needs evidence in the post itself, independent of Grok's chosen ID.
+const UW_TEAM = /\b(?:washington(?!\s+(?:state|st|commanders)\b)|uw_football|uw)\b/i;
+const TRANSFER_MOVE = /\b(?:commit(?:s|ted|ment)? to|sign(?:s|ed)? (?:with|for|to)|enroll(?:s|ed)? at|transfer(?:s|ring|red)? to|joining|joins|chose|chooses|picks)\s+(?:the\s+)?(?:university of\s+)?[@#]?/i;
+const UW_DESTINATION = new RegExp(TRANSFER_MOVE.source + UW_TEAM.source, "i");
+
+function isHuskiesReport(text: string, name: string, playerId: string | null, incoming: boolean) {
+  const normalized = normalizeName(name);
+  if (!normalized || !(" " + normalizeName(text) + " ").includes(" " + normalized + " ")) return false;
+  if (!incoming) return Boolean(playerId && matchRosterPlayer(name) === playerId && UW_TEAM.test(text));
+  return /\btransfer(?:s|ring|red)?\b/i.test(text) && UW_DESTINATION.test(text);
+}
+
 export function validateRawReports(rawReports: unknown): { reports: NormalizedReport[]; droppedCount: number } {
   if (!Array.isArray(rawReports)) return { reports: [], droppedCount: 0 };
   const reports: NormalizedReport[] = [];
@@ -152,6 +164,12 @@ export function validateRawReports(rawReports: unknown): { reports: NormalizedRe
         ? candidateId
         : matchRosterPlayer(rawPlayerName);
 
+    if (account.handle === "hayesfawcett3" &&
+        !isHuskiesReport(verbatimText, rawPlayerName, resolvedPlayerId, isTransferIn)) {
+      droppedCount += 1;
+      continue;
+    }
+
     const position = POSITIONS.find((pos) => pos === obj.position) ?? null;
     const previousSchool =
       typeof obj.previousSchool === "string" && obj.previousSchool.trim()
@@ -193,6 +211,7 @@ export async function pollGrokXSearch(options: PollOptions): Promise<PollResult>
     "You extract structured University of Washington (Huskies) football roster and transfer portal news from X posts returned by x_search.",
     "Only return posts from the allowed X handles that directly relate to 2026->2027 UW football player returns, portal intent, portal entries, portal withdrawals, NFL Draft declarations, graduations, or incoming college transfer commitments/signings/enrollments.",
     "Read embedded graphics/screenshots (Notes app, commitment graphics, official graphics) carefully when present.",
+    "For @Hayesfawcett3, a national reporter, skip unrelated stories entirely. Require the post to name the player and identify Washington Huskies football. For departures and other roster moves, match the UW directory by name. For incoming college transfers, require an explicit commitment, signing or enrollment at UW. Exclude other schools, Washington State, UW mentions as a finalist or former school, and ambiguous cases.",
     "Ignore high school recruits, high school offers, official/unofficial visits, rumors with no named player, game previews, basketball, and unrelated sports.",
     "Classification rules:",
     "- 'back': player announces or outlet confirms player is returning to UW for 2027.",

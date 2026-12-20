@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pollGrokXSearch } from "../src/lib/grokPoller";
+import { pollGrokXSearch, validateRawReports } from "../src/lib/grokPoller";
 import {
   buildFingerprint,
   evaluateQuorum,
@@ -298,7 +298,29 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
   assert.match(editorLocked.reason, /editor\/official/i);
 });
 
-test("pollGrokXSearch sends the 4 allowed handles with image understanding and drops invalid URLs", async () => {
+test("national reports need independent UW evidence before they can enter the queue", () => {
+  const national = makeReport({ handle: "hayesfawcett3" });
+  const accepts = (overrides: Partial<NormalizedReport>) =>
+    validateRawReports([{ ...national, ...overrides }]).reports.length === 1;
+  assert.ok(accepts({ playerId: null }));
+  assert.ok(!accepts({ playerId: "devin-hyde" }));
+  assert.ok(!accepts({ rawPlayerName: "Unknown Player", verbatimText: "Washington QB Unknown Player enters the portal." }));
+  assert.ok(!accepts({ verbatimText: "Washington QB Someone Else is entering the portal." }));
+  assert.ok(!accepts({ verbatimText: "Oregon QB Elijah Brown enters the portal." }));
+  assert.ok(!accepts({ verbatimText: "Washington State QB Elijah Brown enters the portal." }));
+
+  const arrival = { moveType: "transfer_in_commit", rawPlayerName: "Jordan Portal",
+    playerId: null, previousSchool: "Boise State" } as const;
+  const incoming = (verbatimText: string) => accepts({ ...arrival, verbatimText });
+  assert.ok(incoming("Boise State transfer Jordan Portal has committed to Washington!"));
+  assert.ok(incoming("Transfer Jordan Portal signs with @UW_Football."));
+  assert.ok(!incoming("Washington transfer Jordan Portal commits to Oregon."));
+  assert.ok(!incoming("Transfer Jordan Portal commits to Washington State."));
+  assert.ok(!incoming("Transfer Jordan Portal will visit Washington."));
+  assert.ok(!incoming("High school QB Jordan Portal commits to Washington."));
+});
+
+test("pollGrokXSearch sends the allowed handles with image understanding and drops invalid URLs", async () => {
   let capturedBody: Record<string, unknown> | null = null;
   const fakeFetch: typeof fetch = async (input, init) => {
     assert.equal(String(input), "https://api.x.ai/v1/responses");
@@ -373,6 +395,9 @@ test("pollGrokXSearch sends the 4 allowed handles with image understanding and d
 
   assert.ok(capturedBody);
   const tools = (capturedBody as { tools: Array<Record<string, unknown>> }).tools;
+  assert.deepEqual(MONITORED_ACCOUNTS.map(a => a.displayName), [
+    "@UW_Football", "@ChristianCaple", "@LockedOnHuskies", "@dubduphuskies", "@ANYamashita", "@Hayesfawcett3",
+  ]);
   assert.deepEqual(
     tools[0].allowed_x_handles,
     MONITORED_ACCOUNTS.map((a) => a.handle),

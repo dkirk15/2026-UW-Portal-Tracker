@@ -73,6 +73,24 @@ export const MONITORED_ACCOUNTS: readonly MonitoredAccount[] = [
     bucket: "uw_quorum",
     countsForQuorum: true,
   },
+  {
+    handle: "anyamashita",
+    displayName: "@ANYamashita",
+    outlet: "seattle_times",
+    outletLabel: "Seattle Times",
+    tier: "beat",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+  },
+  {
+    handle: "hayesfawcett3",
+    displayName: "@Hayesfawcett3",
+    outlet: "hayes_fawcett",
+    outletLabel: "Hayes Fawcett",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+  },
 ] as const;
 
 export const ACCOUNT_BY_HANDLE = new Map<string, MonitoredAccount>(

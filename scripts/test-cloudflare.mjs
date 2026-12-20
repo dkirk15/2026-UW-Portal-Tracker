@@ -232,6 +232,29 @@ try {
   assert.equal(Object.values(restoredLegacy.statuses).includes("unmarked"), false);
   const savedRestored = await db.prepare("SELECT snapshot FROM versions WHERE revision=?").bind(legacyRev + 2).first();
   assert.equal(JSON.parse(savedRestored.snapshot).overrides["elijah-brown"], "waiting");
+
+  // A national story cannot create a queue item or change a player based on a guessed ID.
+  const hayes = { rawPlayerName: "Elijah Brown", playerId: "elijah-brown", postedAt: new Date().toISOString(),
+    url: "https://x.com/Hayesfawcett3/status/137", moveType: "portal_intent", certainty: "reported",
+    verbatimText: "Oregon QB Elijah Brown plans to enter the portal." };
+  reports = [hayes];
+  const unrelated = await poll();
+  assert.equal(unrelated.droppedReports, 1);
+  assert.deepEqual(unrelated.decisions, []);
+  assert.equal((await read()).revision, restoredLegacy.revision);
+  reports = [{ ...hayes, url: "https://x.com/Hayesfawcett3/status/138",
+    verbatimText: "Washington QB Elijah Brown plans to enter the portal." }];
+  assert.equal((await poll()).autoPublished, 1);
+  assert.equal((await read()).statusMeta["elijah-brown"].certainty, "reported");
+  const entry = { ...hayes, moveType: "portal_entry", certainty: "confirmed",
+    verbatimText: "Washington QB Elijah Brown has entered the portal." };
+  reports = [{ ...entry, url: "https://x.com/ANYamashita/status/139" }];
+  assert.equal((await poll()).queued, 1);
+  reports = [{ ...entry, url: "https://x.com/Hayesfawcett3/status/140" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const confirmed = (await read()).statusMeta["elijah-brown"];
+  assert.equal(confirmed.certainty, "confirmed");
+  assert.deepEqual(confirmed.citations.map(c => c.tier), ["beat", "media"]);
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();
