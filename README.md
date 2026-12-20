@@ -55,7 +55,9 @@ The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installe
 
 ## Automated X monitoring (Grok quorum)
 
-The Cloudflare Worker and Next.js API both include a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). Official `@UW_Football` confirmations pass alone; otherwise at least two independent outlets must agree on a confirmed forward move before auto-publishing. Reported portal intent, withdrawals, conflicts, reversals, and editor-verified overrides always stay in the review queue.
+The Cloudflare Worker and Next.js API both include a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). A confirmed move requires an official `@UW_Football` confirmation or two independent outlets. Withdrawals, conflicts, reversals and changes to editor-verified records require review.
+
+With auto-publishing on, one monitored account can trigger a **Reported plans to enter** notice for a matching Waiting or Unmarked player. The report must be within 48 hours and pass the identity, source and conflict checks. Editors can verify the notice and the owner can undo it. Neither action counts the player as a departure. A later confirmed entry replaces the notice.
 
 Cloudflare stores attribution and certainty with each new revision. Earlier D1 revisions with only a URL retain that link without an invented confirmation. Published reports count in the totals, with reported status labeled separately. Unpublished queue items and reports of intent do not count. The first authorized queue request creates the private D1 tables `review_state` and `review_items` automatically. No PostgreSQL migrations are needed on Cloudflare.
 

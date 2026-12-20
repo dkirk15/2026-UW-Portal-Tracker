@@ -83,7 +83,7 @@ test("source URL parsing, attribution inference, roster matching, and HS guard",
   assert.equal(buildFingerprint(makeReport({ moveType: "ignore" })), null);
 });
 
-test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, intent block, conflicts, and reversals", () => {
+test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, intent safeguards, conflicts, and reversals", () => {
   // 1. @UW_Football alone auto-publishes forward roster move
   const officialMove = evaluateQuorum({
     kind: "roster_status",
@@ -204,7 +204,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
   assert.equal(unattributedEcho.decision, "queue_review");
   assert.equal(unattributedEcho.outlets.length, 1);
 
-  // 7. portal_intent stays queued even with 3 independent outlets
+  // 7. A future-dated report is held even with several outlets.
   const intent = evaluateQuorum({
     kind: "roster_status",
     moveType: "portal_intent",
@@ -215,7 +215,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
       makeReport({ handle: "christiancaple", externalId: "x:1010", moveType: "portal_intent", certainty: "reported", playerId: "devin-hyde", rawPlayerName: "Devin Hyde" }),
       makeReport({ handle: "lockedonhuskies", externalId: "x:1011", moveType: "portal_intent", certainty: "reported", playerId: "devin-hyde", rawPlayerName: "Devin Hyde" }),
       makeReport({ handle: "dubduphuskies", externalId: "x:1012", moveType: "portal_intent", certainty: "reported", playerId: "devin-hyde", rawPlayerName: "Devin Hyde" }),
-    ],
+    ].map(r => ({ ...r, postedAt: new Date(Date.now() + 3600_000).toISOString() })),
     conflictingReportsInWindow: [],
     currentStatus: "unmarked",
   });
@@ -387,6 +387,21 @@ test("pollGrokXSearch sends the 4 allowed handles with image understanding and d
   assert.equal(result.reports[0].outlet, "on_montlake");
 });
 
+test("one current monitored source can publish intent only for a matching undecided player", () => {
+  const report = makeReport({ moveType: "portal_intent", certainty: "reported", postedAt: new Date().toISOString() });
+  const evaluate = (changes: Partial<Parameters<typeof evaluateQuorum>[0]>) => evaluateQuorum({
+    kind: "roster_status", moveType: "portal_intent", playerId: report.playerId, currentStatus: "waiting",
+    arrivalCandidate: null, proposedStatus: null, reports: [report], conflictingReportsInWindow: [], ...changes,
+  });
+  assert.equal(evaluate({}).decision, "auto_publish");
+  assert.equal(evaluate({ reports: [{ ...report, certainty: "confirmed" }] }).certainty, "reported");
+  assert.equal(evaluate({ currentStatus: "back" }).decision, "queue_review");
+  assert.equal(evaluate({ currentPlan: "https://example.com" }).decision, "ignore");
+  assert.equal(evaluate({ reports: [{ ...report, rawPlayerName: "Wrong Player" }] }).decision, "queue_review");
+  assert.equal(evaluate({ reports: [{ ...report, url: "https://x.com/unknown/status/123" }] }).decision, "queue_review");
+  assert.equal(evaluate({ conflictingReportsInWindow: [makeReport({ moveType: "back" })] }).decision, "queue_review");
+});
+
 test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, verifies, approves, dismisses, and owner-undos", async (t) => {
   const original = { ...process.env };
   const globalCache = globalThis as { dbLocal?: Promise<{ close(): Promise<void> }> };
@@ -503,6 +518,7 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
     externalId: "x:2135200000000000005",
     playerId: "devin-hyde",
     rawPlayerName: "Devin Hyde",
+    postedAt: new Date(Date.now() - 72 * 3600_000).toISOString(),
     moveType: "portal_intent",
     certainty: "reported",
   });
@@ -555,7 +571,8 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
     handle: "dubduphuskies", externalId: "x:2135200000000000006", playerId: "rashid-williams",
     rawPlayerName: "Rashid Williams", moveType: "portal_intent", certainty: "reported",
   });
-  await ingestReports([plan], { dryRun: false, autoPublishEnabled: true });
+  plan.postedAt = new Date().toISOString();
+  await ingestReports([plan], { dryRun: false, autoPublishEnabled: false });
   const [pending] = await listCandidates();
   const before = await getTracker();
   const approval = { action: "approve", candidateId: pending.id, version: before.revision, updatedAt: pending.updatedAt };
@@ -573,4 +590,20 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   assert.deepEqual(entry.payload.portalPlans, {});
   const restored = await publishSystemChange("Owner", "restore", { before: entry.revision });
   assert.deepEqual(restored.payload.portalPlans, published.portalPlans);
+
+  for (const action of ["undo", "verify"]) {
+    const next = makeReport({ handle: "dubduphuskies", externalId: action === "undo" ? "x:10200" : "x:10201",
+      playerId: "brian-bonner-jr", rawPlayerName: "Brian Bonner Jr.", moveType: "portal_intent",
+      certainty: "reported", postedAt: new Date().toISOString() });
+    assert.equal((await ingestReports([next], { dryRun: false, autoPublishEnabled: true })).autoPublished, 1);
+    const [item] = await listCandidates();
+    assert.equal(item.state, "auto_published");
+    const live = await getTracker();
+    assert.equal(live.portalPlans["brian-bonner-jr"], next.url);
+    assert.deepEqual(live.statuses, restored.payload.statuses);
+    assert.equal((await callCandidates("POST", action === "undo" ? "owner-secret" : "staff-secret",
+      { action, candidateId: item.id, version: live.revision })).status, 200);
+    assert.equal((await getTracker()).portalPlans["brian-bonner-jr"], action === "undo" ? undefined : next.url);
+    assert.deepEqual(await listCandidates(), []);
+  }
 });

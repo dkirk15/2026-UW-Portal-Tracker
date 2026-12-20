@@ -80,8 +80,8 @@ function publish(ctx: Review, item: Item, editor: string, automaticReports?: Nor
   if (isPortalIntent(item)) {
     const id = item.playerId;
     const link = validateHttpsUrl(primary.url);
-    if (automatic || !id || !SQUAD_BY_ID.has(id) || !link) throw new Invalid("Check the player and source before publishing intent.");
-    if (!canReportPlan(payload(ctx.current).statuses[id])) {
+    if (!id || !SQUAD_BY_ID.has(id) || !link) throw new Invalid("Check the player and source before publishing intent.");
+    if (!canReportPlan(payload(ctx.changes.at(-1) ?? ctx.current).statuses[id])) {
       throw new Invalid("The player already has a roster decision. Check the roster before dismissing this report.", 409);
     }
     (ctx.state.portalPlans ??= {})[id] = link;
@@ -116,10 +116,16 @@ async function decide(ctx: Review, env: Bindings, body: Record<string, unknown>,
     const meta = id ? ctx.state.statusMeta?.[id] : ctx.state.arrivalMeta?.[arrivalId];
     const published = await env.DB.prepare("SELECT snapshot FROM versions WHERE revision=?").bind(item.publishedRevision).first<Version>();
     const original: Snapshot = JSON.parse(published!.snapshot);
-    if (meta?.verifiedBy !== "auto" || JSON.stringify(meta) !== JSON.stringify(id ? original.statusMeta?.[id] : original.arrivalMeta?.[arrivalId])) {
+    if (isPortalIntent(item)) {
+      if (!id || !original.portalPlans?.[id] || ctx.state.portalPlans?.[id] !== original.portalPlans[id]) {
+        throw new Invalid("This portal report has since changed. Refresh the queue.", 409);
+      }
+      // Auto-published plans never replace another plan or edit the roster.
+      if (action === "undo") delete ctx.state.portalPlans[id];
+      item.state = action === "undo" ? "reverted" : "approved";
+    } else if (meta?.verifiedBy !== "auto" || JSON.stringify(meta) !== JSON.stringify(id ? original.statusMeta?.[id] : original.arrivalMeta?.[arrivalId])) {
       throw new Invalid("This record has since changed. Refresh the queue.", 409);
-    }
-    if (action === "verify") {
+    } else if (action === "verify") {
       meta.verifiedBy = "editor";
       item.state = "approved";
     } else {
@@ -186,6 +192,7 @@ function processReports(ctx: Review, input: NormalizedReport[], auto: boolean) {
     const evaluation = evaluateQuorum({ kind, moveType, playerId, proposedStatus, arrivalCandidate: arrivalPayload,
       reports: recent, conflictingReportsInWindow: conflicts, existingArrivals: tracker.arrivals,
       currentStatus: playerId ? tracker.statuses[playerId] : undefined,
+      currentPlan: playerId ? tracker.portalPlans[playerId] : undefined,
       currentMeta: playerId ? tracker.statusMeta[playerId] : null });
     const now = new Date().toISOString();
     const item: Item = {
@@ -287,6 +294,10 @@ export async function review(request: Request, env: Bindings, path: string) {
   const candidates = ctx.queue.filter(item => {
     if (item.state === "pending") return true;
     if (item.state !== "auto_published") return false;
+    if (isPortalIntent(item)) {
+      const link = item.playerId && tracker.portalPlans[item.playerId];
+      return item.reports.some(r => r.url === link);
+    }
     const meta = item.playerId ? tracker.statusMeta[item.playerId] : tracker.arrivalMeta[item.arrivalId!];
     return meta?.verifiedBy === "auto" && meta.citations.some(c => item.reports.some(r => r.url === c.url));
   });

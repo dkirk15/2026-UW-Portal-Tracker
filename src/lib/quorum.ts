@@ -9,7 +9,7 @@ import {
   type SourceCitation,
   type SourceTier,
 } from "./sources";
-import { SIGNEES, SQUAD, SQUAD_BY_ID } from "./squad";
+import { canReportPlan, SIGNEES, SQUAD, SQUAD_BY_ID } from "./squad";
 import type { Status } from "./types";
 
 export const MOVE_TYPES = [
@@ -259,6 +259,7 @@ export type EvaluateQuorumParams = {
   reports: NormalizedReport[];
   conflictingReportsInWindow: NormalizedReport[];
   currentStatus?: Status;
+  currentPlan?: string;
   currentMeta?: EvidenceMeta | null;
   existingArrivals?: Arrival[];
   windowMs?: number;
@@ -294,14 +295,28 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
   }
 
   if (moveType === "portal_intent") {
-    return {
-      decision: "queue_review",
-      reason: "Reported portal intent stays in review queue until confirmed entry",
-      outlets: selectIndependentReports(reports, windowMs).independentByOutlet.map((entry) => entry.outlet),
-      independentReports: selectIndependentReports(reports, windowMs).independentByOutlet.map((entry) => entry.report),
-      citations: allCitations,
-      certainty: "reported",
-    };
+    // A plan is a sourced note only. Never use this lower threshold for a roster change.
+    const now = Date.now();
+    const recent = reports.filter(r => {
+      const posted = Date.parse(r.postedAt);
+      return r.moveType === moveType && posted >= now - windowMs && posted <= now + 300_000;
+    });
+    const selected = selectIndependentReports(recent, windowMs).independentByOutlet;
+    const result = (decision: QuorumDecision, reason: string): QuorumResult => ({
+      decision, reason, certainty: "reported", citations: selected.map(r => toCitation(r.report)),
+      outlets: selected.map(r => r.outlet), independentReports: selected.map(r => r.report),
+    });
+    if (kind !== "roster_status" || !playerId || !SQUAD_BY_ID.has(playerId) ||
+        recent.some(r => matchRosterPlayer(r.rawPlayerName) !== playerId)) {
+      return result("queue_review", "Check the player’s identity before publishing intent.");
+    }
+    if (params.currentPlan || currentStatus === "portal") return result("ignore", "Portal plan or entry already published.");
+    if (conflictingReportsInWindow.length) return result("queue_review", "Conflicting reports within 48 hours.");
+    if (!currentStatus || !canReportPlan(currentStatus) || currentMeta?.verifiedBy === "editor" || currentMeta?.sourceTier === "official") {
+      return result("queue_review", "Existing roster decision requires review.");
+    }
+    if (!selected.length) return result("queue_review", "Check the source and date before publishing intent.");
+    return result("auto_publish", "Reported portal intent from a monitored source. Entry remains unconfirmed.");
   }
 
   if (moveType === "portal_withdraw") {
@@ -452,6 +467,7 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
 }
 
 export function isOpposingMove(targetMove: MoveType, otherMove: MoveType): boolean {
+  if (targetMove === "portal_intent" && (otherMove === "draft" || otherMove === "graduating")) return true;
   if (otherMove === "conflict" || otherMove === "portal_withdraw") {
     return targetMove !== "portal_withdraw";
   }

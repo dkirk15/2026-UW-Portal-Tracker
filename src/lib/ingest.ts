@@ -14,7 +14,7 @@ import {
 } from "./quorum";
 import { ACCOUNT_BY_HANDLE, type Certainty, type SourceCitation, type SourceTier } from "./sources";
 import { SQUAD_BY_ID } from "./squad";
-import { getTracker, publishSystemChange } from "./store";
+import { commitInTransaction, getTracker } from "./store";
 import type { Status } from "./types";
 
 export type IngestOptions = {
@@ -233,6 +233,7 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
         reports: groupReports,
         conflictingReportsInWindow: conflicts,
         currentStatus: playerId ? tracker.statuses[playerId] : undefined,
+        currentPlan: playerId ? tracker.portalPlans[playerId] : undefined,
         currentMeta: playerId ? tracker.statusMeta[playerId] ?? null : null,
         existingArrivals: tracker.arrivals,
       });
@@ -421,6 +422,7 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
         reports: linkedReports,
         conflictingReportsInWindow,
         currentStatus: playerId ? tracker.statuses[playerId] : undefined,
+        currentPlan: playerId ? tracker.portalPlans[playerId] : undefined,
         currentMeta: playerId ? tracker.statusMeta[playerId] ?? null : null,
         existingArrivals: tracker.arrivals,
       });
@@ -451,9 +453,24 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
           : linkedReports.map(toCitation);
         const primaryCitation = citations[0] ?? toCitation(primary);
         let publishedRevision: number | null = null;
+        const publish = (action: "portal_intent" | "status" | "arrivals", body: Record<string, unknown>) => transaction(async query => {
+          const { revision } = await commitInTransaction(query, "Grok Bot (auto)", action, body, tracker.revision);
+          const changed = await query(
+            `update portal_candidates
+             set state = 'auto_published', certainty = $2, arrival_payload = $3::jsonb,
+                 decision_reason = $4, published_revision = $5, updated_at = now()
+             where id = $1 and state = 'pending' returning id`,
+            [candidateId, evaluation.certainty, arrivalCandidate ? JSON.stringify(arrivalCandidate) : null,
+              evaluation.reason, revision],
+          );
+          if (!changed.length) throw new Error("The review item has already changed.");
+          return revision;
+        });
 
-        if (kind === "roster_status" && playerId && proposedStatus) {
-          const committed = await publishSystemChange("Grok Bot (auto)", "status", {
+        if (moveType === "portal_intent" && playerId) {
+          publishedRevision = await publish("portal_intent", { playerId, source: primary.url });
+        } else if (kind === "roster_status" && playerId && proposedStatus) {
+          publishedRevision = await publish("status", {
             playerId,
             status: proposedStatus,
             source: primary.url,
@@ -464,7 +481,6 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
             reportedAt: primary.postedAt,
             citations,
           });
-          publishedRevision = committed.revision;
         } else if (kind === "arrival" && arrivalCandidate) {
           const parsedArrival = parseArrival(arrivalCandidate);
           if (!parsedArrival) {
@@ -475,7 +491,7 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
               normalizeName(row.name) === normalizeName(parsedArrival.name) &&
               normalizeName(row.school) === normalizeName(parsedArrival.school),
           );
-          const committed = await publishSystemChange("Grok Bot (auto)", "arrivals", {
+          publishedRevision = await publish("arrivals", {
             action: existingArrival ? "edit" : "add",
             ...(existingArrival ? { id: existingArrival.id, revision: existingArrival.revision } : {}),
             ...parsedArrival,
@@ -483,23 +499,9 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
             verifiedBy: "auto",
             citations,
           });
-          publishedRevision = committed.revision;
         }
 
         if (publishedRevision !== null) {
-          await sql(
-            `update portal_candidates
-             set state = 'auto_published', certainty = $2, arrival_payload = $3::jsonb,
-                 decision_reason = $4, published_revision = $5, updated_at = now()
-             where id = $1`,
-            [
-              candidateId,
-              evaluation.certainty,
-              arrivalCandidate ? JSON.stringify(arrivalCandidate) : null,
-              evaluation.reason,
-              publishedRevision,
-            ],
-          );
           didAutoPublish = true;
           autoPublished += 1;
           candidatesUpdated += 1;
@@ -595,8 +597,13 @@ export async function listCandidates(query: Query = sql): Promise<CandidateView[
   }>(
     `select id, fingerprint, kind, player_id, proposed_status, certainty, arrival_payload,
             state, decision_reason, published_revision, first_seen_at, updated_at, reviewed_by, reviewed_at
-     from portal_candidates
+     from portal_candidates pc
      where state in ('pending', 'auto_published')
+       and (state <> 'auto_published' or fingerprint not like 'roster:%:portal_intent' or exists (
+         select 1 from candidate_reports cr join source_reports sr on sr.id = cr.report_id
+         join tracker_meta tm on tm.id = 1
+         where cr.candidate_id = pc.id and sr.url = tm.portal_plans ->> pc.player_id
+       ))
      order by case when state = 'pending' then 0 else 1 end, updated_at desc, id desc`,
   );
   if (!rows.length) return [];

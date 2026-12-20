@@ -74,6 +74,23 @@ export async function POST(request: Request) {
         return (await snapshot(query, false)).payload;
       }
 
+      if ((action === "verify" || action === "undo") && isPortalIntent(candidate)) {
+        if (candidate.state !== "auto_published" || !candidate.playerId || !Number.isSafeInteger(version)) {
+          throw new Problem("Refresh the review queue.", 409);
+        }
+        const source = (await snapshot(query, true)).payload.portalPlans[candidate.playerId];
+        if (!source || !candidate.reports.some(r => r.url === source)) throw new Problem("Refresh the review queue.", 409);
+        const committed = await commitInTransaction(query, editor.name, "portal_intent",
+          { playerId: candidate.playerId, source, review: action }, version as number);
+        const changed = await query(
+          `update portal_candidates set state=$2, reviewed_by=$3, reviewed_at=now(), updated_at=now()
+           where id=$1 and state='auto_published' returning id`,
+          [candidate.id, action === "undo" ? "reverted" : "approved", editor.name],
+        );
+        if (!changed.length) throw new Problem("Refresh the review queue.", 409);
+        return committed.payload;
+      }
+
       if (action === "verify") {
         if (candidate.state !== "auto_published") {
           throw new Problem("Only auto-published items can be verified.", 409);

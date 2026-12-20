@@ -38,6 +38,9 @@ function reviewOptions(candidate: CandidateView, statuses: StatusMap) {
   if (candidate.kind === "arrival") return { label: "Approve & Publish" };
   if (!candidate.playerId) return { hint: "No roster match. Check the player’s identity before updating the roster manually." };
   if (isPortalIntent(candidate)) {
+    if (candidate.state === "auto_published") {
+      return { hint: "Published on Transfers and Full Roster. Verifying this report leaves the player’s status and transfer totals unchanged." };
+    }
     if (!canReportPlan(statuses[candidate.playerId])) {
       return { hint: "This player already has a roster decision. Check the roster before dismissing this report." };
     }
@@ -110,7 +113,9 @@ export function EditorControls({
     const candidateId = candidate.id;
     if (
       action === "undo" &&
-      !window.confirm(queue?.targetedUndo
+      !window.confirm(isPortalIntent(candidate)
+        ? "Remove this reported plan? The player’s roster status will stay unchanged."
+        : queue?.targetedUndo
         ? "Undo this automatic change? Other roster edits will be preserved."
         : "Restore the entire roster to before this automatic change? This also reverses later edits.")
     ) {
@@ -307,7 +312,7 @@ export function EditorControls({
                           : "Pending"}
                       </span>
                     </div>
-                    {!isPortalIntent(candidate) && <p className="queue-reason">{candidate.decisionReason}</p>}
+                    {(!isPortalIntent(candidate) || candidate.state === "pending") && <p className="queue-reason">{candidate.decisionReason}</p>}
                     {options.hint && <p className="queue-hint">{options.hint}</p>}
                     <ul className="queue-reports">
                       {candidate.reports.map((report) => (

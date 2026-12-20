@@ -364,6 +364,11 @@ async function apply(
   if (!href) throw new Problem(typeof source === "string" && source.trim() ? "Use a public HTTPS link." : "Add a source.");
 
   if (action === "portal_intent") {
+    if (body.review === "undo" || body.review === "verify") {
+      if (current.payload.portalPlans[playerId] !== href) throw new Problem("Refresh the review queue.", 409);
+      if (body.review === "undo") await query("update tracker_meta set portal_plans=portal_plans - $1::text where id=1", [playerId]);
+      return { description: `${body.review === "undo" ? "Undid" : "Verified"} reported portal intent for ${player.name}` };
+    }
     if (!canReportPlan(current.payload.statuses[playerId])) {
       throw new Problem("The player already has a roster decision. Check the roster before dismissing this report.", 409);
     }

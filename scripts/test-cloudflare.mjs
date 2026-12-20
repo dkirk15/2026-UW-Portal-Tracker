@@ -123,10 +123,10 @@ try {
   assert.equal(afterUndo.statusMeta["chris-lawson"].certainty, "confirmed");
   assert.equal(afterUndo.candidates, undefined);
   assert.equal(afterUndo.runs, undefined);
-  // Intent is an editorial note, even when automatic publishing is enabled.
+  // Stale reports still require manual approval.
   const plan = { ...report, rawPlayerName: "Brian Bonner Jr.", moveType: "portal_intent", certainty: "reported",
     verbatimText: "Brian Bonner Jr. plans to enter", url: "https://x.com/dubduphuskies/status/129" };
-  reports = [plan];
+  reports = [{ ...plan, postedAt: new Date(Date.now() - 49 * 3600_000).toISOString() }];
   assert.equal((await poll()).queued, 1);
   const intent = (await queue()).candidates[0];
   assert.equal(intent.proposedStatus, null);
@@ -151,6 +151,40 @@ try {
   const entryItem = (await queue()).candidates[0];
   assert.equal((await api("candidates", { action: "undo", candidateId: entryItem.id, version: entered.revision }, owner)).status, 200);
   assert.deepEqual((await read()).portalPlans, withPlan.portalPlans);
+  // A recent single report is a public note, never a status change.
+  const beforePlan = await read();
+  const freshPlan = { ...plan, rawPlayerName: "Elijah Brown", verbatimText: "Elijah Brown plans to enter the portal",
+    isCitationEcho: true, citedHandle: "nick__wisinski", url: "https://x.com/dubduphuskies/status/131" };
+  reports = [freshPlan];
+  assert.equal((await poll(true)).autoPublished, 0);
+  assert.deepEqual((await read()).portalPlans, beforePlan.portalPlans);
+  assert.equal((await poll()).autoPublished, 1);
+  const livePlan = await read();
+  assert.deepEqual(livePlan.statuses, beforePlan.statuses);
+  assert.deepEqual(livePlan.statusMeta, beforePlan.statusMeta);
+  assert.deepEqual(livePlan.summary, beforePlan.summary);
+  assert.equal(livePlan.portalPlans["elijah-brown"], freshPlan.url);
+  assert.equal((await poll()).newReports, 0);
+  reports = [{ ...freshPlan, url: "https://x.com/christiancaple/status/132" }];
+  assert.equal((await poll()).autoPublished, 0);
+  assert.equal((await read()).revision, livePlan.revision);
+  const [autoPlan] = (await queue()).candidates;
+  assert.equal(autoPlan.state, "auto_published");
+  assert.equal(autoPlan.certainty, "reported");
+  const undoPlan = { action: "undo", candidateId: autoPlan.id, version: livePlan.revision };
+  assert.equal((await api("candidates", undoPlan, editor)).status, 403);
+  assert.equal((await api("candidates", undoPlan, owner)).status, 200);
+  assert.deepEqual((await read()).portalPlans, beforePlan.portalPlans);
+  reports = [{ ...freshPlan, url: "https://x.com/christiancaple/status/133" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const [newPlan] = (await queue()).candidates;
+  assert.equal((await api("candidates", { action: "verify", candidateId: newPlan.id, version: (await read()).revision }, editor)).status, 200);
+  assert.deepEqual((await queue()).candidates, []);
+  assert.equal((await read()).portalPlans["elijah-brown"], reports[0].url);
+  assert.deepEqual((await read()).statusMeta, beforePlan.statusMeta);
+  reports = [{ ...freshPlan, rawPlayerName: "Rashid Williams", url: "https://x.com/christiancaple/status/134" }];
+  assert.equal((await poll()).queued, 1); // opposing return report from earlier in this run
+  assert.equal((await read()).portalPlans["rashid-williams"], undefined);
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();
