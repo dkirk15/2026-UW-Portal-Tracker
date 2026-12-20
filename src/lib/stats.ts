@@ -210,6 +210,17 @@ function buildStatsById(): Map<string, PlayerSeason> {
 
 export const STATS_BY_ID = buildStatsById();
 
+const OFFENSE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "OL"]);
+
+export function isOffensiveStats(stats: Pick<PlayerSeason, "position"> | undefined): boolean {
+  return Boolean(stats && OFFENSE_POSITIONS.has(stats.position));
+}
+
+export function visibleDefenseStats(stats: PlayerSeason | undefined): Defense | null {
+  if (!stats || isOffensiveStats(stats)) return null;
+  return stats.defense;
+}
+
 export function statsFor(playerId: string): PlayerSeason | undefined {
   return STATS_BY_ID.get(playerId);
 }
