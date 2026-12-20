@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { APPEARANCES, depthSlidesFor, initialStatusMap, PLAYERS } from "../src/lib/roster";
+import { APPEARANCES, depthRows, depthSlidesFor, initialStatusMap, PLAYERS } from "../src/lib/roster";
 import { LISTED_DEFENSE_SNAPS, LISTED_OFFENSE_SNAPS, missingSnapPlayers, returningSnaps, snapCount, snapLabel } from "../src/lib/snaps";
 import { missingStatsPlayers, returningProduction, shortStatLine, STATS_BY_ID } from "../src/lib/stats";
 import { summarize } from "../src/lib/summary";
@@ -40,6 +40,23 @@ test("repeated players are counted once", () => {
   const summary = summarize(statuses);
   assert.equal(summary.returningStarters, 15);
   assert.equal(summary.counts.back, 17);
+});
+
+test("depth rows combine guard backups under Hatchett's center role and preserve position matches", () => {
+  const rows = depthRows(APPEARANCES);
+  const positions = (id: string) => rows.filter(item => item.playerId === id).map(item => item.group);
+  assert.deepEqual(positions("geirean-hatchett"), ["C"]);
+  assert.deepEqual(positions("jeron-jones"), ["NICKEL"]);
+  assert.deepEqual(positions("hunter-green"), ["KO", "P"]);
+  assert.deepEqual(positions("dezmen-roebuck"), ["WR2", "PR"]);
+  assert.equal(new Set(rows.map(row => row.playerId)).size, PLAYERS.length);
+
+  const assignments = APPEARANCES.filter(item => item.playerId === "geirean-hatchett");
+  for (const assignment of assignments) {
+    assert.deepEqual(depthRows(assignments, new Set([assignment.id])), [assignment]);
+    const { slides, initialIndex } = depthSlidesFor(assignment.playerId, assignment);
+    assert.equal(slides[initialIndex].id, assignment.id);
+  }
 });
 
 test("every chart appearance belongs to a roster player", () => {

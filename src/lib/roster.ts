@@ -188,6 +188,20 @@ export function appearancesFor(playerId: string): Appearance[] {
   return APPEARANCES.filter((item) => item.playerId === playerId);
 }
 
+// Fold backup assignments into one row per player and unit. Keep distinct
+// starting jobs (such as kickoff and punter) in their own position groups.
+export function depthRows(appearances: Appearance[], matchIds?: ReadonlySet<string>): Appearance[] {
+  const primary = new Map<string, Appearance>();
+  const key = (item: Appearance) => `${item.unit}:${item.playerId}`;
+  const priority = (item: Appearance) =>
+    (matchIds?.has(item.id) ? 2 : 0) + (item.role === "backup" ? 0 : 1);
+  for (const item of appearances) {
+    const current = primary.get(key(item));
+    if (!current || priority(item) > priority(current)) primary.set(key(item), item);
+  }
+  return appearances.filter(item => item.role === "starter" || primary.get(key(item)) === item);
+}
+
 export function depthSlidesFor(
   playerId: string,
   context?: { unit: Unit; group: string },

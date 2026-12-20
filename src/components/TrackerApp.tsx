@@ -7,7 +7,7 @@ import { PortalBoard } from "@/components/PortalBoard";
 import { ProductionPanel } from "@/components/ProductionPanel";
 import { StatusIcon } from "@/components/StatusIcon";
 import { StatusPicker } from "@/components/StatusPicker";
-import { APPEARANCES, appearancesFor, PLAYERS, PLAYER_BY_ID, SNAPSHOT_LABEL } from "@/lib/roster";
+import { APPEARANCES, appearancesFor, depthRows, PLAYERS, PLAYER_BY_ID, SNAPSHOT_LABEL } from "@/lib/roster";
 import { snapLabel } from "@/lib/snaps";
 import { returningProduction, shortStatLine } from "@/lib/stats";
 import { STATUS_META } from "@/lib/statusMeta";
@@ -240,13 +240,13 @@ export function TrackerApp() {
 
   const visibleAppearances = useMemo(() => {
     if (!statuses) return [];
-    const needle = query.trim().toLowerCase();
-    return APPEARANCES.filter((appearance) => {
+    return depthRows(APPEARANCES.filter((appearance) => {
       if (unitFilter !== "all" && appearance.unit !== unitFilter) return false;
       if (view === "list" && startersOnly && !isStarterRole(appearance.role)) return false;
-      return appearanceMatches(appearance, statuses, statusFilter, needle);
-    });
-  }, [query, view, startersOnly, statusFilter, statuses, unitFilter]);
+      return matchIds.has(appearance.id);
+    }));
+  }, [matchIds, view, startersOnly, statuses, unitFilter]);
+  const matchingPlayers = new Set(visibleAppearances.map(item => item.playerId)).size;
 
   const save: Save = async (action, data) => {
     if (!session || !tracker || busy.current) throw new Error("Wait for the current edit to finish.");
@@ -407,7 +407,7 @@ export function TrackerApp() {
             {view === "chart" && <label><input type="checkbox" checked={fullDepth || Boolean(filtered)} disabled={Boolean(filtered)} onChange={e => setFullDepth(e.target.checked)} /> Full depth</label>}
           </div>
           {bowl && filtered && <div className="matches" role="status">
-            <span>{visibleAppearances.length} matching {visibleAppearances.length === 1 ? "spot" : "spots"}{statusFilter !== "all" ? " · " + (statusFilter === "gone" ? "Departing" : STATUS_META[statusFilter].label) : ""}{query && " · " + query}{view === "list" && startersOnly && " · Starters"}</span>
+            <span>{matchingPlayers} matching {matchingPlayers === 1 ? "player" : "players"}{statusFilter !== "all" ? " · " + (statusFilter === "gone" ? "Departing" : STATUS_META[statusFilter].label) : ""}{query && " · " + query}{view === "list" && startersOnly && " · Starters"}</span>
             <button className="chip" onClick={clearFilters}>Clear</button>
           </div>}
         </>}
@@ -706,7 +706,7 @@ function DepthChart({
                               <p className="linked">
                                 Also listed at{" "}
                                 {others
-                                  .map((item) => `${positionCode(item.group)}${item.number ? ` #${item.number}` : ""}`)
+                                  .map((item) => `${positionCode(item.group)} (${roleLabel(item.role, false).toLowerCase()})`)
                                   .join(", ")}
                               </p>
                             ) : null}

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { StatusIcon } from "@/components/StatusIcon";
-import { APPEARANCES, PLAYER_BY_ID } from "@/lib/roster";
+import { APPEARANCES, depthRows, PLAYER_BY_ID } from "@/lib/roster";
 import { snapCount } from "@/lib/snaps";
 import { STATUS_META } from "@/lib/statusMeta";
 import { roleLabel } from "@/lib/summary";
@@ -356,16 +356,21 @@ function DepthList({
   onPick: (playerId: string) => void;
   onStats: (playerId: string, context?: { unit: Unit; group: string }) => void;
 }) {
-  const rows = spots.flatMap((spot) => depthFor(spot).slice(1).map((appearance) => ({ spot, appearance })));
+  const depth = spots.flatMap(spot => depthFor(spot).slice(1));
+  const rows = depthRows(depth, matchIds);
+  const labelFor = (item: Appearance) => spots.find(spot => spot.group === item.group)!.label;
   if (rows.length === 0) return null;
   return (
     <div className="unit-depth-list">
       <h3>{title}</h3>
-      {rows.map(({ spot, appearance }) => (
+      {rows.map(appearance => (
         <DepthChip
-          key={appearance.id}
+          key={appearance.playerId}
           appearance={appearance}
-          label={spot.label}
+          label={labelFor(appearance)}
+          otherRoles={depth
+            .filter(item => item.playerId === appearance.playerId && item.id !== appearance.id)
+            .map(item => `${labelFor(item)} ${roleLabel(item.role, item.orAfter).toLowerCase()}`)}
           statuses={statuses}
           dimmed={!matchIds.has(appearance.id)}
           savingId={savingId}
@@ -380,6 +385,7 @@ function DepthList({
 function DepthChip({
   appearance,
   label,
+  otherRoles,
   statuses,
   dimmed,
   savingId,
@@ -388,6 +394,7 @@ function DepthChip({
 }: {
   appearance: Appearance;
   label?: string;
+  otherRoles?: string[];
   statuses: StatusMap;
   dimmed: boolean;
   savingId: string | null;
@@ -410,6 +417,7 @@ function DepthChip({
           {reported && "Reported · "}{roleLabel(appearance.role, appearance.orAfter)}
           {snaps ? ` · ${snaps} snaps` : ""}
         </span>
+        {!!otherRoles?.length && <span>{otherRoles.join(" · ")}</span>}
       </button>
       <button
         type="button"
