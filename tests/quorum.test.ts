@@ -26,7 +26,7 @@ function makeReport(overrides: Partial<NormalizedReport> = {}): NormalizedReport
     handle,
     outlet: info.outlet,
     tier: info.tier,
-    postedAt: "2026-12-20T18:00:00.000Z",
+    postedAt: new Date().toISOString(),
     verbatimText: "Washington QB Elijah Brown is entering the transfer portal.",
     isCitationEcho: false,
     citedHandle: null,
@@ -129,7 +129,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
   });
   assert.equal(officialArrival.decision, "auto_publish");
 
-  // 3. Single beat report stays queued
+  // 3. Single beat report publishes only as reported
   const singleBeat = evaluateQuorum({
     kind: "roster_status",
     moveType: "portal_entry",
@@ -140,8 +140,8 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     conflictingReportsInWindow: [],
     currentStatus: "waiting",
   });
-  assert.equal(singleBeat.decision, "queue_review");
-  assert.match(singleBeat.reason, /1\/2/);
+  assert.equal(singleBeat.decision, "auto_publish");
+  assert.equal(singleBeat.certainty, "reported");
 
   // 4. @ChristianCaple + @LockedOnHuskies auto-publish
   const twoOutlets = evaluateQuorum({
@@ -158,6 +158,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     currentStatus: "waiting",
   });
   assert.equal(twoOutlets.decision, "auto_publish");
+  assert.equal(twoOutlets.certainty, "confirmed");
   assert.deepEqual(twoOutlets.outlets.sort(), ["locked_on_huskies", "on_montlake"]);
 
   // 5. Intra-quorum echo (@dubduphuskies citing @ChristianCaple) counts as 1 outlet
@@ -179,7 +180,8 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     conflictingReportsInWindow: [],
     currentStatus: "waiting",
   });
-  assert.equal(echo.decision, "queue_review");
+  assert.equal(echo.decision, "auto_publish");
+  assert.equal(echo.certainty, "reported");
   assert.equal(echo.outlets.length, 1);
 
   // 6. Unattributed echo is ignored for quorum
@@ -201,7 +203,8 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     conflictingReportsInWindow: [],
     currentStatus: "waiting",
   });
-  assert.equal(unattributedEcho.decision, "queue_review");
+  assert.equal(unattributedEcho.decision, "auto_publish");
+  assert.equal(unattributedEcho.certainty, "reported");
   assert.equal(unattributedEcho.outlets.length, 1);
 
   // 7. A future-dated report is held even with several outlets.
@@ -296,6 +299,20 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
   });
   assert.equal(editorLocked.decision, "queue_review");
   assert.match(editorLocked.reason, /editor\/official/i);
+});
+
+test("a portal entry still needs a current, attributable report for the right player", () => {
+  const check = (fields: Partial<NormalizedReport>) => evaluateQuorum({
+    kind: "roster_status", moveType: "portal_entry", proposedStatus: "portal", currentStatus: "waiting",
+    playerId: "elijah-brown", arrivalCandidate: null, reports: [makeReport(fields)], conflictingReportsInWindow: [],
+  });
+  assert.equal(check({ certainty: "reported" }).decision, "auto_publish");
+  assert.equal(check({ certainty: "reported" }).certainty, "reported");
+  assert.equal(check({ rawPlayerName: "Someone Else" }).decision, "queue_review");
+  assert.equal(check({ isCitationEcho: true }).decision, "queue_review");
+  assert.equal(check({ handle: "randomrumor" }).decision, "queue_review");
+  assert.equal(check({ postedAt: new Date(Date.now() - 49 * 3600_000).toISOString() }).decision, "queue_review");
+  assert.equal(check({ postedAt: new Date(Date.now() + 3600_000).toISOString() }).decision, "queue_review");
 });
 
 test("national reports need independent UW evidence before they can enter the queue", () => {
@@ -488,12 +505,18 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   assert.equal((await getTracker()).statuses["elijah-brown"], "waiting");
   assert.equal((await listCandidates()).length, 0);
 
-  // Live run with autoPublishEnabled=true publishes quorum move
-  const live1 = await ingestReports([reportA, reportB], { dryRun: false, autoPublishEnabled: true });
-  assert.equal(live1.newReports, 2);
+  // Separate runs publish the departure and then upgrade the same player.
+  const first = await ingestReports([reportA], { dryRun: false, autoPublishEnabled: true });
+  assert.equal(first.autoPublished, 1);
+  const reported = await getTracker();
+  assert.equal(reported.statusMeta["elijah-brown"].certainty, "reported");
+  const live1 = await ingestReports([reportB], { dryRun: false, autoPublishEnabled: true });
+  assert.equal(live1.newReports, 1);
   assert.equal(live1.autoPublished, 1);
 
   const afterAuto = await getTracker();
+  assert.equal(afterAuto.statusMeta["elijah-brown"].certainty, "confirmed");
+  assert.deepEqual(afterAuto.summary, reported.summary);
   assert.equal(afterAuto.statuses["elijah-brown"], "portal");
   assert.equal(afterAuto.statusMeta["elijah-brown"].verifiedBy, "auto");
   assert.equal(afterAuto.statusMeta["elijah-brown"].citations.length, 2);
@@ -521,7 +544,8 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   });
   assert.equal(undoRes.status, 200);
   const afterUndo = await getTracker();
-  assert.equal(afterUndo.statuses["elijah-brown"], "waiting");
+  assert.equal(afterUndo.statuses["elijah-brown"], "portal");
+  assert.equal(afterUndo.statusMeta["elijah-brown"].certainty, "reported");
 
   // Single beat report queues for review; staff verifies another auto-published official move
   const singleQueued = makeReport({

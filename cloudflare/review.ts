@@ -109,6 +109,18 @@ async function decide(ctx: Review, env: Bindings, body: Record<string, unknown>,
   const item = ctx.queue.find(row => row.id === body.candidateId);
   if (!item || (body.updatedAt && body.updatedAt !== item.updatedAt)) throw new Invalid("Refresh the review queue.", 409);
   const action = body.action;
+  if (action === "reprocess") {
+    if (!editor.owner) throw new Invalid("Owner access required.", 403);
+    if (env.AUTO_PUBLISH_ENABLED !== "true" || item.state !== "pending" || body.updatedAt !== item.updatedAt ||
+        !item.playerId || !item.reports.length || !item.reports.every(r =>
+          r.moveType === "portal_entry" && r.playerId === item.playerId && buildFingerprint(r) === item.fingerprint)) {
+      throw new Invalid("Refresh the pending portal entry and check automatic publishing.", 409);
+    }
+    // Only reevaluate saved evidence. Never accept caller-supplied reports or bypass review checks.
+    processReports(ctx, [], true, item);
+    await ctx.commit();
+    return;
+  }
   if (action === "undo" && !editor.owner) throw new Invalid("Owner access required.", 403);
   if (item.state === "pending" && action === "dismiss") item.state = "dismissed";
   else if (item.state === "pending" && action === "approve") publish(ctx, item, editor.name);
@@ -164,11 +176,12 @@ async function decide(ctx: Review, env: Bindings, body: Record<string, unknown>,
   await ctx.commit();
 }
 
-function processReports(ctx: Review, input: NormalizedReport[], auto: boolean) {
+function processReports(ctx: Review, input: NormalizedReport[], auto: boolean, retry?: Item) {
   const prior = ctx.queue.flatMap(item => item.reports);
   const seen = new Set(prior.map(r => r.externalId));
   const fresh = input.filter(r => !seen.has(r.externalId) && r.moveType !== "ignore");
   const groups = new Map<string, NormalizedReport[]>();
+  if (retry) groups.set(retry.fingerprint, []);
   for (const r of fresh) {
     const key = buildFingerprint(r) ?? `conflict:${r.externalId}`;
     if (!groups.has(key)) groups.set(key, []);
@@ -177,25 +190,34 @@ function processReports(ctx: Review, input: NormalizedReport[], auto: boolean) {
 
   const decisions = [];
   for (const [fingerprint, group] of groups) {
-    const { playerId, moveType, rawPlayerName } = group[0];
-    const pending = ctx.queue.find(item => item.fingerprint === fingerprint && item.state === "pending");
-    const kind = moveTypeToStage(moveType) ? "arrival" : "roster_status";
-    const proposedStatus = moveTypeToStatus(moveType);
+    const pending = retry ?? ctx.queue.find(item => item.fingerprint === fingerprint && item.state === "pending");
     const reports = [...(pending?.reports ?? []), ...group.map(r => ({
       ...r, rawJson: {}, id: ctx.nextId(), outletLabel: ACCOUNT_BY_HANDLE.get(r.handle)?.outletLabel ?? r.outlet,
     }))];
-    const newest = Math.max(...reports.map(r => Date.parse(r.postedAt)));
-    const recent = reports.filter(r => newest - Date.parse(r.postedAt) <= QUORUM_WINDOW_MS);
+    const { playerId, moveType, rawPlayerName } = group[0] ?? reports[0];
+    const kind = moveTypeToStage(moveType) ? "arrival" : "roster_status";
+    const proposedStatus = moveTypeToStatus(moveType);
+    const tracker = payload(ctx.changes.at(-1) ?? ctx.current);
+    const meta = playerId ? tracker.statusMeta[playerId] : null;
+    // A published report is no longer pending. Include its evidence in subsequent
+    // checks while it still backs this player's current reported departure.
+    const published = moveType === "portal_entry" && meta?.certainty === "reported"
+      ? ctx.queue.find(item => item.fingerprint === fingerprint && item.certainty === "reported" &&
+          (item.state === "auto_published" || item.state === "approved") &&
+          item.reports.some(r => meta.citations.some(c => c.url === r.url)))
+      : undefined;
+    const evidence = [...(published?.reports ?? []), ...reports];
+    const newest = Math.max(...evidence.map(r => Date.parse(r.postedAt)));
+    const recent = evidence.filter(r => newest - Date.parse(r.postedAt) <= QUORUM_WINDOW_MS);
     const conflicts = [...prior, ...fresh].filter(r =>
       Math.abs(newest - Date.parse(r.postedAt)) <= QUORUM_WINDOW_MS &&
       (playerId ? r.playerId === playerId : normalizeName(rawPlayerName) === normalizeName(r.rawPlayerName)) &&
       isOpposingMove(moveType, r.moveType));
     const arrivalPayload = kind === "arrival" ? buildArrivalCandidatePayload(recent, moveType) : null;
-    const tracker = payload(ctx.changes.at(-1) ?? ctx.current);
     const evaluation = evaluateQuorum({ kind, moveType, playerId, proposedStatus, arrivalCandidate: arrivalPayload,
       reports: recent, conflictingReportsInWindow: conflicts, existingArrivals: tracker.arrivals,
       currentStatus: playerId ? tracker.statuses[playerId] : undefined,
-      currentMeta: playerId ? tracker.statusMeta[playerId] : null });
+      currentMeta: meta });
     const now = new Date().toISOString();
     const item: Item = {
       id: pending?.id ?? ctx.nextId(), fingerprint, kind, playerId, proposedStatus, arrivalPayload, reports,
@@ -301,7 +323,8 @@ export async function review(request: Request, env: Bindings, path: string) {
       return item.reports.some(r => r.url === link);
     }
     const meta = item.playerId ? tracker.statusMeta[item.playerId] : tracker.arrivalMeta[item.arrivalId!];
-    return meta?.verifiedBy === "auto" && meta.citations.some(c => item.reports.some(r => r.url === c.url));
+    return meta?.verifiedBy === "auto" && meta.certainty === item.certainty &&
+      meta.citations.some(c => item.reports.some(r => r.url === c.url));
   });
   return json({ runs: ctx.runs, autoPublishEnabled, grokConfigured: Boolean(apiKey), monitoredAccounts: MONITORED_ACCOUNTS,
     ...(!ingest && { candidates, targetedUndo: true }), ...(post && { tracker }) });

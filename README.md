@@ -58,7 +58,9 @@ The Cloudflare Worker and Next.js API share the account list in `src/lib/sources
 
 For national reports from `@Hayesfawcett3`, the post text must identify the player and UW. Roster moves must match the UW directory by name. Incoming college transfers need explicit transfer language and UW as the destination. Ambiguous posts are dropped before review. Changing an external bot's watchlist does not change the site's search. A POST to `/api/ingest` starts a separate search and returns per-player `decisions` for new items. An empty list means no new decision was returned.
 
-With auto-publishing on, one monitored account can trigger a **Reported** portal departure for a matching Waiting player on the full roster. The report must be within 48 hours and pass the identity, source and conflict checks. Editors can verify the report and the owner can undo it. A later entry that meets the confirmation rules upgrades the evidence without counting the player twice.
+With auto-publishing on, one monitored account reporting either intent or entry can trigger a **Reported** portal departure for a matching Waiting player on the full roster. The report must be within 48 hours and pass the identity, source and conflict checks. Reposts count once, with the original reporter credited when available. A second independent confirmation of entry or official confirmation upgrades the departure to **Confirmed** without counting the player twice. Intent alone cannot confirm entry.
+
+On Cloudflare, an owner can recheck a saved pending entry by posting `action: "reprocess"`, `candidateId`, the item's `updatedAt` and current tracker `version` to `/api/candidates`. This applies the same publishing rules to that item's stored evidence without running another X search.
 
 Cloudflare stores attribution and certainty with each new revision. Earlier D1 revisions with only a URL retain that link without an invented confirmation. Unpublished queue items do not count. The first authorized queue request creates the private D1 tables `review_state` and `review_items` automatically. No PostgreSQL migrations are needed on Cloudflare.
 

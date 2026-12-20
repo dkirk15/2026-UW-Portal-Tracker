@@ -255,6 +255,45 @@ try {
   const confirmed = (await read()).statusMeta["elijah-brown"];
   assert.equal(confirmed.certainty, "confirmed");
   assert.deepEqual(confirmed.citations.map(c => c.tier), ["beat", "media"]);
+
+  // Recreate a saved one-source entry from before the reported-departure rule.
+  const clark = "rahshawn-clark";
+  const beforeClark = await read();
+  assert.equal(beforeClark.statuses[clark], "waiting");
+  const original = { ...entry, playerId: clark, rawPlayerName: "Rahshawn Clark",
+    verbatimText: "Washington DB Rahshawn Clark is entering the portal.",
+    handle: "hayesfawcett3", url: "https://x.com/hayesfawcett3/status/141", externalId: "x:141" };
+  const echo = { ...original, handle: "anyamashita", url: "https://x.com/anyamashita/status/142",
+    externalId: "x:142", isCitationEcho: true, citedHandle: original.handle };
+  const saved = { id: 900, fingerprint: "roster:" + clark + ":portal_entry", state: "pending",
+    kind: "roster_status", playerId: clark, proposedStatus: "portal", certainty: "confirmed",
+    firstSeenAt: original.postedAt, updatedAt: original.postedAt, reports: [original, echo] };
+  await db.prepare("INSERT INTO review_items (id,item) VALUES (?,?)").bind(saved.id, JSON.stringify(saved)).run();
+  const retry = { action: "reprocess", candidateId: saved.id, updatedAt: saved.updatedAt, version: beforeClark.revision };
+  assert.equal((await api("candidates", retry, editor)).status, 403);
+  assert.equal((await api("candidates", { ...retry, updatedAt: "stale" }, owner)).status, 409);
+  assert.equal((await api("candidates", retry, owner)).status, 200);
+  const reportedClark = await read();
+  assert.equal(reportedClark.revision, beforeClark.revision + 1);
+  assert.deepEqual(reportedClark.statuses, { ...beforeClark.statuses, [clark]: "portal" });
+  assert.equal(reportedClark.sources[clark], original.url);
+  assert.equal(reportedClark.statusMeta[clark].certainty, "reported");
+  assert.equal(reportedClark.statusMeta[clark].citations.length, 1);
+  assert.equal((await api("candidates", { ...retry, version: reportedClark.revision }, owner)).status, 409);
+  reports = [original, echo];
+  assert.equal((await poll()).newReports, 0);
+  reports = [{ ...original, url: "https://x.com/christiancaple/status/143", handle: "christiancaple" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const confirmedClark = await read();
+  assert.equal(confirmedClark.statusMeta[clark].certainty, "confirmed");
+  assert.equal(confirmedClark.statusMeta[clark].citations.length, 2);
+  assert.deepEqual(confirmedClark.summary, reportedClark.summary);
+  const active = (await queue()).candidates.filter(c => c.playerId === clark);
+  assert.equal(active.length, 1);
+  assert.equal(active[0].certainty, "confirmed");
+  assert.equal((await api("candidates", { action: "undo", candidateId: active[0].id, version: confirmedClark.revision }, owner)).status, 200);
+  assert.deepEqual((await read()).statusMeta[clark], reportedClark.statusMeta[clark]);
+  assert.deepEqual((await queue()).candidates.filter(c => c.playerId === clark).map(c => c.id), [saved.id]);
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();

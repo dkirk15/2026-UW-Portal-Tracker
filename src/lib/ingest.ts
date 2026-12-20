@@ -428,13 +428,17 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
       let didAutoPublish = false;
       const label = candidateLabel(kind, playerId, moveType, linkedReports);
 
-      if (candidateState === "auto_published") {
-        // Keep auto_published state intact and refresh corroborating metadata if needed.
+      const upgrade = candidateState === "auto_published" && moveType === "portal_entry" && playerId &&
+        tracker.statuses[playerId] === "portal" && tracker.statusMeta[playerId]?.certainty === "reported" &&
+        evaluation.decision === "auto_publish" && evaluation.certainty === "confirmed" && options.autoPublishEnabled;
+      if (candidateState === "auto_published" && !upgrade) {
+        // Keep a reported departure's certainty until the upgrade actually publishes.
         await sql(
           `update portal_candidates
-           set certainty = $2, arrival_payload = $3::jsonb, updated_at = now()
+           set certainty = coalesce($2, certainty), arrival_payload = $3::jsonb, updated_at = now()
            where id = $1`,
-          [candidateId, evaluation.certainty, arrivalCandidate ? JSON.stringify(arrivalCandidate) : null],
+          [candidateId, moveType === "portal_entry" ? null : evaluation.certainty,
+            arrivalCandidate ? JSON.stringify(arrivalCandidate) : null],
         );
       } else if (evaluation.decision === "ignore") {
         await sql(
@@ -449,7 +453,7 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
         const citations: SourceCitation[] = evaluation.citations.length
           ? evaluation.citations
           : linkedReports.map(toCitation);
-        const primaryCitation = citations[0] ?? toCitation(primary);
+        const primaryCitation = toCitation(primary);
         let publishedRevision: number | null = null;
         const publish = (action: "status" | "arrivals", body: Record<string, unknown>) => transaction(async query => {
           const { revision } = await commitInTransaction(query, "Grok Bot (auto)", action, body, tracker.revision);
@@ -457,9 +461,9 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
             `update portal_candidates
              set state = 'auto_published', certainty = $2, arrival_payload = $3::jsonb,
                  decision_reason = $4, published_revision = $5, updated_at = now()
-             where id = $1 and state = 'pending' returning id`,
+             where id = $1 and state = $6 returning id`,
             [candidateId, evaluation.certainty, arrivalCandidate ? JSON.stringify(arrivalCandidate) : null,
-              evaluation.reason, revision],
+              evaluation.reason, revision, candidateState],
           );
           if (!changed.length) throw new Error("The review item has already changed.");
           return revision;

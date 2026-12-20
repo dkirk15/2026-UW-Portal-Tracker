@@ -227,8 +227,9 @@ export function selectIndependentReports(
   const inWindow = verified.filter((report) => newestMs - Date.parse(report.postedAt) <= windowMs);
 
   const byOutlet = new Map<string, NormalizedReport>();
+  // Cite the original reporter ahead of a higher-ranked account repeating it.
   const rank = (report: NormalizedReport) =>
-    (report.tier === "official" ? 0 : report.tier === "beat" ? 1 : 2);
+    report.isCitationEcho ? 3 : report.tier === "official" ? 0 : report.tier === "beat" ? 1 : 2;
 
   for (const report of inWindow) {
     const cited = normalizeHandle(report.citedHandle);
@@ -294,20 +295,22 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
     };
   }
 
+  const entry = kind === "roster_status" && moveType === "portal_entry" && proposedStatus === "portal";
+  const now = Date.now();
+  const eligible = entry || moveType === "portal_intent" ? reports.filter(r => {
+    const posted = Date.parse(r.postedAt);
+    return r.moveType === moveType && posted >= now - windowMs && posted <= now + 300_000;
+  }) : reports;
+
   if (moveType === "portal_intent") {
     // Intent counts as Portal out, but one source cannot confirm a completed entry.
-    const now = Date.now();
-    const recent = reports.filter(r => {
-      const posted = Date.parse(r.postedAt);
-      return r.moveType === moveType && posted >= now - windowMs && posted <= now + 300_000;
-    });
-    const selected = selectIndependentReports(recent, windowMs).independentByOutlet;
+    const selected = selectIndependentReports(eligible, windowMs).independentByOutlet;
     const result = (decision: QuorumDecision, reason: string): QuorumResult => ({
       decision, reason, certainty: "reported", citations: selected.map(r => toCitation(r.report)),
       outlets: selected.map(r => r.outlet), independentReports: selected.map(r => r.report),
     });
     if (kind !== "roster_status" || !playerId || !SQUAD_BY_ID.has(playerId) ||
-        recent.some(r => matchRosterPlayer(r.rawPlayerName) !== playerId)) {
+        eligible.some(r => matchRosterPlayer(r.rawPlayerName) !== playerId)) {
       return result("queue_review", "Check the player’s identity before publishing intent.");
     }
     if (currentStatus === "portal") return result("ignore", "Already marked Portal out.");
@@ -428,7 +431,13 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
     }
   }
 
-  const confirmedReports = reports.filter((report) => report.certainty === "confirmed");
+  if (entry && (!eligible.length || eligible.some(r => r.playerId !== playerId || matchRosterPlayer(r.rawPlayerName) !== playerId))) {
+    return {
+      decision: "queue_review", reason: "Check the player and report date before publishing.",
+      outlets: [], independentReports: [], citations: allCitations, certainty: "reported",
+    };
+  }
+  const confirmedReports = eligible.filter((report) => report.certainty === "confirmed");
   const { independentByOutlet } = selectIndependentReports(confirmedReports, windowMs);
   const outlets = independentByOutlet.map((entry) => entry.outlet);
   const independentReports = independentByOutlet.map((entry) => entry.report);
@@ -457,6 +466,21 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
     };
   }
 
+  // A source can establish a departure without establishing a completed entry.
+  // Keep the original entry evidence intact for a later independent confirmation.
+  if (entry && currentStatus === "waiting") {
+    const selected = selectIndependentReports(eligible, windowMs).independentByOutlet;
+    if (selected.length) {
+      return {
+        decision: "auto_publish",
+        reason: "Reported portal departure. Awaiting independent confirmation of entry.",
+        outlets: selected.map(s => s.outlet),
+        independentReports: selected.map(s => s.report),
+        citations: selected.map(s => toCitation(s.report)),
+        certainty: "reported",
+      };
+    }
+  }
   const countLabel = confirmedReports.length === 0 && reports.length > 0 ? "reported only; " : "";
   return {
     decision: "queue_review",
@@ -464,12 +488,12 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
     outlets,
     independentReports,
     citations: allCitations,
-    certainty: confirmedReports.length > 0 ? "confirmed" : "reported",
+    certainty: !entry && confirmedReports.length > 0 ? "confirmed" : "reported",
   };
 }
 
 export function isOpposingMove(targetMove: MoveType, otherMove: MoveType): boolean {
-  if (targetMove === "portal_intent" && (otherMove === "draft" || otherMove === "graduating")) return true;
+  if ((targetMove === "portal_intent" || targetMove === "portal_entry") && (otherMove === "draft" || otherMove === "graduating")) return true;
   if (otherMove === "conflict" || otherMove === "portal_withdraw") {
     return targetMove !== "portal_withdraw";
   }
