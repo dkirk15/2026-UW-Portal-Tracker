@@ -5,8 +5,8 @@ import { STATUS_META } from "@/lib/statusMeta";
 import { StatusPicker } from "@/components/StatusPicker";
 import { SourceReceipt } from "@/components/SourceReceipt";
 import { depthSlidesFor, PLAYER_BY_ID } from "@/lib/roster";
-import { formatStat, statsFor } from "@/lib/stats";
-import { snapsFor } from "@/lib/snaps";
+import { formatStat, isOffensiveStats, statsFor, visibleDefenseStats } from "@/lib/stats";
+import { formatPffGrade, pffGradeFor, pffRankFull, snapsFor } from "@/lib/snaps";
 import { roleLabel } from "@/lib/summary";
 import type { EvidenceMeta } from "@/lib/sources";
 import type { Appearance, Status, StatusMap, Unit } from "@/lib/types";
@@ -294,9 +294,15 @@ function PlayerSlideBody({
   const passing = stats?.offense?.passing;
   const rushing = stats?.offense?.rushing;
   const receiving = stats?.offense?.receiving;
-  const defense = stats?.defense;
+  const offensive = isOffensiveStats(stats);
+  const defense = visibleDefenseStats(stats);
   const special = stats?.special_teams;
   const position = stats?.position ?? "";
+  const visibleNotes = (stats?.notes ?? []).filter(
+    (note) =>
+      !note.startsWith("Depth chart shows #") &&
+      !(offensive && note.startsWith("Not listed in the official defensive leaders table")),
+  );
   const hasProduction = Boolean(
     passing ||
       (rushing && (rushing.attempts > 0 || rushing.yards !== 0)) ||
@@ -405,14 +411,12 @@ function PlayerSlideBody({
           ]}
         />
       ) : null}
-      <SnapBlock playerId={playerId} snaps={snaps} />
-      {stats.notes.filter((note) => !note.startsWith("Depth chart shows #")).length > 0 ? (
+      <SnapBlock playerId={playerId} snaps={snaps} offensive={offensive} />
+      {visibleNotes.length > 0 ? (
         <ul className="stats-notes">
-          {stats.notes
-            .filter((note) => !note.startsWith("Depth chart shows #"))
-            .map((note) => (
-              <li key={note}>{note.replace(" (see plus_dcb)", "")}</li>
-            ))}
+          {visibleNotes.map((note) => (
+            <li key={note}>{note.replace(" (see plus_dcb)", "")}</li>
+          ))}
         </ul>
       ) : null}
     </>
@@ -420,35 +424,47 @@ function PlayerSlideBody({
 }
 
 function SnapBlock({
+  playerId,
   snaps,
+  offensive,
 }: {
   playerId: string;
   snaps: ReturnType<typeof snapsFor>;
+  offensive: boolean;
 }) {
-  if (!snaps || !snaps.verified) {
-    return (
-      <StatBlock
-        title="PFF snaps"
-        rows={[["Snap count", "N/A (not published by PFF)"]]}
-      />
-    );
-  }
+  const grade = pffGradeFor(playerId);
+  const gradeLabels = {
+    OFF: "Offense grade",
+    DEF: "Defense grade",
+    "FG/XP": "FG / XP grade",
+    PUNT: "Punt grade",
+  } as const;
   const rows: [string, string][] = [];
-  if (snaps.offense_snaps != null) rows.push(["Offensive snaps", formatStat(snaps.offense_snaps)]);
-  if (snaps.defense_snaps != null) rows.push(["Defensive snaps", formatStat(snaps.defense_snaps)]);
-  const offense = snaps.offense_snap_breakdown;
-  if (offense) {
-    rows.push(["Pass / Run", `${offense.pass} / ${offense.run}`]);
-    rows.push(["Routes", String(offense.receiving_route)]);
-    rows.push(["Pass block / Run block", `${offense.pass_block} / ${offense.run_block}`]);
+  if (grade) {
+    rows.push([gradeLabels[grade.type], formatPffGrade(grade.overall)]);
+    rows.push(["Position rank", pffRankFull(grade)]);
+  } else {
+    rows.push(["PFF grade", "N/A (not published by PFF)"]);
   }
-  const defense = snaps.defense_snap_breakdown;
-  if (defense) {
-    rows.push(["Run defense", String(defense.run_defense)]);
-    rows.push(["Pass rush", String(defense.pass_rush)]);
-    rows.push(["Coverage", String(defense.coverage)]);
+  if (!snaps || !snaps.verified) {
+    rows.push(["Snap count", "N/A (not published by PFF)"]);
+  } else {
+    if (snaps.offense_snaps != null) rows.push(["Offensive snaps", formatStat(snaps.offense_snaps)]);
+    if (!offensive && snaps.defense_snaps != null) rows.push(["Defensive snaps", formatStat(snaps.defense_snaps)]);
+    const offense = snaps.offense_snap_breakdown;
+    if (offense) {
+      rows.push(["Pass / Run", `${offense.pass} / ${offense.run}`]);
+      rows.push(["Routes", String(offense.receiving_route)]);
+      rows.push(["Pass block / Run block", `${offense.pass_block} / ${offense.run_block}`]);
+    }
+    const defense = offensive ? null : snaps.defense_snap_breakdown;
+    if (defense) {
+      rows.push(["Run defense", String(defense.run_defense)]);
+      rows.push(["Pass rush", String(defense.pass_rush)]);
+      rows.push(["Coverage", String(defense.coverage)]);
+    }
   }
-  return <StatBlock title="PFF snaps" rows={rows} />;
+  return <StatBlock title="PFF grade & snaps" rows={rows} />;
 }
 
 function PassingBlock({

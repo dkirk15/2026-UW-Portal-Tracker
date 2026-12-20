@@ -1,8 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APPEARANCES, depthRows, depthSlidesFor, initialStatusMap, PLAYERS } from "../src/lib/roster";
-import { LISTED_DEFENSE_SNAPS, LISTED_OFFENSE_SNAPS, missingSnapPlayers, returningSnaps, snapCount, snapLabel } from "../src/lib/snaps";
-import { missingStatsPlayers, returningProduction, shortStatLine, STATS_BY_ID } from "../src/lib/stats";
+import {
+  formatPffGrade,
+  LISTED_DEFENSE_SNAPS,
+  LISTED_OFFENSE_SNAPS,
+  missingSnapPlayers,
+  pffCompactLabel,
+  pffDetailLabel,
+  pffGradeFor,
+  pffRankFull,
+  returningSnaps,
+  snapCount,
+  snapLabel,
+} from "../src/lib/snaps";
+import { isOffensiveStats, missingStatsPlayers, returningProduction, shortStatLine, STATS_BY_ID, statsFor, visibleDefenseStats } from "../src/lib/stats";
 import { summarize } from "../src/lib/summary";
 
 test("Softy snapshot starts at 16 returning starters (DCB as DT backup)", () => {
@@ -170,4 +182,59 @@ test("depthSlidesFor returns ordered deduplicated slides for the requested posit
   const fg = depthSlidesFor("tyler-robles", { unit: "specialists", group: "FG" });
   assert.deepEqual(fg.slides.map((item) => item.playerId), ["tyler-robles"]);
   assert.equal(fg.initialIndex, 0);
+});
+
+test("visibleDefenseStats hides defensive stats for offensive players while keeping defense and specialists", () => {
+  for (const id of ["drew-azzopardi", "dezmen-roebuck", "rashid-williams", "decker-degraaf"]) {
+    const stats = statsFor(id);
+    assert.equal(isOffensiveStats(stats), true, id);
+    assert.equal(visibleDefenseStats(stats), null, id);
+  }
+  for (const [id, tackles] of [
+    ["jacob-lane", 39],
+    ["elijah-durr", 2],
+    ["hunter-green", 3],
+  ] as const) {
+    const stats = statsFor(id);
+    assert.equal(isOffensiveStats(stats), false, id);
+    assert.equal(visibleDefenseStats(stats)?.tackles_total, tackles, id);
+  }
+});
+
+test("PFF grades and position ranks cover 48 of 50 players without altering snap verification", () => {
+  const withGrades = PLAYERS.filter((player) => pffGradeFor(player.id) !== null);
+  const withoutGrades = PLAYERS.filter((player) => pffGradeFor(player.id) === null).map((player) => player.id);
+  assert.equal(withGrades.length, 48);
+  assert.deepEqual(withoutGrades, ["luke-dunne", "ryan-kean"]);
+
+  const mclaughlin = pffGradeFor("alex-mclaughlin");
+  assert.equal(mclaughlin?.overall, 91.4);
+  assert.equal(pffRankFull(mclaughlin!), "2nd of 758 S");
+  assert.equal(pffCompactLabel("alex-mclaughlin"), "PFF 91.4 (#2/758)");
+
+  const roebuck = pffGradeFor("dezmen-roebuck");
+  assert.equal(formatPffGrade(roebuck!.overall), "74.0");
+  assert.equal(pffDetailLabel("dezmen-roebuck"), "PFF 74.0 (#167 of 1,051 WR)");
+
+  const brown = pffGradeFor("elijah-brown");
+  assert.equal(brown?.overall, 63.1);
+  assert.equal(pffRankFull(brown!), "Unranked (<25% snaps)");
+  assert.equal(pffCompactLabel("elijah-brown"), "PFF 63.1");
+
+  const robles = pffGradeFor("tyler-robles");
+  assert.equal(robles?.overall, 77.8);
+  assert.equal(robles?.type, "FG/XP");
+  assert.equal(pffCompactLabel("tyler-robles"), "PFF 77.8 FG/XP (#110/242)");
+  assert.equal(snapCount("tyler-robles"), null);
+
+  const green = pffGradeFor("hunter-green");
+  assert.equal(green?.overall, 82.4);
+  assert.equal(green?.type, "PUNT");
+  assert.equal(pffRankFull(green!), "10th of 211 P");
+  assert.equal(snapCount("hunter-green"), null);
+
+  assert.equal(pffGradeFor("luke-dunne"), null);
+  assert.equal(pffCompactLabel("luke-dunne"), null);
+  assert.equal(pffGradeFor("ryan-kean"), null);
+  assert.equal(pffCompactLabel("ryan-kean"), null);
 });

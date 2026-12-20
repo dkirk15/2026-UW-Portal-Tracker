@@ -1194,10 +1194,10 @@ a {
 .player-card-main {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 0.15rem 0.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.16rem;
   align-items: center;
-  padding: 0.4rem 0.3rem 0.25rem;
+  padding: 0.38rem 0 0;
   border: 0;
   background: transparent;
   color: white;
@@ -1205,35 +1205,80 @@ a {
   text-align: center;
 }
 
-.player-card-main:has(.player-card-snaps.is-empty) {
-  grid-template-columns: minmax(0, 1fr) auto;
+.player-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding-inline: 0.25rem;
 }
 
-.player-card-pos,
-.player-card-snaps {
+.player-card-pos {
   display: grid;
   justify-items: center;
   line-height: 1.05;
 }
 
-.player-card-pos b,
-.player-card-snaps b {
-  font-size: 0.72rem;
+.player-card-pos b {
+  color: var(--gold);
+  font: 800 1rem/1.05 var(--display);
   letter-spacing: 0.04em;
 }
 
-.player-card-snaps i {
+.player-card-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  margin-top: 0.08rem;
+  padding: 0.22rem 0.12rem 0.26rem;
+  border-top: 1px solid rgba(232, 211, 162, 0.2);
+}
+
+.player-card-metrics.is-split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.player-card-metrics.is-split .player-card-grade {
+  border-left: 1px solid rgba(232, 211, 162, 0.2);
+}
+
+.player-card-metric {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  line-height: 1.05;
+  padding-inline: 0.08rem;
+}
+
+.player-card-metric b {
+  color: white;
+  font: 800 0.92rem/1.05 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.player-card-metric i {
   font-style: normal;
   color: var(--gold);
-  font-size: 0.64rem;
+  font: 800 0.65rem/1.05 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
-.player-card-snaps b {
-  font-size: 0.9rem;
+.player-card-na b,
+.player-card-na i {
+  opacity: 0.65;
 }
 
-.player-card-snaps.is-empty {
+.metric-compact {
   display: none;
+}
+
+.metric-full,
+.metric-total {
+  display: inline;
 }
 
 .jersey-shield {
@@ -1249,6 +1294,7 @@ a {
 
 .player-card-name {
   grid-column: 1 / -1;
+  padding-inline: 0.25rem;
   color: white;
   font: 800 1rem/1.1 var(--display);
   min-height: 2.2em;
@@ -1608,10 +1654,6 @@ button, select, summary { cursor: pointer; }
   padding: 1rem; border-bottom: 1px solid var(--line); background: var(--surface); text-decoration: none;
 }
 .overview p { color: var(--muted); }
-.player-card-pos b { color: var(--gold); font: 800 1rem var(--display); }
-.player-card-main { grid-template-columns: 1fr auto 1fr; }
-.player-card-snaps b { font: 800 .95rem var(--display); }
-.player-card-snaps i { font: 800 .7rem var(--display); }
 .depth-pill { font-size: .8rem; min-width: 44px; min-height: 32px; }
 .depth-chip-who, .depth-chip-status { min-height: 40px; }
 .depth-chip-status, .player-card-status { font-size: .78rem; }
@@ -1624,10 +1666,12 @@ button, select, summary { cursor: pointer; }
   .navigation a:hover, .quick-filters button:hover, .overview a:hover, .scoreboard button:hover { text-decoration: underline; text-underline-offset: .18rem; }
 }
 @media(max-width: 1050px) {
-  .player-card-main { padding-inline: .1rem; gap: .2rem .08rem; }
+  .player-card-head { gap: .22rem; padding-inline: .12rem; }
   .jersey-shield { width: 1.6rem; }
-  .player-card-snaps { display: none; }
-  .player-card-main, .player-card-main:has(.player-card-snaps.is-empty) { grid-template-columns: auto auto; justify-content: space-evenly; }
+  .metric-full, .metric-total { display: none; }
+  .metric-compact { display: inline; }
+  .player-card-metric b { font-size: .86rem; }
+  .player-card-metric i { font-size: .62rem; }
 }
 @media(max-width: 899px) {
   .shell { padding-inline: .55rem; }
@@ -1661,6 +1705,14 @@ button, select, summary { cursor: pointer; }
   .player-card { border-radius: 7px; }
   .player-card-pos b { font-size: .85rem; }
   .player-card-name { font-size: clamp(.8rem,3.45vw,1rem); }
+  .player-card-snaps { display: none; }
+  .metric-total { display: none; }
+  .player-card-metrics { padding: .16rem .1rem .2rem; }
+  .player-card-metrics.is-split { grid-template-columns: minmax(0, 1fr); }
+  .player-card-metrics.is-split .player-card-grade { border-left: 0; }
+  .player-card-metric { display: flex; align-items: baseline; justify-content: center; gap: .18rem; }
+  .player-card-metric b { font-size: .8rem; }
+  .player-card-metric i { font-size: .64rem; }
   .player-card-status { width: 100%; margin: 0; border-radius: 0; }
   .label-desktop { display: none; }
   .label-phone { display: inline; }
@@ -1703,6 +1755,9 @@ button, select, summary { cursor: pointer; }
   .offense-field .player-card-name { font-size: .77rem; letter-spacing: -.035em; }
   .offense-field .formation-canvas { column-gap: .13rem; }
   .offense-field .player-card-main { padding-inline: 0; }
+  .offense-field .player-card-metric { gap: .12rem; }
+  .offense-field .player-card-metric b { font-size: .72rem; }
+  .offense-field .player-card-metric i { font-size: .58rem; }
   .offense-field .player-card-name small { font-size: .72rem; }
   .offense-field .label-phone { font-size: .69rem; }
   .metric-grid { grid-template-columns: 1fr; }

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { portalBoard, POSITIONS, SEASON, STAGES, type Arrival } from "@/lib/portal";
-import { snapLabel } from "@/lib/snaps";
+import { pffCompactLabel, snapLabel } from "@/lib/snaps";
 import type { EvidenceMeta } from "@/lib/sources";
 import type { StatusMap } from "@/lib/types";
 import { SourceReceipt } from "./SourceReceipt";
@@ -106,7 +106,7 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
                   {SQUAD_BY_ID.get(player.id)?.chartName || save ?
                     <button type="button" className={styles.edit} onClick={() => onStats(player.id)}><b>{player.name}</b></button> :
                     <b>{player.name}</b>}
-                  <small>{snapLabel(player.id)} · 2026</small>
+                  <small>{[snapLabel(player.id), pffCompactLabel(player.id), "2026"].filter(Boolean).join(" · ")}</small>
                 </div>
                 {(sources[player.id] || statusMeta?.[player.id]?.citations?.length) && (
                   <SourceReceipt meta={statusMeta?.[player.id]} fallbackUrl={sources[player.id]} compact />

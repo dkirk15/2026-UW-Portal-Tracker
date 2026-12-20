@@ -16,6 +16,16 @@ type DefenseBreakdown = {
   coverage: number;
 };
 
+export type PffGradeType = "OFF" | "DEF" | "FG/XP" | "PUNT";
+
+export type PffGrade = {
+  overall: number;
+  type: PffGradeType;
+  position: string;
+  rank: number | null;
+  total: number | null;
+};
+
 type SnapRow = {
   name: string;
   offense_snaps: number | null;
@@ -23,6 +33,7 @@ type SnapRow = {
   special_teams_snaps: number | null;
   offense_snap_breakdown?: OffenseBreakdown | null;
   defense_snap_breakdown?: DefenseBreakdown | null;
+  pff_grade?: PffGrade | null;
   verified: boolean;
   notes: string[];
 };
@@ -153,4 +164,53 @@ export function returningSnaps(statuses: StatusMap) {
 
 export function missingSnapPlayers(): string[] {
   return PLAYERS.filter((player) => !SNAPS_BY_ID.has(player.id)).map((player) => player.id);
+}
+
+export function pffGradeFor(playerId: string): PffGrade | null {
+  return SNAPS_BY_ID.get(playerId)?.pff_grade ?? null;
+}
+
+export function formatPffGrade(grade: number): string {
+  return grade.toFixed(1);
+}
+
+export function pffRankOrdinal(rank: number): string {
+  const mod100 = rank % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${rank}th`;
+  switch (rank % 10) {
+    case 1:
+      return `${rank}st`;
+    case 2:
+      return `${rank}nd`;
+    case 3:
+      return `${rank}rd`;
+    default:
+      return `${rank}th`;
+  }
+}
+
+export function pffRankFull(grade: PffGrade): string {
+  if (grade.rank != null && grade.total != null) {
+    return `${pffRankOrdinal(grade.rank)} of ${grade.total.toLocaleString("en-US")} ${grade.position}`;
+  }
+  return "Unranked (<25% snaps)";
+}
+
+export function pffCompactLabel(playerId: string): string | null {
+  const grade = pffGradeFor(playerId);
+  if (!grade) return null;
+  const phase = grade.type === "FG/XP" || grade.type === "PUNT" ? ` ${grade.type}` : "";
+  const rank = grade.rank != null && grade.total != null ? ` (#${grade.rank}/${grade.total})` : "";
+  return `PFF ${formatPffGrade(grade.overall)}${phase}${rank}`;
+}
+
+export function pffDetailLabel(playerId: string): string | null {
+  const grade = pffGradeFor(playerId);
+  if (!grade) return null;
+  const phase = grade.type === "FG/XP" || grade.type === "PUNT" ? ` ${grade.type}` : "";
+  const rank =
+    grade.rank != null && grade.total != null
+      ? ` (#${grade.rank} of ${grade.total.toLocaleString("en-US")} ${grade.position})`
+      : "";
+  return `PFF ${formatPffGrade(grade.overall)}${phase}${rank}`;
 }

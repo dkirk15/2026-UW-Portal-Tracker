@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { StatusIcon } from "@/components/StatusIcon";
 import { APPEARANCES, depthRows, PLAYER_BY_ID } from "@/lib/roster";
-import { snapCount } from "@/lib/snaps";
+import { formatPffGrade, pffCompactLabel, pffGradeFor, snapCount } from "@/lib/snaps";
 import { STATUS_META } from "@/lib/statusMeta";
 import { roleLabel } from "@/lib/summary";
 import type { Appearance, StatusMap, Unit } from "@/lib/types";
@@ -407,6 +407,7 @@ function DepthChip({
   const status = statuses[player.id] ?? "waiting";
   const name = player.id === "dcb" ? "Derek Colman-Brusa" : player.name;
   const snaps = snapText(player.id);
+  const pff = pffCompactLabel(player.id);
   return (
     <div className={`depth-chip status-${status}${dimmed ? " is-dimmed" : ""}`}>
       <button type="button" className="depth-chip-who" onClick={() => onStats(player.id, { unit: appearance.unit, group: appearance.group })}>
@@ -416,6 +417,7 @@ function DepthChip({
         <span>
           {reported && "Reported · "}{roleLabel(appearance.role, appearance.orAfter)}
           {snaps ? ` · ${snaps} snaps` : ""}
+          {pff ? ` · ${pff}` : ""}
         </span>
         {!!otherRoles?.length && <span>{otherRoles.join(" · ")}</span>}
       </button>
@@ -463,6 +465,9 @@ function PlayerCard({
   const status = statuses[player.id] ?? "waiting";
   const name = player.id === "dcb" ? "Derek Colman-Brusa" : player.name;
   const snaps = snapText(player.id);
+  const grade = pffGradeFor(player.id);
+  const hasBoth = Boolean(snaps && grade);
+  const hasAny = Boolean(snaps || grade);
 
   return (
     <article className={`player-card status-${status}${dimmed ? " is-dimmed" : ""}`}>
@@ -472,23 +477,50 @@ function PlayerCard({
         onClick={() => onStats(player.id, { unit: appearance.unit, group: appearance.group })}
         aria-label={`View 2026 stats for ${name}${reported ? ", reported " + STATUS_META[status].label : ""}`}
       >
-        <span className="player-card-pos">
-          <b>{label}</b>
-        </span>
-        <span className={`jersey-shield status-${status}`} aria-hidden="true">
-          {appearance.number}
-        </span>
-        {snaps ? (
-          <span className="player-card-snaps">
-            <b>{snaps}</b>
-            <i>SNAPS</i>
+        <span className="player-card-head">
+          <span className="player-card-pos">
+            <b>{label}</b>
           </span>
-        ) : (
-          <span className="player-card-snaps is-empty" />
-        )}
+          <span className={`jersey-shield status-${status}`} aria-hidden="true">
+            {appearance.number}
+          </span>
+        </span>
         <span className="player-card-name">
           {lastName(player.id, player.name)}
           {reported && <small>Reported</small>}
+        </span>
+        <span className={`player-card-metrics${hasBoth ? " is-split" : ""}${!hasAny ? " is-empty" : ""}`}>
+          {snaps ? (
+            <span className="player-card-metric player-card-snaps">
+              <b>{snaps}</b>
+              <i>
+                <span className="metric-full">SNAPS</span>
+                <span className="metric-compact">SNP</span>
+              </i>
+            </span>
+          ) : null}
+          {grade ? (
+            <span className="player-card-metric player-card-grade">
+              <b>{formatPffGrade(grade.overall)}</b>
+              <i>
+                {grade.rank != null && grade.total != null ? (
+                  <>
+                    {!snaps ? <span className="metric-phase">{grade.type} </span> : null}
+                    <span>#{grade.rank}</span>
+                    <span className="metric-total">/{grade.total}</span>
+                  </>
+                ) : (
+                  <span>{!snaps ? grade.type : "PFF"}</span>
+                )}
+              </i>
+            </span>
+          ) : null}
+          {!hasAny ? (
+            <span className="player-card-metric player-card-na">
+              <b>—</b>
+              <i>PFF</i>
+            </span>
+          ) : null}
         </span>
       </button>
       <button

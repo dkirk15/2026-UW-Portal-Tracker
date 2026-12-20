@@ -8,7 +8,7 @@ import { ProductionPanel } from "@/components/ProductionPanel";
 import { StatusIcon } from "@/components/StatusIcon";
 import { StatusPicker } from "@/components/StatusPicker";
 import { APPEARANCES, appearancesFor, depthRows, PLAYERS, PLAYER_BY_ID } from "@/lib/roster";
-import { snapLabel } from "@/lib/snaps";
+import { pffDetailLabel, snapLabel } from "@/lib/snaps";
 import { returningProduction, shortStatLine } from "@/lib/stats";
 import { STATUS_META } from "@/lib/statusMeta";
 import { roleLabel, summarize } from "@/lib/summary";
@@ -696,7 +696,7 @@ function DepthChart({
                               {bioLine(player.id) ? ` · ${bioLine(player.id)}` : ""}
                             </p>
                             <p className="statline">{shortStatLine(player.id, appearance.group)}</p>
-                            <p className="statline">{snapLabel(player.id)}</p>
+                            <p className="statline">{[snapLabel(player.id), pffDetailLabel(player.id)].filter(Boolean).join(" · ")}</p>
                             <p className="stats-cue">View 2026 stats</p>
                             {others.length > 0 ? (
                               <p className="linked">

@@ -10,7 +10,7 @@
     "https://www.pff.com/ncaa/players/hunter-green/159043",
     "https://www.pff.com/ncaa/players/luke-dunne/174112"
   ],
-  "notes": "Public PFF team grades page for Washington (season 2026) lists season offensive snaps for 33 offensive players and season defensive snaps for 30 defensive players, with breakdowns (offense: pass/run/route/pass-block/run-block; defense: run defense/pass rush/coverage). Spot checks against individual PFF player pages matched (Kodi Greene 651 offense; Alex McLaughlin 806 defense). Special-teams snap counts are NOT shown on the public PFF pages: the kickers and punters tables have no snaps column, and player pages for Robles, Green, and Dunne show no snap counts. PFF Premium (paid) holds fuller snap data. Dawgman/247Sports publishes per-game 'How did Pro Football Focus grade...' articles for 2026 UW games and ran snap-count trackers in 2025 (marked VIP), but 247sports.com pages would not load for the fetch tools (site error page / HTTP 406), and no archived copies of the 2026 articles were found, so nothing from 247Sports is used. No 2026 snap-count posts were found on X. Because special-teams snaps are unverified, total_snaps (all phases) is null for every player. Team-level snap totals are not published on the public pages, so team_totals is null. Games played/started from the stats file are not snap counts.",
+  "notes": "Public PFF team grades page for Washington (season 2026) lists season offensive snaps for 33 offensive players and season defensive snaps for 30 defensive players, with breakdowns (offense: pass/run/route/pass-block/run-block; defense: run defense/pass rush/coverage). Spot checks against individual PFF player pages matched (Kodi Greene 651 offense; Alex McLaughlin 806 defense). Special-teams snap counts are NOT shown on the public PFF pages: the kickers and punters tables have no snaps column, and player pages for Robles, Green, and Dunne show no snap counts. PFF Premium (paid) holds fuller snap data. Dawgman/247Sports publishes per-game 'How did Pro Football Focus grade...' articles for 2026 UW games and ran snap-count trackers in 2025 (marked VIP), but 247sports.com pages would not load for the fetch tools (site error page / HTTP 406), and no archived copies of the 2026 articles were found, so nothing from 247Sports is used. No 2026 snap-count posts were found on X. Because special-teams snaps are unverified, total_snaps (all phases) is null for every player. Team-level snap totals are not published on the public pages, so team_totals is null. Games played/started from the stats file are not snap counts. Public overall PFF grades (OFF, DEF, FG/XP, PUNT) and league-wide position ranks (for players meeting PFF's 25%-of-leader snap minimum) are also included from https://www.pff.com/grades/ncaa/teams/washington-huskies; facet sub-grades remain behind PFF+.",
   "team_totals": null,
   "players": [
     {
@@ -30,7 +30,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 75.1,
+        "type": "OFF",
+        "position": "QB",
+        "rank": 127,
+        "total": 339
+      }
     },
     {
       "name": "Elijah Brown",
@@ -49,7 +56,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 63.1,
+        "type": "OFF",
+        "position": "QB",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Jayden Limar",
@@ -68,7 +82,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 78.1,
+        "type": "OFF",
+        "position": "HB",
+        "rank": 136,
+        "total": 504
+      }
     },
     {
       "name": "Brian Bonner Jr.",
@@ -87,7 +108,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 59.2,
+        "type": "OFF",
+        "position": "HB",
+        "rank": 491,
+        "total": 504
+      }
     },
     {
       "name": "Trey Cooley",
@@ -106,7 +134,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 51.4,
+        "type": "OFF",
+        "position": "HB",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Chris Lawson",
@@ -125,7 +160,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 76.9,
+        "type": "OFF",
+        "position": "WR",
+        "rank": 121,
+        "total": 1051
+      }
     },
     {
       "name": "Justice Williams",
@@ -144,7 +186,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 60.7,
+        "type": "OFF",
+        "position": "WR",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Jordan Clay",
@@ -163,7 +212,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 63.8,
+        "type": "OFF",
+        "position": "WR",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Dezmen Roebuck",
@@ -182,7 +238,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 74,
+        "type": "OFF",
+        "position": "WR",
+        "rank": 167,
+        "total": 1051
+      }
     },
     {
       "name": "Mason James",
@@ -201,7 +264,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 57.1,
+        "type": "OFF",
+        "position": "WR",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Rashid Williams",
@@ -220,7 +290,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 61.1,
+        "type": "OFF",
+        "position": "WR",
+        "rank": 718,
+        "total": 1051
+      }
     },
     {
       "name": "Trez Davis",
@@ -239,7 +316,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 60.2,
+        "type": "OFF",
+        "position": "WR",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Decker DeGraaf",
@@ -258,7 +342,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 63.5,
+        "type": "OFF",
+        "position": "TE",
+        "rank": 134,
+        "total": 480
+      }
     },
     {
       "name": "Baron Naone",
@@ -277,7 +368,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 65.3,
+        "type": "OFF",
+        "position": "TE",
+        "rank": 107,
+        "total": 480
+      }
     },
     {
       "name": "Kade Eldridge",
@@ -297,7 +395,14 @@
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages.",
         "PFF lists Eldridge as FB on offense (55 snaps)."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 55.1,
+        "type": "OFF",
+        "position": "FB",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Kodi Greene",
@@ -316,7 +421,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 66.4,
+        "type": "OFF",
+        "position": "T",
+        "rank": 200,
+        "total": 653
+      }
     },
     {
       "name": "Soane Faasolo",
@@ -335,7 +447,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 62.2,
+        "type": "OFF",
+        "position": "T",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "John Mills",
@@ -354,7 +473,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 73.3,
+        "type": "OFF",
+        "position": "G",
+        "rank": 33,
+        "total": 683
+      }
     },
     {
       "name": "Geirean Hatchett",
@@ -373,7 +499,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 64.8,
+        "type": "OFF",
+        "position": "G",
+        "rank": 206,
+        "total": 683
+      }
     },
     {
       "name": "Kolt Dieterich",
@@ -392,7 +525,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 63.7,
+        "type": "OFF",
+        "position": "C",
+        "rank": 153,
+        "total": 304
+      }
     },
     {
       "name": "Champ Taulealea",
@@ -411,7 +551,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 49.4,
+        "type": "OFF",
+        "position": "G",
+        "rank": 639,
+        "total": 683
+      }
     },
     {
       "name": "Drew Azzopardi",
@@ -430,7 +577,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 72.6,
+        "type": "OFF",
+        "position": "T",
+        "rank": 78,
+        "total": 653
+      }
     },
     {
       "name": "Justin Hylkema",
@@ -449,7 +603,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 69.5,
+        "type": "OFF",
+        "position": "T",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Jacob Lane",
@@ -466,7 +627,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 73.9,
+        "type": "DEF",
+        "position": "EDGE",
+        "rank": 218,
+        "total": 871
+      }
     },
     {
       "name": "Logan George",
@@ -483,7 +651,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 67.3,
+        "type": "DEF",
+        "position": "EDGE",
+        "rank": 478,
+        "total": 871
+      }
     },
     {
       "name": "Isaiah Ward",
@@ -500,7 +675,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 70.5,
+        "type": "DEF",
+        "position": "EDGE",
+        "rank": 346,
+        "total": 871
+      }
     },
     {
       "name": "Ramzak Fruean",
@@ -517,7 +699,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 63.6,
+        "type": "DEF",
+        "position": "EDGE",
+        "rank": 646,
+        "total": 871
+      }
     },
     {
       "name": "Elinneus Davis",
@@ -534,7 +723,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 69.5,
+        "type": "DEF",
+        "position": "DI",
+        "rank": 382,
+        "total": 1104
+      }
     },
     {
       "name": "Kai McClendon",
@@ -551,7 +747,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 56,
+        "type": "DEF",
+        "position": "DI",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Darin Conley",
@@ -568,7 +771,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 63.9,
+        "type": "DEF",
+        "position": "DI",
+        "rank": 673,
+        "total": 1104
+      }
     },
     {
       "name": "DeSean Watts",
@@ -585,7 +795,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 65.1,
+        "type": "DEF",
+        "position": "DI",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Zaydrius Rainey-Sale",
@@ -602,7 +819,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 65.1,
+        "type": "DEF",
+        "position": "LB",
+        "rank": 531,
+        "total": 808
+      }
     },
     {
       "name": "Xe'Ree Alexander",
@@ -619,7 +843,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 72.8,
+        "type": "DEF",
+        "position": "LB",
+        "rank": 263,
+        "total": 808
+      }
     },
     {
       "name": "Jacob Manu",
@@ -636,7 +867,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 72.8,
+        "type": "DEF",
+        "position": "LB",
+        "rank": 263,
+        "total": 808
+      }
     },
     {
       "name": "Buddah Al-Uqdah",
@@ -653,7 +891,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 69.4,
+        "type": "DEF",
+        "position": "LB",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Rahshawn Clark",
@@ -670,7 +915,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 65,
+        "type": "DEF",
+        "position": "S",
+        "rank": 482,
+        "total": 758
+      }
     },
     {
       "name": "Jeron Jones",
@@ -687,7 +939,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 65.6,
+        "type": "DEF",
+        "position": "CB",
+        "rank": 618,
+        "total": 965
+      }
     },
     {
       "name": "Dylan Robinson",
@@ -704,7 +963,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 64.8,
+        "type": "DEF",
+        "position": "CB",
+        "rank": 656,
+        "total": 965
+      }
     },
     {
       "name": "Emmanuel Karnley",
@@ -721,7 +987,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 68.4,
+        "type": "DEF",
+        "position": "CB",
+        "rank": 485,
+        "total": 965
+      }
     },
     {
       "name": "Elias Johnson",
@@ -738,7 +1011,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 47.8,
+        "type": "DEF",
+        "position": "CB",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Rylon Dillard-Allen",
@@ -755,7 +1035,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 69,
+        "type": "DEF",
+        "position": "S",
+        "rank": 346,
+        "total": 758
+      }
     },
     {
       "name": "Gavin Day",
@@ -772,7 +1059,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 68.6,
+        "type": "DEF",
+        "position": "S",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Alex McLaughlin",
@@ -789,7 +1083,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 91.4,
+        "type": "DEF",
+        "position": "S",
+        "rank": 2,
+        "total": 758
+      }
     },
     {
       "name": "Rahim Wright Jr.",
@@ -806,7 +1107,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 64.4,
+        "type": "DEF",
+        "position": "S",
+        "rank": null,
+        "total": null
+      }
     },
     {
       "name": "Derek Colman-Brusa (DCB)",
@@ -823,7 +1131,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 58.8,
+        "type": "DEF",
+        "position": "DI",
+        "rank": 921,
+        "total": 1104
+      }
     },
     {
       "name": "Tyler Robles",
@@ -835,7 +1150,14 @@
       "notes": [
         "Listed on PFF's 2026 kickers/punters grades table, which has no snap-count column.",
         "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 77.8,
+        "type": "FG/XP",
+        "position": "K",
+        "rank": 110,
+        "total": 242
+      }
     },
     {
       "name": "Hunter Green",
@@ -847,7 +1169,14 @@
       "notes": [
         "Listed on PFF's 2026 kickers/punters grades table, which has no snap-count column.",
         "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 82.4,
+        "type": "PUNT",
+        "position": "P",
+        "rank": 10,
+        "total": 211
+      }
     },
     {
       "name": "Luke Dunne",
@@ -859,7 +1188,8 @@
       "notes": [
         "Specialist (holder / long snapper). No public PFF snap count found.",
         "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
-      ]
+      ],
+      "pff_grade": null
     },
     {
       "name": "Ryan Kean",
@@ -871,7 +1201,8 @@
       "notes": [
         "Specialist (holder / long snapper). No public PFF snap count found.",
         "No offensive or defensive snap count listed on the public PFF 2026 Washington grades page."
-      ]
+      ],
+      "pff_grade": null
     },
     {
       "name": "Elijah Durr",
@@ -888,7 +1219,14 @@
       "verified": true,
       "notes": [
         "Offense/defense snaps are PFF season totals for the 2026 regular season. Special-teams snaps and all-phase total snaps are not published on the public PFF pages."
-      ]
+      ],
+      "pff_grade": {
+        "overall": 55.2,
+        "type": "DEF",
+        "position": "CB",
+        "rank": null,
+        "total": null
+      }
     }
   ]
 }
