@@ -550,4 +550,27 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   });
   assert.equal(dismissRes.status, 200);
   assert.equal((await listCandidates()).length, 0);
+
+  const plan = makeReport({
+    handle: "dubduphuskies", externalId: "x:2135200000000000006", playerId: "rashid-williams",
+    rawPlayerName: "Rashid Williams", moveType: "portal_intent", certainty: "reported",
+  });
+  await ingestReports([plan], { dryRun: false, autoPublishEnabled: true });
+  const [pending] = await listCandidates();
+  const before = await getTracker();
+  const approval = { action: "approve", candidateId: pending.id, version: before.revision, updatedAt: pending.updatedAt };
+  assert.equal((await callCandidates("POST", "staff-secret", { ...approval, updatedAt: "stale" })).status, 409);
+  assert.equal((await callCandidates("POST", "staff-secret", approval)).status, 200);
+  const published = await getTracker();
+  assert.equal(published.portalPlans["rashid-williams"], plan.url);
+  assert.deepEqual(published.statuses, before.statuses);
+  assert.deepEqual(published.summary, before.summary);
+  assert.equal((await listCandidates()).length, 0);
+  const { publishSystemChange } = await import("../src/lib/store");
+  const entry = await publishSystemChange("Test editor", "status", {
+    playerId: "rashid-williams", status: "portal", source: "https://example.org/entry",
+  });
+  assert.deepEqual(entry.payload.portalPlans, {});
+  const restored = await publishSystemChange("Owner", "restore", { before: entry.revision });
+  assert.deepEqual(restored.payload.portalPlans, published.portalPlans);
 });

@@ -2,6 +2,9 @@ import { useState } from "react";
 import type { CandidateView, IngestionRunView } from "@/lib/ingest";
 import type { MonitoredAccount } from "@/lib/sources";
 import type { TrackerSnapshotPayload } from "@/lib/store";
+import { canReportPlan, isPortalIntent } from "@/lib/squad";
+import { STATUS_META } from "@/lib/statusMeta";
+import type { StatusMap } from "@/lib/types";
 
 export type Session = { name: string; owner: boolean; key: string };
 type Entry = { revision: number; description: string; changed_at: string; editor: string };
@@ -25,17 +28,37 @@ function candidateHeadline(candidate: CandidateView): string {
     return `${name} (${school}) → ${stage}`;
   }
   const name = candidate.playerName ?? candidate.reports[0]?.rawPlayerName ?? "Unknown player";
-  const target = candidate.proposedStatus ?? candidate.reports[0]?.moveType ?? "update";
+  const target = isPortalIntent(candidate) ? "Reported portal intent" :
+    candidate.proposedStatus ? STATUS_META[candidate.proposedStatus].label :
+    candidate.reports[0]?.moveType.replaceAll("_", " ") ?? "update";
   return `${name} → ${target}`;
 }
 
+function reviewOptions(candidate: CandidateView, statuses: StatusMap) {
+  if (candidate.kind === "arrival") return { label: "Approve & Publish" };
+  if (!candidate.playerId) return { hint: "No roster match. Check the player’s identity before updating the roster manually." };
+  if (isPortalIntent(candidate)) {
+    if (!canReportPlan(statuses[candidate.playerId])) {
+      return { hint: "This player already has a roster decision. Check the roster before dismissing this report." };
+    }
+    return {
+      label: "Publish reported intent",
+      hint: "Publish the source on Transfers and Full Roster. The player’s status and transfer totals stay unchanged.",
+    };
+  }
+  if (!candidate.proposedStatus) return { hint: "This report needs a manual roster decision. Check the source and update the roster if needed." };
+  return { label: "Approve & Publish" };
+}
+
 export function EditorControls({
+  statuses,
   session,
   change,
   save,
   revision,
   onTrackerUpdate,
 }: {
+  statuses: StatusMap;
   session: Session | null;
   change: (session: Session | null) => void;
   save: Save;
@@ -48,19 +71,25 @@ export function EditorControls({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [checking, setChecking] = useState(false);
+  const [reviewError, setReviewError] = useState<{ id: number; message: string } | null>(null);
+  const [workingId, setWorkingId] = useState<number | null>(null);
 
   async function verify(key: string) {
     if (checking) return;
     setChecking(true);
     setError("");
+    setReviewError(null);
+    setNotice("");
     try {
       const headers = { Authorization: "Bearer " + key };
-      const [editorRes, queueRes] = await Promise.all([
+      const [editorRes, queueRes, trackerRes] = await Promise.all([
         fetch("/api/editor", { headers, cache: "no-store" }),
         fetch("/api/candidates", { headers, cache: "no-store" }),
+        fetch("/api/tracker", { cache: "no-store" }),
       ]);
       if (!editorRes.ok) throw new Error(editorRes.status === 403 ? "Invalid editor key." : "Could not load history.");
       const data = await editorRes.json();
+      if (trackerRes.ok && onTrackerUpdate) onTrackerUpdate(await trackerRes.json());
       change({ name: data.name, owner: data.owner, key });
       setHistory(data.history);
       if (queueRes.ok) {
@@ -76,8 +105,9 @@ export function EditorControls({
     }
   }
 
-  async function actOnCandidate(action: "approve" | "verify" | "dismiss" | "undo", candidateId: number) {
+  async function actOnCandidate(action: "approve" | "verify" | "dismiss" | "undo", candidate: CandidateView) {
     if (!session || checking) return;
+    const candidateId = candidate.id;
     if (
       action === "undo" &&
       !window.confirm(queue?.targetedUndo
@@ -87,6 +117,8 @@ export function EditorControls({
       return;
     }
     setChecking(true);
+    setWorkingId(candidateId);
+    setReviewError(null);
     setError("");
     setPreview([]);
     setNotice("");
@@ -97,11 +129,15 @@ export function EditorControls({
           "Content-Type": "application/json",
           Authorization: "Bearer " + session.key,
         },
-        body: JSON.stringify({ action, candidateId, version: revision, updatedAt: queue?.candidates.find(c => c.id === candidateId)?.updatedAt }),
+        body: JSON.stringify({ action, candidateId, version: revision, updatedAt: candidate.updatedAt }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update review item.");
       if (data.tracker && onTrackerUpdate) onTrackerUpdate(data.tracker);
+      const result = { approve: "Published", dismiss: "Dismissed", verify: "Verified", undo: "Undid" }[action];
+      setNotice(action === "approve" && isPortalIntent(candidate)
+        ? `Published reported intent for ${candidate.playerName} on Transfers. Transfer totals are unchanged.`
+        : `${result} · ${candidateHeadline(candidate)}`);
       setQueue({
         targetedUndo: data.targetedUndo,
         candidates: data.candidates,
@@ -110,14 +146,20 @@ export function EditorControls({
         grokConfigured: data.grokConfigured,
         monitoredAccounts: data.monitoredAccounts,
       });
-      const editorRes = await fetch("/api/editor", {
-        headers: { Authorization: "Bearer " + session.key },
-        cache: "no-store",
-      });
-      if (editorRes.ok) setHistory((await editorRes.json()).history);
+      try {
+        const editorRes = await fetch("/api/editor", {
+          headers: { Authorization: "Bearer " + session.key },
+          cache: "no-store",
+        });
+        if (!editorRes.ok) throw new Error();
+        setHistory((await editorRes.json()).history);
+      } catch {
+        setNotice(previous => previous + " Refresh to load the updated history.");
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Candidate action failed.");
+      setReviewError({ id: candidateId, message: cause instanceof Error ? cause.message : "Candidate action failed." });
     } finally {
+      setWorkingId(null);
       setChecking(false);
     }
   }
@@ -253,78 +295,82 @@ export function EditorControls({
               {!queue.candidates.length && (
                 <p className="queue-empty">No pending or unverified auto-published items.</p>
               )}
-              {queue.candidates.map((candidate) => (
-                <article key={candidate.id} className={`queue-card queue-${candidate.state}`}>
-                  <div className="queue-card-head">
-                    <strong>{candidateHeadline(candidate)}</strong>
-                    <span className={`source-badge ${candidate.state === "auto_published" ? "auto" : "reported"}`}>
-                      {candidate.state === "auto_published"
-                        ? `Auto-detected${candidate.publishedRevision ? ` · #${candidate.publishedRevision}` : ""}`
-                        : "Pending"}
-                    </span>
-                  </div>
-                  <p className="queue-reason">{candidate.decisionReason}</p>
-                  {candidate.kind === "roster_status" && (!candidate.playerId || !candidate.proposedStatus) &&
-                    <p className="queue-hint">Check the roster manually before dismissing. Intent alone does not count as entry.</p>}
-                  <ul className="queue-reports">
-                    {candidate.reports.map((report) => (
-                      <li key={report.id}>
-                        <a href={report.url} target="_blank" rel="noreferrer">
-                          @{report.handle} ({report.outletLabel}) ↗
-                        </a>
-                        {report.certainty === "reported" && <span className="source-badge reported">Reported</span>}
-                        {report.isCitationEcho && report.citedHandle && (
-                          <span className="source-more">echo → @{report.citedHandle}</span>
-                        )}
-                        <blockquote>{report.verbatimText}</blockquote>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="chip-row">
-                    {candidate.state === "pending" ? (
-                      <>
-                        <button
-                          type="button"
-                          className="chip active"
-                          disabled={checking || (candidate.kind === "roster_status" && (!candidate.playerId || !candidate.proposedStatus))}
-                          onClick={() => void actOnCandidate("approve", candidate.id)}
-                        >
-                          Approve &amp; Publish
-                        </button>
-                        <button
-                          type="button"
-                          className="chip"
-                          disabled={checking}
-                          onClick={() => void actOnCandidate("dismiss", candidate.id)}
-                        >
-                          Dismiss
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="chip active"
-                          disabled={checking}
-                          onClick={() => void actOnCandidate("verify", candidate.id)}
-                        >
-                          Verify
-                        </button>
-                        {session.owner && candidate.publishedRevision && (
+              {queue.candidates.map((candidate) => {
+                const options = reviewOptions(candidate, statuses);
+                return (
+                  <article key={candidate.id} className={`queue-card queue-${candidate.state}`}>
+                    <div className="queue-card-head">
+                      <strong>{candidateHeadline(candidate)}</strong>
+                      <span className={`source-badge ${candidate.state === "auto_published" ? "auto" : "reported"}`}>
+                        {candidate.state === "auto_published"
+                          ? `Auto-detected${candidate.publishedRevision ? ` · #${candidate.publishedRevision}` : ""}`
+                          : "Pending"}
+                      </span>
+                    </div>
+                    {!isPortalIntent(candidate) && <p className="queue-reason">{candidate.decisionReason}</p>}
+                    {options.hint && <p className="queue-hint">{options.hint}</p>}
+                    <ul className="queue-reports">
+                      {candidate.reports.map((report) => (
+                        <li key={report.id}>
+                          <a href={report.url} target="_blank" rel="noreferrer">
+                            @{report.handle} ({report.outletLabel}) ↗
+                          </a>
+                          {report.certainty === "reported" && <span className="source-badge reported">Reported</span>}
+                          {report.isCitationEcho && report.citedHandle && (
+                            <span className="source-more">echo → @{report.citedHandle}</span>
+                          )}
+                          <blockquote>{report.verbatimText}</blockquote>
+                        </li>
+                      ))}
+                    </ul>
+                    {reviewError?.id === candidate.id && <p role="alert" className="banner error">{reviewError.message}</p>}
+                    {workingId === candidate.id && <span role="status">Saving…</span>}
+                    <div className="chip-row">
+                      {candidate.state === "pending" ? (
+                        <>
+                          {options.label && <button
+                            type="button"
+                            className="chip active"
+                            disabled={checking}
+                            onClick={() => void actOnCandidate("approve", candidate)}
+                          >
+                            {options.label}
+                          </button>}
                           <button
                             type="button"
-                            className="reset"
+                            className="chip"
                             disabled={checking}
-                            onClick={() => void actOnCandidate("undo", candidate.id)}
+                            onClick={() => void actOnCandidate("dismiss", candidate)}
                           >
-                            Undo
+                            Dismiss
                           </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </article>
-              ))}
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="chip active"
+                            disabled={checking}
+                            onClick={() => void actOnCandidate("verify", candidate)}
+                          >
+                            Verify
+                          </button>
+                          {session.owner && candidate.publishedRevision && (
+                            <button
+                              type="button"
+                              className="reset"
+                              disabled={checking}
+                              onClick={() => void actOnCandidate("undo", candidate)}
+                            >
+                              Undo
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
             </section>
           )}
 

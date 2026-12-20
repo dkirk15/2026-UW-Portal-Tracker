@@ -123,6 +123,34 @@ try {
   assert.equal(afterUndo.statusMeta["chris-lawson"].certainty, "confirmed");
   assert.equal(afterUndo.candidates, undefined);
   assert.equal(afterUndo.runs, undefined);
+  // Intent is an editorial note, even when automatic publishing is enabled.
+  const plan = { ...report, rawPlayerName: "Brian Bonner Jr.", moveType: "portal_intent", certainty: "reported",
+    verbatimText: "Brian Bonner Jr. plans to enter", url: "https://x.com/dubduphuskies/status/129" };
+  reports = [plan];
+  assert.equal((await poll()).queued, 1);
+  const intent = (await queue()).candidates[0];
+  assert.equal(intent.proposedStatus, null);
+  const approveIntent = { action: "approve", candidateId: intent.id, version: afterUndo.revision, updatedAt: intent.updatedAt };
+  assert.equal((await api("candidates", approveIntent)).status, 403);
+  assert.equal((await api("candidates", { ...approveIntent, updatedAt: "stale" }, editor)).status, 409);
+  assert.deepEqual((await read()).portalPlans, {});
+  assert.equal((await api("candidates", approveIntent, editor)).status, 200);
+  const withPlan = await read();
+  assert.equal(withPlan.portalPlans["brian-bonner-jr"], plan.url);
+  assert.deepEqual(withPlan.statuses, afterUndo.statuses);
+  assert.deepEqual(withPlan.statusMeta, afterUndo.statusMeta);
+  assert.deepEqual(withPlan.summary, afterUndo.summary);
+  assert.deepEqual((await queue()).candidates, []);
+  assert.equal((await api("candidates", { ...approveIntent, version: withPlan.revision }, editor)).status, 409);
+  reports = [{ ...plan, moveType: "portal_entry", certainty: "confirmed", verbatimText: "Brian Bonner Jr. entered the portal",
+    url: "https://x.com/uw_football/status/130" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const entered = await read();
+  assert.equal(entered.statuses["brian-bonner-jr"], "portal");
+  assert.deepEqual(entered.portalPlans, {});
+  const entryItem = (await queue()).candidates[0];
+  assert.equal((await api("candidates", { action: "undo", candidateId: entryItem.id, version: entered.revision }, owner)).status, 200);
+  assert.deepEqual((await read()).portalPlans, withPlan.portalPlans);
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();

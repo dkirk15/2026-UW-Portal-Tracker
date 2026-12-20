@@ -11,6 +11,7 @@ import { normalizeName } from "@/lib/quorum";
 import { isCertainty, MONITORED_ACCOUNTS } from "@/lib/sources";
 import { commitInTransaction, getTracker, markVerified, Problem, snapshot } from "@/lib/store";
 import { isStatus } from "@/lib/types";
+import { isPortalIntent } from "@/lib/squad";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
       const candidates = await listCandidates(query);
       const candidate = candidates.find((item) => item.id === candidateId);
       if (!candidate) throw new Problem("Candidate not found or already resolved.", 404);
+      if (body.updatedAt && body.updatedAt !== candidate.updatedAt) throw new Problem("Refresh the review queue.", 409);
 
       if (action === "dismiss") {
         await query(
@@ -127,6 +129,19 @@ export async function POST(request: Request) {
       const primaryReport =
         candidate.reports.find((r) => r.tier === "official") ?? candidate.reports[candidate.reports.length - 1];
       const primaryCitation = citations.find((c) => c.url === primaryReport?.url) ?? citations[0];
+
+      if (isPortalIntent(candidate)) {
+        if (expectedVersion === undefined) throw new Problem("Missing tracker version.");
+        const committed = await commitInTransaction(query, editor.name, "portal_intent",
+          { playerId: candidate.playerId, source: primaryReport?.url }, expectedVersion);
+        const changed = await query(
+          `update portal_candidates set state='approved', published_revision=$2, reviewed_by=$3,
+            reviewed_at=now(), updated_at=now() where id=$1 and state='pending' returning id`,
+          [candidate.id, committed.revision, editor.name],
+        );
+        if (!changed.length) throw new Problem("Refresh the review queue.", 409);
+        return committed.payload;
+      }
 
       if (candidate.kind === "roster_status") {
         const playerId = typeof overrideObj.playerId === "string" ? overrideObj.playerId.trim() : candidate.playerId;

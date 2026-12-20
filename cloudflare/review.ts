@@ -7,8 +7,8 @@ import {
   moveTypeToStage, moveTypeToStatus, normalizeName, pickPrimaryReport, QUORUM_WINDOW_MS,
   STAGE_RANK, toCitation, type NormalizedReport,
 } from "../src/lib/quorum";
-import { ACCOUNT_BY_HANDLE, MONITORED_ACCOUNTS, type EvidenceMeta } from "../src/lib/sources";
-import { SQUAD_BY_ID } from "../src/lib/squad";
+import { ACCOUNT_BY_HANDLE, MONITORED_ACCOUNTS, validateHttpsUrl, type EvidenceMeta } from "../src/lib/sources";
+import { canReportPlan, isPortalIntent, SQUAD_BY_ID } from "../src/lib/squad";
 import { Invalid, json, payload, setStatus, transfer, type Bindings, type Snapshot, type Version } from "./tracker";
 
 type Item = Omit<CandidateView, "reports"> & { reports: (CandidateView["reports"][number] & NormalizedReport)[]; arrivalId?: number };
@@ -77,7 +77,16 @@ function publish(ctx: Review, item: Item, editor: string, automaticReports?: Nor
     citations: [citation, ...evidenceReports.filter(r => r.url !== primary.url).map(toCitation)],
   };
   let description: string;
-  if (item.kind === "arrival") {
+  if (isPortalIntent(item)) {
+    const id = item.playerId;
+    const link = validateHttpsUrl(primary.url);
+    if (automatic || !id || !SQUAD_BY_ID.has(id) || !link) throw new Invalid("Check the player and source before publishing intent.");
+    if (!canReportPlan(payload(ctx.current).statuses[id])) {
+      throw new Invalid("The player already has a roster decision. Check the roster before dismissing this report.", 409);
+    }
+    (ctx.state.portalPlans ??= {})[id] = link;
+    description = `${SQUAD_BY_ID.get(id)!.name} · published reported portal intent`;
+  } else if (item.kind === "arrival") {
     const player = item.arrivalPayload && parseArrival(item.arrivalPayload);
     if (!player) throw new Invalid("Add the missing transfer details manually and dismiss this report.");
     const old = ctx.state.arrivals.find(row => sameTransfer(row, player));
@@ -123,6 +132,8 @@ async function decide(ctx: Review, env: Bindings, body: Record<string, unknown>,
         else delete ctx.state.sources[id];
         if (before.statusMeta?.[id]) ctx.state.statusMeta![id] = before.statusMeta[id];
         else delete ctx.state.statusMeta![id];
+        if (before.portalPlans?.[id]) (ctx.state.portalPlans ??= {})[id] = before.portalPlans[id];
+        else delete ctx.state.portalPlans?.[id];
       } else {
         ctx.state.arrivals = ctx.state.arrivals.filter(p => p.id !== arrivalId);
         const old = before.arrivals.find(p => p.id === arrivalId);

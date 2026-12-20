@@ -8,6 +8,20 @@ export const SNAPSHOT = "https://x.com/Softykjr/status/2134131990463185226";
 export const INTENT = "https://www.si.com/college/washington/football/huskies-reportedly-lose-edge-rusher-to-coming-portal-01m9vfeamztv";
 export const reportedPlans = new Set(["jack-shaffer", "devin-hyde"]);
 
+export function isPortalIntent(item: { kind: string; reports: { moveType: string }[] }) {
+  return item.kind === "roster_status" && item.reports.length > 0 &&
+    item.reports.every(report => report.moveType === "portal_intent");
+}
+
+export function canReportPlan(status: string) {
+  return status === "waiting" || status === "unmarked";
+}
+
+export function planSource(id: string, status: string, source?: string, published?: string) {
+  if (!canReportPlan(status)) return undefined;
+  return published || (status === "unmarked" && !source && reportedPlans.has(id) ? INTENT : undefined);
+}
+
 export function room(position: string) {
   return ["P", "PK", "LS", "K", "H"].includes(position) ? "ST" : position;
 }

@@ -1,5 +1,5 @@
 import { type Arrival, parseArrival, SEASON } from "./portal";
-import { SQUAD, SQUAD_BY_ID } from "./squad";
+import { canReportPlan, SQUAD, SQUAD_BY_ID } from "./squad";
 import { authenticate } from "./editor";
 import { initialStatusMap, PLAYERS } from "./roster";
 import { transaction, type Query } from "./db";
@@ -48,12 +48,13 @@ type ArrivalMetaRow = {
 };
 
 type Saved = {
+  portalPlans?: Record<string, string>;
   rows: StatusRow[];
   arrivals: Arrival[];
   arrivalMeta?: ArrivalMetaRow[];
 };
 
-export type Action = "status" | "reset" | "arrivals" | "restore";
+export type Action = "status" | "reset" | "arrivals" | "restore" | "portal_intent";
 
 export class Problem extends Error {
   constructor(message: string, readonly status = 400) {
@@ -62,6 +63,7 @@ export class Problem extends Error {
 }
 
 export type TrackerSnapshotPayload = {
+  portalPlans: Record<string, string>;
   statuses: StatusMap;
   arrivals: Arrival[];
   sources: Record<string, string>;
@@ -135,8 +137,8 @@ function buildArrivalEvidence(arrival: Arrival, meta: ArrivalMetaRow | undefined
 }
 
 export async function snapshot(query: Query, write: boolean): Promise<{ saved: Saved; payload: TrackerSnapshotPayload }> {
-  const [meta] = await query<{ revision: number; updated_at: Date | string }>(
-    "select revision, updated_at from tracker_meta where id=1 for " + (write ? "update" : "share"),
+  const [meta] = await query<{ revision: number; updated_at: Date | string; portal_plans: Record<string, string> }>(
+    "select revision, updated_at, portal_plans from tracker_meta where id=1 for " + (write ? "update" : "share"),
   );
   const rows = await query<StatusRow>(
     `select player_id, status, source, source_tier, source_label, certainty, verified_by, reported_at, sources
@@ -165,8 +167,9 @@ export async function snapshot(query: Query, write: boolean): Promise<{ saved: S
   }
 
   return {
-    saved: { rows, arrivals, arrivalMeta: arrivalMetaRows },
+    saved: { rows, arrivals, arrivalMeta: arrivalMetaRows, portalPlans: meta.portal_plans },
     payload: {
+      portalPlans: meta.portal_plans,
       statuses,
       arrivals,
       sources,
@@ -260,6 +263,7 @@ export async function restoreSnapshot(query: Query, revision: unknown): Promise<
   );
   if (!entry) throw new Problem("Revision not found.", 404);
 
+  await query("update tracker_meta set portal_plans=$1::jsonb where id=1", [JSON.stringify(entry.previous.portalPlans ?? {})]);
   await query("delete from player_status");
   await query(
     `insert into player_status
@@ -346,18 +350,29 @@ async function apply(
 ): Promise<{ description: string; arrivalId?: number }> {
   if (action === "restore") return restoreSnapshot(query, body.before);
   if (action === "reset") {
+    await query("update tracker_meta set portal_plans=portal_plans - $1::text[] where id=1", [PLAYERS.map(p => p.id)]);
     await query("delete from player_status where player_id = any($1::text[])", [PLAYERS.map(({ id }) => id)]);
     return { description: "Reset 50 bowl chart statuses to the original snapshot" };
   }
   if (action === "arrivals") return changeArrival(query, body, current.saved);
 
   const { playerId, status, source } = body;
-  if (typeof playerId !== "string" || !isStatus(status)) throw new Problem("Invalid player or status.");
+  if (typeof playerId !== "string") throw new Problem("Invalid player.");
   const player = SQUAD_BY_ID.get(playerId);
   if (!player) throw new Problem("Unknown player.", 404);
   const href = validateHttpsUrl(source);
   if (!href) throw new Problem(typeof source === "string" && source.trim() ? "Use a public HTTPS link." : "Add a source.");
 
+  if (action === "portal_intent") {
+    if (!canReportPlan(current.payload.statuses[playerId])) {
+      throw new Problem("The player already has a roster decision. Check the roster before dismissing this report.", 409);
+    }
+    await query("update tracker_meta set portal_plans=portal_plans || $1::jsonb where id=1",
+      [JSON.stringify({ [playerId]: href })]);
+    return { description: `${player.name} · published reported portal intent` };
+  }
+  if (!isStatus(status)) throw new Problem("Invalid status.");
+  await query("update tracker_meta set portal_plans=portal_plans - $1::text where id=1", [playerId]);
   const inferred = inferSourceFromUrl(href);
   const sourceTier: SourceTier = isSourceTier(body.sourceTier) ? body.sourceTier : inferred.tier;
   const sourceLabel =

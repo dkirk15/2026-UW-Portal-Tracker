@@ -7,9 +7,10 @@ import { SourceReceipt } from "./SourceReceipt";
 import styles from "./PortalBoard.module.css";
 
 import type { Save } from "./EditorControls";
-import { reportedPlans, SQUAD, SQUAD_BY_ID, INTENT } from "@/lib/squad";
+import { planSource, SQUAD, SQUAD_BY_ID } from "@/lib/squad";
 
-export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arrivals, onStats, save }: {
+export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arrivals, onStats, save, portalPlans }: {
+  portalPlans?: Record<string, string>;
   statuses: StatusMap;
   sources: Record<string, string>;
   statusMeta?: Record<string, EvidenceMeta>;
@@ -18,7 +19,10 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
   onStats: (id: string) => void;
   save?: Save;
 }) {
-  const plans = SQUAD.filter(({ id }) => reportedPlans.has(id) && statuses[id] === "unmarked" && !sources[id]);
+  const plans = SQUAD.flatMap(({ id, name }) => {
+    const url = planSource(id, statuses[id], sources[id], portalPlans?.[id]);
+    return url ? [{ id, name, url }] : [];
+  });
   const [editing, setEditing] = useState<Arrival | "new" | null>(null);
   const [query, setQuery] = useState("");
 
@@ -94,7 +98,6 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
         <section className={styles.panel}>
           <div className={styles.title}><h3>Entering the portal from UW</h3></div>
           {!outgoing.length && <p className={styles.empty}>No UW players are currently marked Portal out.</p>}
-          {!!plans.length && <p className={styles.note}><a href={INTENT} target="_blank" rel="noreferrer">Reported plans to enter</a> · {plans.map((p) => p.name).join(", ")}</p>}
           {outgoing.map((player) => (
             <div key={player.id} className={styles.row}>
               <span className={styles.position}>{player.position}</span>
@@ -106,6 +109,11 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
               )}
             </div>
           ))}
+          {plans.length > 0 && <div className={styles.plans}>
+            <h4>Reported plans to enter</h4>
+            <p className={styles.note}>Entry is unconfirmed. These players do not count toward transfers out.</p>
+            {plans.map(p => <a key={p.id} href={p.url} target="_blank" rel="noreferrer">{p.name} ↗</a>)}
+          </div>}
         </section>
       </div>
       <section className={styles.panel}>

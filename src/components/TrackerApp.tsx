@@ -34,6 +34,7 @@ type TrackerPayload = {
   arrivals: Arrival[];
   sources: Record<string, string>;
   statusMeta?: Record<string, EvidenceMeta>;
+  portalPlans?: Record<string, string>;
   arrivalMeta?: Record<number, EvidenceMeta>;
   updatedAt: string;
   statuses: StatusMap;
@@ -425,10 +426,10 @@ export function TrackerApp() {
             <a href="#projected">Explore the projected lineup →</a>
           </section>
         ) : view === "portal" ? (
-          <PortalBoard key={session?.name ?? "public"} sources={tracker.sources} statusMeta={tracker.statusMeta} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
+          <PortalBoard key={session?.name ?? "public"} portalPlans={tracker.portalPlans} sources={tracker.sources} statusMeta={tracker.statusMeta} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
             onStats={(id) => PLAYER_BY_ID.has(id) ? openStats(id) : choosePlayer(id)} />
         ) : view === "roster" || view === "projected" ? (
-          <SeasonBoard key={view} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources} statusMeta={tracker.statusMeta}
+          <SeasonBoard key={view} portalPlans={tracker.portalPlans} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources} statusMeta={tracker.statusMeta}
             projection={view === "projected"} edit={session ? choosePlayer : undefined} onStats={openStats} />
         ) : view === "chart" ? (
           <>
@@ -493,6 +494,7 @@ export function TrackerApp() {
 
         {tracker && (
           <EditorControls
+            statuses={tracker.statuses}
             session={session}
             change={setSession}
             save={save}

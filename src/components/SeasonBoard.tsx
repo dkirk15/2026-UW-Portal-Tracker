@@ -4,7 +4,7 @@ import { snapCount } from "@/lib/snaps";
 import { statsFor } from "@/lib/stats";
 import { project } from "@/lib/projection";
 import { PLAYER_BY_ID } from "@/lib/roster";
-import { GUIDE, SNAPSHOT, INTENT, reportedPlans, room, SIGNING, SIGNEES, SQUAD } from "@/lib/squad";
+import { GUIDE, SNAPSHOT, planSource, room, SIGNING, SIGNEES, SQUAD } from "@/lib/squad";
 import { STATUS_META } from "@/lib/statusMeta";
 import type { EvidenceMeta } from "@/lib/sources";
 import { isDepartureStatus, type StatusMap } from "@/lib/types";
@@ -12,6 +12,7 @@ import { SourceReceipt } from "./SourceReceipt";
 import styles from "./SeasonBoard.module.css";
 
 type Props = {
+  portalPlans?: Record<string, string>;
   statuses: StatusMap;
   arrivals: Arrival[];
   sources: Record<string, string>;
@@ -42,7 +43,7 @@ function Experience({ position, statuses }: { position: string; statuses: Status
   </div>;
 }
 
-export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMeta, edit, onStats, projection }: Props & { projection: boolean }) {
+export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMeta, edit, onStats, projection, portalPlans }: Props & { projection: boolean }) {
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState("");
   const [scope, setScope] = useState("all");
@@ -56,6 +57,7 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMe
     ...SQUAD.map((p) => ({
       ...p, category: "2026", subtitle: [p.year + " year", p.hometown, p.chartName !== p.name && p.chartName].filter(Boolean).join(" · "),
       label: STATUS_META[statuses[p.id]].label, status: statuses[p.id], report: sources[p.id],
+      plan: planSource(p.id, statuses[p.id], sources[p.id], portalPlans?.[p.id]),
     })),
     ...SIGNEES.map((p) => ({ ...p, category: "freshmen", number: "", chartName: "", subtitle: p.hometown,
       label: "Signed · Freshman", status: "", source: SIGNING, report: "" })),
@@ -142,7 +144,7 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMe
               {p.chartName && !p.report && p.status !== "unmarked" && (
                 PLAYER_BY_ID.get(p.id)?.initialStatus === p.status ? <> · <a href={SNAPSHOT}>Dec 18 snapshot</a></> : " · Legacy edit, source unavailable"
               )}
-              {reportedPlans.has(p.id) && !p.report && <> · <a href={INTENT}>Reported portal plans</a></>}
+              {"plan" in p && p.plan && <> · <a href={p.plan} target="_blank" rel="noreferrer">Reported portal plans</a></>}
             </small>
           </div>
           {edit && p.status ? <button className={`badge status-${p.status}`} aria-label={`Edit status for ${p.name}`} onClick={() => edit(p.id)}>{p.label}</button>

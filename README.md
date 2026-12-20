@@ -23,7 +23,7 @@ Open **Overview** for unit and transfer counts. The default **Depth Chart** keep
 
 Open **Transfers** or share the site URL ending in `/#portal`. Use **Add transfer** for a 2027 UW commitment, signing or enrollment. Enter the previous school, position group, announcement date and a public HTTPS source. Update the same player as the stage changes. Use **Edit → Remove** to retract a listing. Editors can also review imported reports when monitoring is configured.
 
-Mark any 2026 player **Portal out** from Full Roster. The board counts each departing player once. Reports of intent are listed separately. Net listed covers tracked arrivals minus roster players marked Portal out. A chart reset only restores the original 50 statuses and clears their source overrides.
+Mark any 2026 player **Portal out** from Full Roster. The board counts each departing player once. For a matched player marked Waiting or Unmarked, use **Publish reported intent** in the review queue to link the report on Transfers and Full Roster. The player keeps their status and stays out of departure totals. A later status edit removes the published note. Net listed covers tracked arrivals minus roster players marked Portal out. A chart reset restores the original 50 statuses and clears their source overrides and published intent notes.
 
 ## Roster and projections
 

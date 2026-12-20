@@ -45,6 +45,7 @@ async function handle(request: Request, env: Bindings) {
       delete state.overrides[id];
       delete state.sources[id];
       delete state.statusMeta?.[id];
+      delete state.portalPlans?.[id];
     }
     description = "Reset 50 bowl chart statuses to the original snapshot";
   } else if (path === "/api/arrivals") {

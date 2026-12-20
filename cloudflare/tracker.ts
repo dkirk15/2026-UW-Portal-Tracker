@@ -7,7 +7,14 @@ import { summarize } from "../src/lib/summary";
 import { isStatus, type StatusMap } from "../src/lib/types";
 
 export type Bindings = Record<string, unknown> & { DB: D1Database };
-export type Snapshot = { statusMeta?: Record<string, EvidenceMeta>; arrivalMeta?: Record<number, EvidenceMeta>; overrides: StatusMap; sources: Record<string, string>; arrivals: Arrival[] };
+export type Snapshot = {
+  statusMeta?: Record<string, EvidenceMeta>;
+  arrivalMeta?: Record<number, EvidenceMeta>;
+  portalPlans?: Record<string, string>;
+  overrides: StatusMap;
+  sources: Record<string, string>;
+  arrivals: Arrival[];
+};
 export type Version = { snapshot: string; revision: number; changed_at: string };
 
 const defaults: StatusMap = {
@@ -20,9 +27,9 @@ export function json(value: unknown, status = 200) {
 }
 
 export function payload(version: Version) {
-  const { overrides, arrivals, sources, statusMeta = {}, arrivalMeta = {} } = JSON.parse(version.snapshot) as Snapshot;
+  const { overrides, arrivals, sources, statusMeta = {}, arrivalMeta = {}, portalPlans = {} } = JSON.parse(version.snapshot) as Snapshot;
   const statuses = { ...defaults, ...overrides };
-  return { revision: version.revision, updatedAt: version.changed_at, statuses, sources, statusMeta, arrivalMeta, arrivals, summary: summarize(statuses) };
+  return { revision: version.revision, updatedAt: version.changed_at, statuses, sources, statusMeta, arrivalMeta, portalPlans, arrivals, summary: summarize(statuses) };
 }
 
 export class Invalid extends Error {
@@ -72,6 +79,7 @@ export function setStatus(state: Snapshot, body: Record<string, unknown>, eviden
   if (!url) throw new Invalid("Use a public HTTPS link.");
   const previous = state.overrides[playerId] ?? defaults[playerId];
   state.overrides[playerId] = status;
+  delete state.portalPlans?.[playerId];
   state.sources[playerId] = url;
   const meta = evidence ?? manualEvidence(url, body);
   (state.statusMeta ??= {})[playerId] = meta;

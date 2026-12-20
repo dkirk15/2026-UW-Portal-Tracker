@@ -47,6 +47,8 @@
   background: var(--surface);
 }
 .title { min-height: 44px; margin-bottom: 0.5rem; }
+.plans { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .85rem; }
+.plans a { display: block; padding-block: .65rem; font-weight: 600; }
 .title h3 { color: var(--accent); font-size: 1.12rem; }
 .note, .empty, .row p, .row time, .row small {
   display: block;
