@@ -7,7 +7,7 @@ import { PortalBoard } from "@/components/PortalBoard";
 import { ProductionPanel } from "@/components/ProductionPanel";
 import { StatusIcon } from "@/components/StatusIcon";
 import { StatusPicker } from "@/components/StatusPicker";
-import { APPEARANCES, appearancesFor, depthRows, PLAYERS, PLAYER_BY_ID, SNAPSHOT_LABEL } from "@/lib/roster";
+import { APPEARANCES, appearancesFor, depthRows, PLAYERS, PLAYER_BY_ID } from "@/lib/roster";
 import { snapLabel } from "@/lib/snaps";
 import { returningProduction, shortStatLine } from "@/lib/stats";
 import { STATUS_META } from "@/lib/statusMeta";
@@ -464,9 +464,6 @@ export function TrackerApp() {
                 );
               })}
             </div>
-            <p className="starter-note">
-              Starts at 16 from {SNAPSHOT_LABEL}. Co-starters count once. Derek Colman-Brusa (+ DCB) is listed as a backup DT.
-            </p>
             <p className="summary-note">
               Players can count in multiple units. Overall totals count each player once, including specialists.
               Incoming transfers are listed separately in the <a href="#portal">transfer portal</a>.

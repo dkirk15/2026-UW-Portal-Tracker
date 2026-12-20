@@ -178,8 +178,6 @@ export const APPEARANCES: Appearance[] = [
 
 export const PLAYER_BY_ID = new Map(PLAYERS.map((item) => [item.id, item]));
 
-export const SNAPSHOT_LABEL = "Softy's Dec 18, 2026 snapshot";
-
 export function initialStatusMap(): Record<string, Status> {
   return Object.fromEntries(PLAYERS.map((item) => [item.id, item.initialStatus]));
 }
