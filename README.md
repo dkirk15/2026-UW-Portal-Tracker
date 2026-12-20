@@ -2,7 +2,7 @@
 
 **[Open the live tracker](https://uw-portal-tracker.dkirk15.workers.dev)** · [Transfers](https://uw-portal-tracker.dkirk15.workers.dev/#portal) · [2027 depth](https://uw-portal-tracker.dkirk15.workers.dev/#projected)
 
-Interactive tracker built from Dave "Softy" Mahler's marked-up 2026 Husky Depth Chart for Washington vs. Arizona State at the Independence Bowl.
+Interactive tracker inspired from Dave "Softy" Mahler's marked-up 2026 Husky Depth Chart for Washington vs. Arizona State at the Independence Bowl.
 
 - Yellow = Back
 - Pink or unmarked = Waiting
