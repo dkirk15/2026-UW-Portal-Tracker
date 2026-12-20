@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="uw-purple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#41008f" />
+      <stop offset="55%" stop-color="#33006f" />
+      <stop offset="100%" stop-color="#1d0040" />
+    </linearGradient>
+    <linearGradient id="uw-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7e9c7" />
+      <stop offset="55%" stop-color="#e8d3a2" />
+      <stop offset="100%" stop-color="#b59a5f" />
+    </linearGradient>
+    <linearGradient id="uw-gold-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7e9c7" />
+      <stop offset="50%" stop-color="#e8d3a2" />
+      <stop offset="100%" stop-color="#917b4c" />
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#uw-purple)" />
+  <circle cx="32" cy="32" r="29.5" fill="none" stroke="url(#uw-gold-rim)" stroke-opacity="0.5" stroke-width="1.8" />
+  <path d="M 9.6 24.7 A 23.5 23.5 0 0 1 53.1 21.7" fill="none" stroke="url(#uw-gold)" stroke-width="4.5" stroke-linecap="round" />
+  <polygon points="55.3,29.0 55.6,17.6 48.0,22.2" fill="#e8d3a2" />
+  <path d="M 54.4 39.3 A 23.5 23.5 0 0 1 10.9 42.3" fill="none" stroke="url(#uw-gold)" stroke-width="4.5" stroke-linecap="round" />
+  <polygon points="8.7,35.0 8.4,46.4 16.0,41.8" fill="#e8d3a2" />
+  <path d="M 17.6 19.6 H 26.2 V 22.6 H 24.1 L 26.7 32.1 L 29.4 22.6 H 27.8 V 19.6 H 36.2 V 22.6 H 34.6 L 37.3 32.1 L 39.9 22.6 H 37.8 V 19.6 H 46.4 V 22.6 H 44.1 L 40 37.2 H 35.2 L 32 27.8 L 28.8 37.2 H 24 L 19.9 22.6 H 17.6 Z" fill="#ffffff" />
+  <path d="M 22 44.6 C 25.6 39.4 38.4 39.4 42 44.6 C 38.4 49.8 25.6 49.8 22 44.6 Z" fill="url(#uw-gold)" />
+  <path d="M 28 44.6 H 36 M 29.9 42.8 V 46.4 M 32 42.6 V 46.6 M 34.1 42.8 V 46.4" fill="none" stroke="#250054" stroke-width="1.5" stroke-linecap="round" />
+</svg>
