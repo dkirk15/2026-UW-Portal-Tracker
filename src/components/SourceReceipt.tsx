@@ -38,6 +38,7 @@ export function SourceReceipt({
   const dateLabel = formatShortDate(meta?.reportedAt ?? primary?.postedAt);
 
   if (compact) {
+    const account = primaryLabel.match(/^(@\w+)( \(.+\))$/);
     return (
       <span className="source-receipt-compact">
         {meta?.certainty === "confirmed" && <span className="source-badge official">Confirmed</span>}
@@ -48,8 +49,8 @@ export function SourceReceipt({
           </span>
         )}
         {primaryUrl && (
-          <a href={primaryUrl} target="_blank" rel="noreferrer">
-            {primaryLabel} ↗
+          <a href={primaryUrl} target="_blank" rel="noreferrer" title={account ? primaryLabel : undefined}>
+            {account ? <>{account[1]}<span className="source-outlet">{account[2]}</span></> : primaryLabel} ↗
           </a>
         )}
         {extras.length > 0 && <span className="source-more">+{extras.length}</span>}

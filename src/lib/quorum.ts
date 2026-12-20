@@ -142,6 +142,7 @@ export function moveTypeToStatus(moveType: MoveType): Status | null {
   switch (moveType) {
     case "back":
       return "back";
+    case "portal_intent":
     case "portal_entry":
       return "portal";
     case "draft":
@@ -259,7 +260,6 @@ export type EvaluateQuorumParams = {
   reports: NormalizedReport[];
   conflictingReportsInWindow: NormalizedReport[];
   currentStatus?: Status;
-  currentPlan?: string;
   currentMeta?: EvidenceMeta | null;
   existingArrivals?: Arrival[];
   windowMs?: number;
@@ -295,7 +295,7 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
   }
 
   if (moveType === "portal_intent") {
-    // A plan is a sourced note only. Never use this lower threshold for a roster change.
+    // Intent counts as Portal out, but one source cannot confirm a completed entry.
     const now = Date.now();
     const recent = reports.filter(r => {
       const posted = Date.parse(r.postedAt);
@@ -310,13 +310,13 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
         recent.some(r => matchRosterPlayer(r.rawPlayerName) !== playerId)) {
       return result("queue_review", "Check the player’s identity before publishing intent.");
     }
-    if (params.currentPlan || currentStatus === "portal") return result("ignore", "Portal plan or entry already published.");
+    if (currentStatus === "portal") return result("ignore", "Already marked Portal out.");
     if (conflictingReportsInWindow.length) return result("queue_review", "Conflicting reports within 48 hours.");
     if (!currentStatus || !canReportPlan(currentStatus) || currentMeta?.verifiedBy === "editor" || currentMeta?.sourceTier === "official") {
       return result("queue_review", "Existing roster decision requires review.");
     }
     if (!selected.length) return result("queue_review", "Check the source and date before publishing intent.");
-    return result("auto_publish", "Reported portal intent from a monitored source. Entry remains unconfirmed.");
+    return result("auto_publish", "Portal out based on reported intent. Entry remains unconfirmed.");
   }
 
   if (moveType === "portal_withdraw") {
@@ -354,7 +354,9 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
         certainty: lowestCertainty,
       };
     }
-    if (currentStatus === proposedStatus) {
+    const confirmingEntry = moveType === "portal_entry" && proposedStatus === "portal" &&
+      currentStatus === "portal" && currentMeta?.certainty === "reported";
+    if (currentStatus === proposedStatus && !confirmingEntry) {
       return {
         decision: "ignore",
         reason: "Already at target status",
@@ -364,7 +366,7 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
         certainty: lowestCertainty,
       };
     }
-    if (currentStatus && currentStatus !== "unmarked" && currentStatus !== "waiting") {
+    if (!confirmingEntry && currentStatus && currentStatus !== "unmarked" && currentStatus !== "waiting") {
       const selected = selectIndependentReports(reports, windowMs).independentByOutlet;
       return {
         decision: "queue_review",
@@ -375,7 +377,7 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
         certainty: lowestCertainty,
       };
     }
-    if (currentMeta?.verifiedBy === "editor" || currentMeta?.sourceTier === "official") {
+    if (!confirmingEntry && (currentMeta?.verifiedBy === "editor" || currentMeta?.sourceTier === "official")) {
       const selected = selectIndependentReports(reports, windowMs).independentByOutlet;
       return {
         decision: "queue_review",

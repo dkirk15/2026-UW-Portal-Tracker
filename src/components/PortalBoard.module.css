@@ -93,6 +93,36 @@ button.row, .edit { cursor: pointer; }
 button.row:hover, .edit:hover { color: var(--accent); text-decoration: underline; }
 .row a { font-size: 0.82rem; }
 .row:first-of-type { margin-top: 0.7rem; }
+.departure {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.departure > div {
+  container-type: inline-size;
+  min-width: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.playerLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.65rem;
+  min-height: 2rem;
+  overflow-wrap: break-word;
+}
+.playerLine .edit {
+  padding: 0;
+  text-align: left;
+  font: inherit;
+}
+.departure a {
+  min-width: 0;
+  line-height: 1.45;
+}
+@container (max-width: 22rem) {
+  .departure :global(.source-outlet) { display: none; }
+}
 .position {
   min-width: 3rem;
   padding: 0.6rem 0.25rem;

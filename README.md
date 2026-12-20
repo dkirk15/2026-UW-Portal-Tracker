@@ -23,7 +23,7 @@ Open **Overview** for unit and transfer counts. The default **Depth Chart** keep
 
 Open **Transfers** or share the site URL ending in `/#portal`. Use **Add transfer** for a 2027 UW commitment, signing or enrollment. Enter the previous school, position group, announcement date and a public HTTPS source. Update the same player as the stage changes. Use **Edit → Remove** to retract a listing. Editors can also review imported reports when monitoring is configured.
 
-Mark any 2026 player **Portal out** from Full Roster. The board counts each departing player once. For a matched player marked Waiting or Unmarked, use **Publish reported intent** in the review queue to link the report on Transfers and Full Roster. The player keeps their status and stays out of departure totals. A later status edit removes the published note. Net listed covers tracked arrivals minus roster players marked Portal out. A chart reset restores the original 50 statuses and clears their source overrides and published intent notes.
+Mark any 2026 player **Portal out** from Full Roster. Publishing reported intent also marks the player **Portal out** and displays a **Reported** badge beside the source. Net listed counts tracked arrivals minus all roster players marked Portal out. Analytics assigns a departing bowl-chart player’s production to the portal and shows each departing receiver’s catches, yards and touchdowns. A chart reset restores the original 50 statuses and clears their source overrides.
 
 ## Roster and projections
 
@@ -57,9 +57,9 @@ The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installe
 
 The Cloudflare Worker and Next.js API both include a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). A confirmed move requires an official `@UW_Football` confirmation or two independent outlets. Withdrawals, conflicts, reversals and changes to editor-verified records require review.
 
-With auto-publishing on, one monitored account can trigger a **Reported plans to enter** notice for a matching Waiting or Unmarked player. The report must be within 48 hours and pass the identity, source and conflict checks. Editors can verify the notice and the owner can undo it. Neither action counts the player as a departure. A later confirmed entry replaces the notice.
+With auto-publishing on, one monitored account can trigger a **Reported** portal departure for a matching Waiting or Unmarked player on the full roster. The report must be within 48 hours and pass the identity, source and conflict checks. Editors can verify the report and the owner can undo it. A later entry that meets the confirmation rules upgrades the evidence without counting the player twice.
 
-Cloudflare stores attribution and certainty with each new revision. Earlier D1 revisions with only a URL retain that link without an invented confirmation. Published reports count in the totals, with reported status labeled separately. Unpublished queue items and reports of intent do not count. The first authorized queue request creates the private D1 tables `review_state` and `review_items` automatically. No PostgreSQL migrations are needed on Cloudflare.
+Cloudflare stores attribution and certainty with each new revision. Earlier D1 revisions with only a URL retain that link without an invented confirmation. Unpublished queue items do not count. The first authorized queue request creates the private D1 tables `review_state` and `review_items` automatically. No PostgreSQL migrations are needed on Cloudflare.
 
 For scheduled checks, configure an external scheduler to POST JSON `{}` to `/api/ingest` with the `Authorization: Bearer <CRON_SECRET>` header. The deployment itself does not start a schedule. Use `{"dryRun":true}` to preview decisions without saving reports, changing the roster or sending alerts. A dry run still uses the provider API. The Cloudflare owner’s Undo reverses just the automatic change if the record is still current. On PostgreSQL, Undo restores the preceding full snapshot.
 

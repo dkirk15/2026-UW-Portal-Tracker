@@ -129,17 +129,17 @@ try {
   reports = [{ ...plan, postedAt: new Date(Date.now() - 49 * 3600_000).toISOString() }];
   assert.equal((await poll()).queued, 1);
   const intent = (await queue()).candidates[0];
-  assert.equal(intent.proposedStatus, null);
+  assert.equal(intent.proposedStatus, "portal");
   const approveIntent = { action: "approve", candidateId: intent.id, version: afterUndo.revision, updatedAt: intent.updatedAt };
   assert.equal((await api("candidates", approveIntent)).status, 403);
   assert.equal((await api("candidates", { ...approveIntent, updatedAt: "stale" }, editor)).status, 409);
   assert.deepEqual((await read()).portalPlans, {});
   assert.equal((await api("candidates", approveIntent, editor)).status, 200);
   const withPlan = await read();
-  assert.equal(withPlan.portalPlans["brian-bonner-jr"], plan.url);
-  assert.deepEqual(withPlan.statuses, afterUndo.statuses);
-  assert.deepEqual(withPlan.statusMeta, afterUndo.statusMeta);
-  assert.deepEqual(withPlan.summary, afterUndo.summary);
+  assert.equal(withPlan.sources["brian-bonner-jr"], plan.url);
+  assert.deepEqual(withPlan.statuses, { ...afterUndo.statuses, "brian-bonner-jr": "portal" });
+  assert.equal(withPlan.statusMeta["brian-bonner-jr"].certainty, "reported");
+  assert.equal(withPlan.summary.counts.portal, afterUndo.summary.counts.portal + 1);
   assert.deepEqual((await queue()).candidates, []);
   assert.equal((await api("candidates", { ...approveIntent, version: withPlan.revision }, editor)).status, 409);
   reports = [{ ...plan, moveType: "portal_entry", certainty: "confirmed", verbatimText: "Brian Bonner Jr. entered the portal",
@@ -147,23 +147,25 @@ try {
   assert.equal((await poll()).autoPublished, 1);
   const entered = await read();
   assert.equal(entered.statuses["brian-bonner-jr"], "portal");
+  assert.equal(entered.statusMeta["brian-bonner-jr"].certainty, "confirmed");
+  assert.deepEqual(entered.summary, withPlan.summary);
   assert.deepEqual(entered.portalPlans, {});
   const entryItem = (await queue()).candidates[0];
   assert.equal((await api("candidates", { action: "undo", candidateId: entryItem.id, version: entered.revision }, owner)).status, 200);
-  assert.deepEqual((await read()).portalPlans, withPlan.portalPlans);
-  // A recent single report is a public note, never a status change.
+  assert.deepEqual((await read()).statusMeta, withPlan.statusMeta);
+  // A single monitored source counts once as a reported departure.
   const beforePlan = await read();
   const freshPlan = { ...plan, rawPlayerName: "Elijah Brown", verbatimText: "Elijah Brown plans to enter the portal",
     isCitationEcho: true, citedHandle: "nick__wisinski", url: "https://x.com/dubduphuskies/status/131" };
   reports = [freshPlan];
   assert.equal((await poll(true)).autoPublished, 0);
-  assert.deepEqual((await read()).portalPlans, beforePlan.portalPlans);
+  assert.deepEqual(await read(), beforePlan);
   assert.equal((await poll()).autoPublished, 1);
   const livePlan = await read();
-  assert.deepEqual(livePlan.statuses, beforePlan.statuses);
-  assert.deepEqual(livePlan.statusMeta, beforePlan.statusMeta);
-  assert.deepEqual(livePlan.summary, beforePlan.summary);
-  assert.equal(livePlan.portalPlans["elijah-brown"], freshPlan.url);
+  assert.deepEqual(livePlan.statuses, { ...beforePlan.statuses, "elijah-brown": "portal" });
+  assert.equal(livePlan.statusMeta["elijah-brown"].certainty, "reported");
+  assert.equal(livePlan.summary.counts.portal, beforePlan.summary.counts.portal + 1);
+  assert.equal(livePlan.sources["elijah-brown"], freshPlan.url);
   assert.equal((await poll()).newReports, 0);
   reports = [{ ...freshPlan, url: "https://x.com/christiancaple/status/132" }];
   assert.equal((await poll()).autoPublished, 0);
@@ -174,17 +176,38 @@ try {
   const undoPlan = { action: "undo", candidateId: autoPlan.id, version: livePlan.revision };
   assert.equal((await api("candidates", undoPlan, editor)).status, 403);
   assert.equal((await api("candidates", undoPlan, owner)).status, 200);
-  assert.deepEqual((await read()).portalPlans, beforePlan.portalPlans);
+  assert.deepEqual((await read()).statuses, beforePlan.statuses);
+  assert.deepEqual((await read()).statusMeta, beforePlan.statusMeta);
   reports = [{ ...freshPlan, url: "https://x.com/christiancaple/status/133" }];
   assert.equal((await poll()).autoPublished, 1);
   const [newPlan] = (await queue()).candidates;
   assert.equal((await api("candidates", { action: "verify", candidateId: newPlan.id, version: (await read()).revision }, editor)).status, 200);
   assert.deepEqual((await queue()).candidates, []);
-  assert.equal((await read()).portalPlans["elijah-brown"], reports[0].url);
-  assert.deepEqual((await read()).statusMeta, beforePlan.statusMeta);
+  assert.equal((await read()).sources["elijah-brown"], reports[0].url);
+  assert.equal((await read()).statusMeta["elijah-brown"].verifiedBy, "editor");
+  assert.equal((await read()).statusMeta["elijah-brown"].certainty, "reported");
   reports = [{ ...freshPlan, rawPlayerName: "Rashid Williams", url: "https://x.com/christiancaple/status/134" }];
   assert.equal((await poll()).queued, 1); // opposing return report from earlier in this run
-  assert.equal((await read()).portalPlans["rashid-williams"], undefined);
+  assert.equal((await read()).statuses["rashid-williams"], "waiting");
+  // A full-roster player also counts on Transfers, without changing the bowl chart.
+  const beforeHyde = await read();
+  assert.equal(beforeHyde.statuses["devin-hyde"], "unmarked");
+  reports = [{ ...plan, rawPlayerName: "Devin Hyde", verbatimText: "Devin Hyde plans to enter the portal",
+    url: "https://x.com/lockedonhuskies/status/135" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const reportedHyde = await read();
+  assert.equal(reportedHyde.statuses["devin-hyde"], "portal");
+  assert.equal(reportedHyde.statusMeta["devin-hyde"].certainty, "reported");
+  assert.deepEqual(reportedHyde.summary, beforeHyde.summary);
+  const hydeIntent = (await queue()).candidates.find(c => c.playerId === "devin-hyde");
+  reports = [{ ...reports[0], moveType: "portal_entry", certainty: "confirmed", verbatimText: "Devin Hyde entered the portal",
+    url: "https://x.com/uw_football/status/136" }];
+  assert.equal((await poll()).autoPublished, 1);
+  const confirmedHyde = await read();
+  assert.deepEqual(confirmedHyde.statuses, reportedHyde.statuses);
+  assert.equal(confirmedHyde.statusMeta["devin-hyde"].certainty, "confirmed");
+  assert.equal((await queue()).candidates.some(c => c.id === hydeIntent.id), false);
+  assert.equal((await api("candidates", { action: "undo", candidateId: hydeIntent.id, version: confirmedHyde.revision }, owner)).status, 409);
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();

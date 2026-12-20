@@ -7,7 +7,7 @@ import {
   moveTypeToStage, moveTypeToStatus, normalizeName, pickPrimaryReport, QUORUM_WINDOW_MS,
   STAGE_RANK, toCitation, type NormalizedReport,
 } from "../src/lib/quorum";
-import { ACCOUNT_BY_HANDLE, MONITORED_ACCOUNTS, validateHttpsUrl, type EvidenceMeta } from "../src/lib/sources";
+import { ACCOUNT_BY_HANDLE, MONITORED_ACCOUNTS, type EvidenceMeta } from "../src/lib/sources";
 import { canReportPlan, isPortalIntent, SQUAD_BY_ID } from "../src/lib/squad";
 import { Invalid, json, payload, setStatus, transfer, type Bindings, type Snapshot, type Version } from "./tracker";
 
@@ -79,14 +79,15 @@ function publish(ctx: Review, item: Item, editor: string, automaticReports?: Nor
   let description: string;
   if (isPortalIntent(item)) {
     const id = item.playerId;
-    const link = validateHttpsUrl(primary.url);
-    if (!id || !SQUAD_BY_ID.has(id) || !link) throw new Invalid("Check the player and source before publishing intent.");
+    if (!id || !SQUAD_BY_ID.has(id)) throw new Invalid("Check the player before publishing intent.");
     if (!canReportPlan(payload(ctx.changes.at(-1) ?? ctx.current).statuses[id])) {
       throw new Invalid("The player already has a roster decision. Check the roster before dismissing this report.", 409);
     }
-    (ctx.state.portalPlans ??= {})[id] = link;
-    description = `${SQUAD_BY_ID.get(id)!.name} · published reported portal intent`;
-  } else if (item.kind === "arrival") {
+    item.proposedStatus = "portal";
+    item.certainty = "reported";
+    evidence.certainty = "reported";
+  }
+  if (item.kind === "arrival") {
     const player = item.arrivalPayload && parseArrival(item.arrivalPayload);
     if (!player) throw new Invalid("Add the missing transfer details manually and dismiss this report.");
     const old = ctx.state.arrivals.find(row => sameTransfer(row, player));
@@ -116,11 +117,11 @@ async function decide(ctx: Review, env: Bindings, body: Record<string, unknown>,
     const meta = id ? ctx.state.statusMeta?.[id] : ctx.state.arrivalMeta?.[arrivalId];
     const published = await env.DB.prepare("SELECT snapshot FROM versions WHERE revision=?").bind(item.publishedRevision).first<Version>();
     const original: Snapshot = JSON.parse(published!.snapshot);
-    if (isPortalIntent(item)) {
-      if (!id || !original.portalPlans?.[id] || ctx.state.portalPlans?.[id] !== original.portalPlans[id]) {
+    if (isPortalIntent(item) && id && original.portalPlans?.[id]) {
+      if (ctx.state.portalPlans?.[id] !== original.portalPlans[id]) {
         throw new Invalid("This portal report has since changed. Refresh the queue.", 409);
       }
-      // Auto-published plans never replace another plan or edit the roster.
+      // Old revisions stored only a source link.
       if (action === "undo") delete ctx.state.portalPlans[id];
       item.state = action === "undo" ? "reverted" : "approved";
     } else if (meta?.verifiedBy !== "auto" || JSON.stringify(meta) !== JSON.stringify(id ? original.statusMeta?.[id] : original.arrivalMeta?.[arrivalId])) {
@@ -192,7 +193,6 @@ function processReports(ctx: Review, input: NormalizedReport[], auto: boolean) {
     const evaluation = evaluateQuorum({ kind, moveType, playerId, proposedStatus, arrivalCandidate: arrivalPayload,
       reports: recent, conflictingReportsInWindow: conflicts, existingArrivals: tracker.arrivals,
       currentStatus: playerId ? tracker.statuses[playerId] : undefined,
-      currentPlan: playerId ? tracker.portalPlans[playerId] : undefined,
       currentMeta: playerId ? tracker.statusMeta[playerId] : null });
     const now = new Date().toISOString();
     const item: Item = {
@@ -294,8 +294,8 @@ export async function review(request: Request, env: Bindings, path: string) {
   const candidates = ctx.queue.filter(item => {
     if (item.state === "pending") return true;
     if (item.state !== "auto_published") return false;
-    if (isPortalIntent(item)) {
-      const link = item.playerId && tracker.portalPlans[item.playerId];
+    if (isPortalIntent(item) && item.playerId && tracker.portalPlans[item.playerId]) {
+      const link = tracker.portalPlans[item.playerId];
       return item.reports.some(r => r.url === link);
     }
     const meta = item.playerId ? tracker.statusMeta[item.playerId] : tracker.arrivalMeta[item.arrivalId!];

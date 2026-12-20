@@ -51,7 +51,7 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
       </header>
       <p className={styles.note}>
         Net counts incoming transfers minus players marked Portal out on the full roster.
-        Reported plans, graduation and the NFL draft are excluded.
+        This includes reported intent to enter. Graduation and NFL draft departures are excluded.
       </p>
 
       <div className={styles.columns}>
@@ -99,19 +99,23 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
           <div className={styles.title}><h3>Entering the portal from UW</h3></div>
           {!outgoing.length && <p className={styles.empty}>No UW players are currently marked Portal out.</p>}
           {outgoing.map((player) => (
-            <div key={player.id} className={styles.row}>
+            <div key={player.id} className={`${styles.row} ${styles.departure}`}>
               <span className={styles.position}>{player.position}</span>
-              <span>{SQUAD_BY_ID.get(player.id)?.chartName || save ?
-                <button className={styles.edit} onClick={() => onStats(player.id)}><b>{player.name}</b></button> :
-                <b>{player.name}</b>}<small>{snapLabel(player.id)} · 2026</small></span>
-              {(sources[player.id] || statusMeta?.[player.id]?.citations?.length) && (
-                <SourceReceipt meta={statusMeta?.[player.id]} fallbackUrl={sources[player.id]} compact />
-              )}
+              <div>
+                <div className={styles.playerLine}>
+                  {SQUAD_BY_ID.get(player.id)?.chartName || save ?
+                    <button type="button" className={styles.edit} onClick={() => onStats(player.id)}><b>{player.name}</b></button> :
+                    <b>{player.name}</b>}
+                  <small>{snapLabel(player.id)} · 2026</small>
+                </div>
+                {(sources[player.id] || statusMeta?.[player.id]?.citations?.length) && (
+                  <SourceReceipt meta={statusMeta?.[player.id]} fallbackUrl={sources[player.id]} compact />
+                )}
+              </div>
             </div>
           ))}
           {plans.length > 0 && <div className={styles.plans}>
-            <h4>Reported plans to enter</h4>
-            <p className={styles.note}>Entry is unconfirmed. These players do not count toward transfers out.</p>
+            <h4>Earlier reports awaiting a roster update</h4>
             {plans.map(p => <a key={p.id} href={p.url} target="_blank" rel="noreferrer">{p.name} ↗</a>)}
           </div>}
         </section>

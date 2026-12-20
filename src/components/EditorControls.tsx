@@ -39,14 +39,14 @@ function reviewOptions(candidate: CandidateView, statuses: StatusMap) {
   if (!candidate.playerId) return { hint: "No roster match. Check the player’s identity before updating the roster manually." };
   if (isPortalIntent(candidate)) {
     if (candidate.state === "auto_published") {
-      return { hint: "Published on Transfers and Full Roster. Verifying this report leaves the player’s status and transfer totals unchanged." };
+      return { hint: "Counted as Portal out. Verifying the report keeps the Reported label until entry is confirmed." };
     }
     if (!canReportPlan(statuses[candidate.playerId])) {
       return { hint: "This player already has a roster decision. Check the roster before dismissing this report." };
     }
     return {
       label: "Publish reported intent",
-      hint: "Publish the source on Transfers and Full Roster. The player’s status and transfer totals stay unchanged.",
+      hint: "Mark this player Portal out with a Reported label. Transfers and Analytics will update immediately.",
     };
   }
   if (!candidate.proposedStatus) return { hint: "This report needs a manual roster decision. Check the source and update the roster if needed." };
@@ -114,7 +114,7 @@ export function EditorControls({
     if (
       action === "undo" &&
       !window.confirm(isPortalIntent(candidate)
-        ? "Remove this reported plan? The player’s roster status will stay unchanged."
+        ? "Undo this reported departure and restore the player’s previous status?"
         : queue?.targetedUndo
         ? "Undo this automatic change? Other roster edits will be preserved."
         : "Restore the entire roster to before this automatic change? This also reverses later edits.")
@@ -141,7 +141,7 @@ export function EditorControls({
       if (data.tracker && onTrackerUpdate) onTrackerUpdate(data.tracker);
       const result = { approve: "Published", dismiss: "Dismissed", verify: "Verified", undo: "Undid" }[action];
       setNotice(action === "approve" && isPortalIntent(candidate)
-        ? `Published reported intent for ${candidate.playerName} on Transfers. Transfer totals are unchanged.`
+        ? `Marked ${candidate.playerName} Portal out based on reported intent.`
         : `${result} · ${candidateHeadline(candidate)}`);
       setQueue({
         targetedUndo: data.targetedUndo,

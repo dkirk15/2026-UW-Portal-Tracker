@@ -233,7 +233,6 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
         reports: groupReports,
         conflictingReportsInWindow: conflicts,
         currentStatus: playerId ? tracker.statuses[playerId] : undefined,
-        currentPlan: playerId ? tracker.portalPlans[playerId] : undefined,
         currentMeta: playerId ? tracker.statusMeta[playerId] ?? null : null,
         existingArrivals: tracker.arrivals,
       });
@@ -422,7 +421,6 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
         reports: linkedReports,
         conflictingReportsInWindow,
         currentStatus: playerId ? tracker.statuses[playerId] : undefined,
-        currentPlan: playerId ? tracker.portalPlans[playerId] : undefined,
         currentMeta: playerId ? tracker.statusMeta[playerId] ?? null : null,
         existingArrivals: tracker.arrivals,
       });
@@ -453,7 +451,7 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
           : linkedReports.map(toCitation);
         const primaryCitation = citations[0] ?? toCitation(primary);
         let publishedRevision: number | null = null;
-        const publish = (action: "portal_intent" | "status" | "arrivals", body: Record<string, unknown>) => transaction(async query => {
+        const publish = (action: "status" | "arrivals", body: Record<string, unknown>) => transaction(async query => {
           const { revision } = await commitInTransaction(query, "Grok Bot (auto)", action, body, tracker.revision);
           const changed = await query(
             `update portal_candidates
@@ -467,9 +465,7 @@ export async function ingestReports(reports: NormalizedReport[], options: Ingest
           return revision;
         });
 
-        if (moveType === "portal_intent" && playerId) {
-          publishedRevision = await publish("portal_intent", { playerId, source: primary.url });
-        } else if (kind === "roster_status" && playerId && proposedStatus) {
+        if (kind === "roster_status" && playerId && proposedStatus) {
           publishedRevision = await publish("status", {
             playerId,
             status: proposedStatus,
@@ -602,7 +598,9 @@ export async function listCandidates(query: Query = sql): Promise<CandidateView[
        and (state <> 'auto_published' or fingerprint not like 'roster:%:portal_intent' or exists (
          select 1 from candidate_reports cr join source_reports sr on sr.id = cr.report_id
          join tracker_meta tm on tm.id = 1
-         where cr.candidate_id = pc.id and sr.url = tm.portal_plans ->> pc.player_id
+         left join player_status ps on ps.player_id = pc.player_id
+         where cr.candidate_id = pc.id and (sr.url = tm.portal_plans ->> pc.player_id
+           or (ps.status='portal' and ps.verified_by='auto' and ps.certainty='reported' and ps.source=sr.url))
        ))
      order by case when state = 'pending' then 0 else 1 end, updated_at desc, id desc`,
   );

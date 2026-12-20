@@ -255,7 +255,7 @@ async function changeArrival(
   };
 }
 
-export async function restoreSnapshot(query: Query, revision: unknown): Promise<{ description: string }> {
+export async function restoreSnapshot(query: Query, revision: unknown, onlyPlayer?: string): Promise<{ description: string }> {
   if (!Number.isSafeInteger(revision)) throw new Problem("Choose a revision.");
   const [entry] = await query<{ previous: Saved }>(
     "select previous from tracker_changes where revision=$1",
@@ -263,8 +263,15 @@ export async function restoreSnapshot(query: Query, revision: unknown): Promise<
   );
   if (!entry) throw new Problem("Revision not found.", 404);
 
-  await query("update tracker_meta set portal_plans=$1::jsonb where id=1", [JSON.stringify(entry.previous.portalPlans ?? {})]);
-  await query("delete from player_status");
+  if (onlyPlayer) {
+    const plan = entry.previous.portalPlans?.[onlyPlayer];
+    await query("update tracker_meta set portal_plans=(portal_plans - $1::text) || $2::jsonb where id=1",
+      [onlyPlayer, JSON.stringify(plan ? { [onlyPlayer]: plan } : {})]);
+    await query("delete from player_status where player_id=$1", [onlyPlayer]);
+  } else {
+    await query("update tracker_meta set portal_plans=$1::jsonb where id=1", [JSON.stringify(entry.previous.portalPlans ?? {})]);
+    await query("delete from player_status");
+  }
   await query(
     `insert into player_status
        (player_id, status, source, source_tier, source_label, certainty, verified_by, reported_at, sources)
@@ -289,8 +296,9 @@ export async function restoreSnapshot(query: Query, revision: unknown): Promise<
        reported_at timestamptz,
        sources jsonb
      )`,
-    [JSON.stringify(entry.previous.rows ?? [])],
+    [JSON.stringify((entry.previous.rows ?? []).filter(row => !onlyPlayer || row.player_id === onlyPlayer))],
   );
+  if (onlyPlayer) return { description: `Undid reported departure for ${SQUAD_BY_ID.get(onlyPlayer)!.name}` };
 
   const metaById = new Map((entry.previous.arrivalMeta ?? []).map((row) => [row.id, row]));
   const arrivalsWithMeta = (entry.previous.arrivals ?? []).map((arrival) => {
@@ -356,7 +364,8 @@ async function apply(
   }
   if (action === "arrivals") return changeArrival(query, body, current.saved);
 
-  const { playerId, status, source } = body;
+  const { playerId, source } = body;
+  const status = action === "portal_intent" ? "portal" : body.status;
   if (typeof playerId !== "string") throw new Problem("Invalid player.");
   const player = SQUAD_BY_ID.get(playerId);
   if (!player) throw new Problem("Unknown player.", 404);
@@ -365,16 +374,20 @@ async function apply(
 
   if (action === "portal_intent") {
     if (body.review === "undo" || body.review === "verify") {
-      if (current.payload.portalPlans[playerId] !== href) throw new Problem("Refresh the review queue.", 409);
+      if (current.payload.portalPlans[playerId] !== href) {
+        const meta = current.payload.statusMeta[playerId];
+        if (body.review !== "undo" || current.payload.statuses[playerId] !== "portal" ||
+            current.payload.sources[playerId] !== href || meta?.verifiedBy !== "auto" || meta.certainty !== "reported") {
+          throw new Problem("Refresh the review queue.", 409);
+        }
+        return restoreSnapshot(query, body.before, playerId);
+      }
       if (body.review === "undo") await query("update tracker_meta set portal_plans=portal_plans - $1::text where id=1", [playerId]);
       return { description: `${body.review === "undo" ? "Undid" : "Verified"} reported portal intent for ${player.name}` };
     }
     if (!canReportPlan(current.payload.statuses[playerId])) {
       throw new Problem("The player already has a roster decision. Check the roster before dismissing this report.", 409);
     }
-    await query("update tracker_meta set portal_plans=portal_plans || $1::jsonb where id=1",
-      [JSON.stringify({ [playerId]: href })]);
-    return { description: `${player.name} · published reported portal intent` };
   }
   if (!isStatus(status)) throw new Problem("Invalid status.");
   await query("update tracker_meta set portal_plans=portal_plans - $1::text where id=1", [playerId]);
@@ -384,7 +397,7 @@ async function apply(
     typeof body.sourceLabel === "string" && body.sourceLabel.trim()
       ? body.sourceLabel.trim().slice(0, 120)
       : inferred.label;
-  const certainty: Certainty = isCertainty(body.certainty) ? body.certainty : "confirmed";
+  const certainty: Certainty = action === "portal_intent" ? "reported" : isCertainty(body.certainty) ? body.certainty : "confirmed";
   const verifiedBy: VerificationSource = isVerificationSource(body.verifiedBy) ? body.verifiedBy : "editor";
   const reportedAt = parseReportedAt(body.reportedAt);
   const citations = resolveIncomingCitations(body.citations, href);

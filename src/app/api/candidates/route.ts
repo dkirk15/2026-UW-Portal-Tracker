@@ -78,10 +78,15 @@ export async function POST(request: Request) {
         if (candidate.state !== "auto_published" || !candidate.playerId || !Number.isSafeInteger(version)) {
           throw new Problem("Refresh the review queue.", 409);
         }
-        const source = (await snapshot(query, true)).payload.portalPlans[candidate.playerId];
+        const current = (await snapshot(query, true)).payload;
+        if (current.revision !== version) throw new Problem("Refresh the review queue.", 409);
+        const legacy = current.portalPlans[candidate.playerId];
+        const source = legacy ?? current.sources[candidate.playerId];
         if (!source || !candidate.reports.some(r => r.url === source)) throw new Problem("Refresh the review queue.", 409);
-        const committed = await commitInTransaction(query, editor.name, "portal_intent",
-          { playerId: candidate.playerId, source, review: action }, version as number);
+        const committed = action === "verify" && !legacy
+          ? await markVerified(query, editor.name, { kind: "roster_status", playerId: candidate.playerId })
+          : await commitInTransaction(query, editor.name, "portal_intent",
+              { playerId: candidate.playerId, source, review: action, before: candidate.publishedRevision }, version as number);
         const changed = await query(
           `update portal_candidates set state=$2, reviewed_by=$3, reviewed_at=now(), updated_at=now()
            where id=$1 and state='auto_published' returning id`,
@@ -150,9 +155,9 @@ export async function POST(request: Request) {
       if (isPortalIntent(candidate)) {
         if (expectedVersion === undefined) throw new Problem("Missing tracker version.");
         const committed = await commitInTransaction(query, editor.name, "portal_intent",
-          { playerId: candidate.playerId, source: primaryReport?.url }, expectedVersion);
+          { playerId: candidate.playerId, source: primaryReport?.url, reportedAt: primaryReport?.postedAt, citations }, expectedVersion);
         const changed = await query(
-          `update portal_candidates set state='approved', published_revision=$2, reviewed_by=$3,
+          `update portal_candidates set state='approved', proposed_status='portal', certainty='reported', published_revision=$2, reviewed_by=$3,
             reviewed_at=now(), updated_at=now() where id=$1 and state='pending' returning id`,
           [candidate.id, committed.revision, editor.name],
         );
