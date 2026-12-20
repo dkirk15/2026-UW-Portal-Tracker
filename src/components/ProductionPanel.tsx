@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { STATUS_META } from "@/lib/statusMeta";
 import {
   formatPercent,
   formatStat,
@@ -28,7 +29,9 @@ const TABS = [
   { id: "specialTeams", label: "Special teams" },
 ] as const;
 
-export function ProductionPanel({ panel }: { panel: Panel }) {
+type PlayerDetails = { reported: ReadonlySet<string>; onStats: (id: string) => void };
+
+export function ProductionPanel({ panel, reported, onStats }: { panel: Panel } & PlayerDetails) {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("offense");
 
   return (
@@ -56,20 +59,16 @@ export function ProductionPanel({ panel }: { panel: Panel }) {
           </button>
         ))}
       </div>
-      <div className={tab === "offense" ? "production-pane show" : "production-pane"}>
-        <ProductionGroup title="Offense" metrics={panel.offense} />
-      </div>
-      <div className={tab === "defense" ? "production-pane show" : "production-pane"}>
-        <ProductionGroup title="Defense" metrics={panel.defense} />
-      </div>
-      <div className={tab === "specialTeams" ? "production-pane show" : "production-pane"}>
-        <ProductionGroup title="Special teams" metrics={panel.specialTeams} />
-      </div>
+      {TABS.map(({ id, label }) => (
+        <div key={id} className={tab === id ? "production-pane show" : "production-pane"}>
+          <ProductionGroup title={label} metrics={panel[id]} reported={reported} onStats={onStats} />
+        </div>
+      ))}
     </section>
   );
 }
 
-function ProductionGroup({ title, metrics }: { title: string; metrics: ProductionMetric[] }) {
+function ProductionGroup({ title, metrics, reported, onStats }: { title: string; metrics: ProductionMetric[] } & PlayerDetails) {
   return (
     <div className="production-group">
       <h3>{title}</h3>
@@ -77,6 +76,7 @@ function ProductionGroup({ title, metrics }: { title: string; metrics: Productio
         {metrics.map((metric) => {
           const backPct = Math.max(0, Math.min(100, percentOf(metric.value, metric.team)));
           const waitingPct = Math.max(0, Math.min(100 - backPct, percentOf(metric.waiting, metric.team)));
+          const departures = metric.departingReceivers?.length === 1 ? null : departingLine(metric.departing);
           return (
             <article key={metric.key} className={`metric-card${metric.key === "ol-gs" || metric.key === "off-snaps" || metric.key === "def-snaps" ? " wide" : ""}`}>
               <p className="metric-label">{metric.label}</p>
@@ -95,8 +95,18 @@ function ProductionGroup({ title, metrics }: { title: string; metrics: Productio
               {metric.waiting > 0 ? (
                 <p className="metric-detail">{formatStat(metric.waiting)} more if Waiting players return</p>
               ) : null}
-              {departingLine(metric.departing) ? <p className="metric-detail">{departingLine(metric.departing)}</p> : null}
               {metric.detail && metric.key !== "ol-gs" ? <p className="metric-detail">{metric.detail}</p> : null}
+              {departures && <p className="metric-detail">{departures}</p>}
+              {metric.departingReceivers?.map(player => (
+                <div className="receiver-departure" key={player.id}>
+                  <div>
+                    <button type="button" onClick={() => onStats(player.id)}>{player.name}</button>
+                    <span className={`source-badge status-${player.status}`}>{STATUS_META[player.status].label}</span>
+                    {reported.has(player.id) && <span className="source-badge reported">Reported</span>}
+                  </div>
+                  <p className="metric-detail">{player.receptions} rec · {formatStat(player.yards)} yards · {player.tds} TD</p>
+                </div>
+              ))}
             </article>
           );
         })}

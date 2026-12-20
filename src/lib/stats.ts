@@ -1,7 +1,7 @@
 import season from "../data/uw-2026-stats.json";
 import { PLAYERS } from "./roster";
 import { returningSnaps, snapsFor } from "./snaps";
-import type { StatusMap } from "./types";
+import type { DepartureStatus, StatusMap } from "./types";
 
 type Passing = {
   completions: number;
@@ -115,6 +115,11 @@ export type ProductionMetric = {
   team: number;
   detail?: string;
   departing?: DepartingProduction;
+  departingReceivers?: Array<Pick<Receiving, "receptions" | "yards" | "tds"> & {
+    id: string;
+    name: string;
+    status: DepartureStatus;
+  }>;
 };
 
 export type ProductionPanel = {
@@ -387,6 +392,7 @@ function departingOf(
 export function returningProduction(statuses: StatusMap): ProductionPanel {
   const back = emptyBucket();
   const waiting = emptyBucket();
+  const departingReceivers: NonNullable<ProductionMetric["departingReceivers"]> = [];
   const departing = {
     graduating: emptyBucket(),
     draft: emptyBucket(),
@@ -406,6 +412,11 @@ export function returningProduction(statuses: StatusMap): ProductionPanel {
       addPlayer(waiting, player.id);
     } else if (status === "graduating" || status === "draft" || status === "portal") {
       addPlayer(departing[status], player.id);
+      const receiving = stats?.offense?.receiving;
+      if (receiving && receiving.receptions > 0) {
+        const { receptions, yards, tds } = receiving;
+        departingReceivers.push({ id: player.id, name: player.name, status, receptions, yards, tds });
+      }
     }
   }
 
@@ -426,7 +437,11 @@ export function returningProduction(statuses: StatusMap): ProductionPanel {
     offense: [
       metric("pass-yds", "Passing yards", back.passingYards, waiting.passingYards, TEAM_TOTALS.passing_yards, `${back.passingTds} passing TD · ${formatPercent(back.passingTds, TEAM_TOTALS.passing_tds)} of ${TEAM_TOTALS.passing_tds}`, departingOf(departing, (bucket) => bucket.passingYards)),
       metric("rush-yds", "Rushing yards", back.rushingYards, waiting.rushingYards, TEAM_TOTALS.rushing_yards, `${back.rushingTds} rushing TD · ${formatPercent(back.rushingTds, TEAM_TOTALS.rushing_tds)} of ${TEAM_TOTALS.rushing_tds}`, departingOf(departing, (bucket) => bucket.rushingYards)),
-      metric("rec-yds", "Receiving yards", back.receivingYards, waiting.receivingYards, TEAM_TOTALS.receiving_yards, `${back.receptions} receptions · ${back.receivingTds} receiving TD`, departingOf(departing, (bucket) => bucket.receivingYards)),
+      {
+        ...metric("rec-yds", "Receiving yards", back.receivingYards, waiting.receivingYards, TEAM_TOTALS.receiving_yards,
+          `Back · ${back.receptions} receptions · ${back.receivingTds} receiving TD`, departingOf(departing, bucket => bucket.receivingYards)),
+        departingReceivers,
+      },
       metric("total-off", "Total offense yards", back.passingYards + back.rushingYards, waiting.passingYards + waiting.rushingYards, TEAM_TOTALS.total_offense_yards, "Passing yards plus rushing yards", departingOf(departing, (bucket) => bucket.passingYards + bucket.rushingYards)),
       metric("ol-gs", "OL games started", back.olStarts, waiting.olStarts, teamOlStarts, `${back.olStarts} of ${teamOlStarts} team OL starts (${chartOlStarts} on this chart)`, departingOf(departing, (bucket) => bucket.olStarts)),
       metric("off-snaps", "Returning offensive snaps", snaps.offense, snaps.waitingOffense, snaps.offenseListed, "PFF regular-season snaps for listed depth-chart players", {

@@ -84,6 +84,22 @@ test("returning production counts each Back player once", () => {
   assert.equal(withoutRoebuck.backPlayers, 17);
 });
 
+test("portal receivers move out of Waiting with their catches, yards and touchdowns", () => {
+  const statuses = initialStatusMap();
+  const receiving = () => returningProduction(statuses).offense.find(metric => metric.key === "rec-yds")!;
+  const before = receiving();
+  statuses["rashid-williams"] = "portal";
+  const after = receiving();
+  assert.equal(after.waiting, before.waiting - 403);
+  assert.equal(after.value, before.value);
+  assert.equal(after.departing?.portal, 403);
+  assert.deepEqual(after.departingReceivers, [
+    { id: "rashid-williams", name: "Rashid Williams", status: "portal", receptions: 34, yards: 403, tds: 3 },
+  ]);
+  statuses["rashid-williams"] = "waiting";
+  assert.deepEqual(receiving(), before);
+});
+
 test("snap counts and position-aware lines use verified data", () => {
   assert.deepEqual(missingSnapPlayers(), []);
   assert.equal(snapCount("dcb"), 433);

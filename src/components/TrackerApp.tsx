@@ -471,7 +471,7 @@ export function TrackerApp() {
               Players can count in multiple units. Overall totals count each player once, including specialists.
               Incoming transfers are listed separately in the <a href="#portal">transfer portal</a>.
             </p>
-            {production ? <ProductionPanel panel={production} /> : null}
+            {production ? <ProductionPanel panel={production} reported={reported} onStats={openStats} /> : null}
           </section>
         ) : (
           <DepthChart
