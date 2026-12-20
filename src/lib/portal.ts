@@ -42,9 +42,8 @@ export function portalBoard(statuses: StatusMap, arrivals: Arrival[]) {
     return {
       position,
       back: players.filter(({ id }) => statuses[id] === "back").length,
-      waiting: players.filter(({ id }) => statuses[id] === "waiting").length,
-      unmarked: players.filter(({ id }) => statuses[id] === "unmarked").length,
-      gone: players.filter(({ id }) => isDepartureStatus(statuses[id])).length,
+      waiting: players.filter(({ id }) => (statuses[id] ?? "waiting") === "waiting").length,
+      gone: players.filter(({ id }) => isDepartureStatus(statuses[id] ?? "waiting")).length,
       incoming: arrivals.filter((player) => player.position === position).length,
     };
   });

@@ -100,7 +100,7 @@ function appearanceMatches(
 ): boolean {
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return false;
-  const status = statuses[player.id] ?? "unmarked";
+  const status = statuses[player.id] ?? "waiting";
   if (statusFilter === "gone") {
     if (!isDepartureStatus(status)) return false;
   } else if (statusFilter !== "all" && status !== statusFilter) {
@@ -390,7 +390,7 @@ export function TrackerApp() {
 
         {(bowl || view === "overview") && summary && <>
           <section className="scoreboard" aria-label="Bowl chart status summary">
-            {(["back","waiting","gone","unmarked"] as const).map(status =>
+            {(["back","waiting","gone"] as const).map(status =>
               <button key={status} aria-pressed={statusFilter === status} onClick={() => {
                 if (!bowl) clearFilters();
                 setStatusFilter(status === statusFilter && bowl ? "all" : status);
@@ -520,7 +520,7 @@ export function TrackerApp() {
             </p>
             <StatusPicker
               variant="sheet"
-              value={pending ?? statuses[pickerPlayer.id] ?? "unmarked"}
+              value={pending ?? statuses[pickerPlayer.id] ?? "waiting"}
               onPick={setPending}
               disabled={!!savingId}
             />
@@ -600,7 +600,6 @@ function UnitCounts({ counts }: { counts: Record<Status, number> }) {
           {counts[status]} {STATUS_META[status].compactLabel.toLowerCase()}
         </span>
       ))}
-      <span>{counts.unmarked} unmarked</span>
     </>
   );
 }
@@ -676,7 +675,7 @@ function DepthChart({
                     {rows.map((appearance) => {
                       const player = PLAYER_BY_ID.get(appearance.playerId);
                       if (!player) return null;
-                      const status = statuses[player.id] ?? "unmarked";
+                      const status = statuses[player.id] ?? "waiting";
                       const others = appearancesFor(player.id).filter((item) => item.id !== appearance.id);
                       return (
                         <li key={appearance.id} className={`player status-${status}`}>

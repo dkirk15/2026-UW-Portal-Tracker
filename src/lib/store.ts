@@ -16,17 +16,11 @@ import {
   type SourceTier,
   type VerificationSource,
 } from "./sources";
-import { SEEDED_GRADUATING_IDS } from "./statusMeta";
+import { normalizeDbStatus } from "./statusMeta";
 import { summarize } from "./summary";
 import { isStatus, type Status, type StatusMap } from "./types";
 
-const SEEDED_GRADUATING = new Set<string>(SEEDED_GRADUATING_IDS);
-
-export function normalizeDbStatus(playerId: string, raw: string): Status | null {
-  if (isStatus(raw)) return raw;
-  if (raw !== "gone") return null;
-  return SEEDED_GRADUATING.has(playerId) ? "graduating" : "unmarked";
-}
+export { normalizeDbStatus };
 
 type StatusRow = {
   player_id: string;
@@ -148,7 +142,7 @@ export async function snapshot(query: Query, write: boolean): Promise<{ saved: S
   const arrivalMetaRows = await readArrivalMetaRows(query);
   const arrivalMetaById = new Map(arrivalMetaRows.map((row) => [row.id, row]));
 
-  const statuses: StatusMap = Object.fromEntries(SQUAD.map(({ id }) => [id, "unmarked"]));
+  const statuses: StatusMap = Object.fromEntries(SQUAD.map(({ id }) => [id, "waiting"]));
   Object.assign(statuses, initialStatusMap());
   const sources: Record<string, string> = {};
   const statusMeta: Record<string, EvidenceMeta> = {};
@@ -296,7 +290,9 @@ export async function restoreSnapshot(query: Query, revision: unknown, onlyPlaye
        reported_at timestamptz,
        sources jsonb
      )`,
-    [JSON.stringify((entry.previous.rows ?? []).filter(row => !onlyPlayer || row.player_id === onlyPlayer))],
+    [JSON.stringify((entry.previous.rows ?? [])
+      .filter(row => !onlyPlayer || row.player_id === onlyPlayer)
+      .map(row => ({ ...row, status: normalizeDbStatus(row.player_id, row.status) ?? "waiting" })))],
   );
   if (onlyPlayer) return { description: `Undid reported departure for ${SQUAD_BY_ID.get(onlyPlayer)!.name}` };
 

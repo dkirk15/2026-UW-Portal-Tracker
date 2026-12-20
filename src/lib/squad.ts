@@ -14,12 +14,12 @@ export function isPortalIntent(item: { kind: string; reports: { moveType: string
 }
 
 export function canReportPlan(status: string) {
-  return status === "waiting" || status === "unmarked";
+  return status === "waiting";
 }
 
 export function planSource(id: string, status: string, source?: string, published?: string) {
   if (!canReportPlan(status)) return undefined;
-  return published || (status === "unmarked" && !source && reportedPlans.has(id) ? INTENT : undefined);
+  return published || (!source && reportedPlans.has(id) ? INTENT : undefined);
 }
 
 export function room(position: string) {

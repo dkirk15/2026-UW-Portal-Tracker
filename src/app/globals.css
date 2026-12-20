@@ -33,8 +33,6 @@
   --portal-soft: #fbe9eb;
   --portal-soft-ink: #9c1d2b;
   --portal-field: #f25564;
-  --unmarked: #ebeaf0;
-  --unmarked-ink: #4d4658;
   --shadow: 0 10px 30px rgba(47, 28, 84, 0.08);
 }
 
@@ -288,8 +286,7 @@ a {
 .player.status-waiting,
 .player.status-graduating,
 .player.status-draft,
-.player.status-portal,
-.player.status-unmarked {
+.player.status-portal {
   background: var(--surface);
   color: var(--ink);
 }
@@ -312,10 +309,6 @@ a {
 
 .player.status-portal {
   box-shadow: inset 4px 0 0 #c42838;
-}
-
-.player.status-unmarked {
-  box-shadow: inset 4px 0 0 var(--line);
 }
 
 .player.status-graduating .name,
@@ -401,19 +394,11 @@ a {
   border-color: #9c1d2b;
 }
 
-.status-unmarked,
-.badge.status-unmarked,
-.chip.status-unmarked.active {
-  background: var(--unmarked);
-  color: var(--unmarked-ink);
-}
-
 .chip.status-back,
 .chip.status-waiting,
 .chip.status-graduating,
 .chip.status-draft,
-.chip.status-portal,
-.chip.status-unmarked {
+.chip.status-portal {
   background: var(--surface);
   color: var(--ink);
 }
@@ -789,7 +774,6 @@ a {
 .stats-depth-dot.status-graduating { background: var(--graduating); }
 .stats-depth-dot.status-draft { background: var(--draft); }
 .stats-depth-dot.status-portal { background: var(--portal); }
-.stats-depth-dot.status-unmarked { background: var(--unmarked); border: 1px solid #9d94ab; }
 
 .stats-close {
   flex: 0 0 auto;
@@ -942,6 +926,10 @@ a {
   gap: 0.4rem;
 }
 
+.status-picker-grid-roster {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .sheet-option,
 .drawer-status-btn {
   display: inline-flex;
@@ -964,11 +952,6 @@ a {
   background: var(--waiting);
   color: var(--waiting-ink);
   border-color: #e09aaa;
-}
-
-.sheet-option.status-unmarked {
-  background: var(--unmarked);
-  color: var(--unmarked-ink);
 }
 
 .sheet-option.status-graduating {
@@ -1082,11 +1065,6 @@ a {
   background: var(--waiting);
   color: var(--waiting-ink);
   border-color: #e09aaa;
-}
-
-.drawer-status-btn.status-unmarked {
-  background: var(--unmarked);
-  color: var(--unmarked-ink);
 }
 
 .drawer-status-btn.status-graduating {
@@ -1323,14 +1301,6 @@ a {
 .depth-chip-status.status-portal {
   background: var(--portal);
   color: var(--portal-ink);
-}
-
-.formation-field .player-card-status.status-unmarked,
-.formation-field .depth-chip-status.status-unmarked,
-.unit-depth-list .depth-chip-status.status-unmarked {
-  background: rgba(255, 255, 255, 0.12);
-  color: #d5cedf;
-  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .depth-pill {
@@ -1617,7 +1587,7 @@ button, select, summary { cursor: pointer; }
 .toolbar select { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: .6rem; font: inherit; }
 .scoreboard {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding: .7rem 0;
   background: var(--surface);
   border: 1px solid var(--line);

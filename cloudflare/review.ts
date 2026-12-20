@@ -9,6 +9,7 @@ import {
 } from "../src/lib/quorum";
 import { ACCOUNT_BY_HANDLE, MONITORED_ACCOUNTS, type EvidenceMeta } from "../src/lib/sources";
 import { canReportPlan, isPortalIntent, SQUAD_BY_ID } from "../src/lib/squad";
+import { normalizeDbStatus } from "../src/lib/statusMeta";
 import { Invalid, json, payload, setStatus, transfer, type Bindings, type Snapshot, type Version } from "./tracker";
 
 type Item = Omit<CandidateView, "reports"> & { reports: (CandidateView["reports"][number] & NormalizedReport)[]; arrivalId?: number };
@@ -133,7 +134,8 @@ async function decide(ctx: Review, env: Bindings, body: Record<string, unknown>,
       const row = await env.DB.prepare("SELECT snapshot FROM versions WHERE revision=?").bind(item.publishedRevision - 1).first<Version>();
       const before: Snapshot = JSON.parse(row!.snapshot);
       if (id) {
-        if (before.overrides[id]) ctx.state.overrides[id] = before.overrides[id];
+        const prevStatus = before.overrides[id] ? normalizeDbStatus(id, before.overrides[id]) : null;
+        if (prevStatus) ctx.state.overrides[id] = prevStatus;
         else delete ctx.state.overrides[id];
         if (before.sources[id]) ctx.state.sources[id] = before.sources[id];
         else delete ctx.state.sources[id];

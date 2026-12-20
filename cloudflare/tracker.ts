@@ -3,6 +3,7 @@ import { inferSourceFromUrl, isCertainty, normalizeCitations, validateHttpsUrl, 
 import { parseArrival, type Arrival } from "../src/lib/portal";
 import { initialStatusMap } from "../src/lib/roster";
 import { SQUAD, SQUAD_BY_ID } from "../src/lib/squad";
+import { normalizeDbStatus } from "../src/lib/statusMeta";
 import { summarize } from "../src/lib/summary";
 import { isStatus, type StatusMap } from "../src/lib/types";
 
@@ -18,9 +19,19 @@ export type Snapshot = {
 export type Version = { snapshot: string; revision: number; changed_at: string };
 
 const defaults: StatusMap = {
-  ...Object.fromEntries(SQUAD.map(({ id }) => [id, "unmarked"])),
+  ...Object.fromEntries(SQUAD.map(({ id }) => [id, "waiting"])),
   ...initialStatusMap(),
 };
+
+export function normalizeOverrides(overrides: Record<string, string> | undefined): StatusMap {
+  const clean: StatusMap = {};
+  for (const [id, raw] of Object.entries(overrides ?? {})) {
+    if (!SQUAD_BY_ID.has(id)) continue;
+    const status = normalizeDbStatus(id, raw);
+    if (status) clean[id] = status;
+  }
+  return clean;
+}
 
 export function json(value: unknown, status = 200) {
   return Response.json(value, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
@@ -28,7 +39,7 @@ export function json(value: unknown, status = 200) {
 
 export function payload(version: Version) {
   const { overrides, arrivals, sources, statusMeta = {}, arrivalMeta = {}, portalPlans = {} } = JSON.parse(version.snapshot) as Snapshot;
-  const statuses = { ...defaults, ...overrides };
+  const statuses = { ...defaults, ...normalizeOverrides(overrides) };
   return { revision: version.revision, updatedAt: version.changed_at, statuses, sources, statusMeta, arrivalMeta, portalPlans, arrivals, summary: summarize(statuses) };
 }
 
@@ -77,7 +88,7 @@ export function setStatus(state: Snapshot, body: Record<string, unknown>, eviden
   if (!player) throw new Invalid("Unknown player.");
   const url = validateHttpsUrl(body.source);
   if (!url) throw new Invalid("Use a public HTTPS link.");
-  const previous = state.overrides[playerId] ?? defaults[playerId];
+  const previous = (state.overrides[playerId] ? normalizeDbStatus(playerId, state.overrides[playerId]) : null) ?? defaults[playerId];
   state.overrides[playerId] = status;
   delete state.portalPlans?.[playerId];
   state.sources[playerId] = url;

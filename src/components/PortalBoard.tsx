@@ -125,12 +125,12 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
         <p className={styles.note}>Each player counts once. Gone includes all departure reasons. Transfers in are separate from returning production.</p>
         <table>
           <thead><tr><th scope="col">Pos</th><th scope="col">Back</th><th scope="col">Waiting</th>
-            <th scope="col">Unmarked</th><th scope="col">Gone</th><th scope="col">In</th></tr></thead>
+            <th scope="col">Gone</th><th scope="col">In</th></tr></thead>
           <tbody>
             {rooms.map((room) => (
               <tr key={room.position}>
                 <th scope="row">{room.position}</th>
-                <td>{room.back}</td><td>{room.waiting}</td><td>{room.unmarked}</td>
+                <td>{room.back}</td><td>{room.waiting}</td>
                 <td className={room.gone ? styles.loss : undefined}>{room.gone}</td>
                 <td className={room.incoming ? styles.gain : undefined}>{room.incoming}</td>
               </tr>

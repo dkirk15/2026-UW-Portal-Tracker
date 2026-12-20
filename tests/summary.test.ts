@@ -10,19 +10,19 @@ test("Softy snapshot starts at 16 returning starters (DCB as DT backup)", () => 
   assert.equal(summary.returningStarters, 16);
   assert.equal(summary.uniquePlayers, 50);
   assert.equal(summary.counts.back, 18);
-  assert.equal(summary.counts.waiting, 8);
+  assert.equal(summary.counts.waiting, 27);
   assert.equal(summary.counts.graduating, 5);
   assert.equal(summary.counts.draft, 0);
   assert.equal(summary.counts.portal, 0);
   assert.equal(summary.goneTotal, 5);
-  assert.equal(summary.counts.unmarked, 19);
+  assert.equal("unmarked" in summary.counts, false);
   assert.equal(PLAYERS.find((player) => player.id === "drew-azzopardi")?.note, "Senior Bowl invite · NFL prospect");
   const offense = summary.units.find((unit) => unit.unit === "offense");
   const defense = summary.units.find((unit) => unit.unit === "defense");
   const specialists = summary.units.find((unit) => unit.unit === "specialists");
-  assert.deepEqual(offense?.counts, { back: 9, waiting: 3, graduating: 2, draft: 0, portal: 0, unmarked: 9 });
-  assert.deepEqual(defense?.counts, { back: 9, waiting: 4, graduating: 2, draft: 0, portal: 0, unmarked: 7 });
-  assert.deepEqual(specialists?.counts, { back: 1, waiting: 1, graduating: 1, draft: 0, portal: 0, unmarked: 3 });
+  assert.deepEqual(offense?.counts, { back: 9, waiting: 12, graduating: 2, draft: 0, portal: 0 });
+  assert.deepEqual(defense?.counts, { back: 9, waiting: 11, graduating: 2, draft: 0, portal: 0 });
+  assert.deepEqual(specialists?.counts, { back: 1, waiting: 4, graduating: 1, draft: 0, portal: 0 });
 });
 
 test("repeated players are counted once", () => {

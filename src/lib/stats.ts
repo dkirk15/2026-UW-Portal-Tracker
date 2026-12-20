@@ -1,6 +1,7 @@
 import season from "../data/uw-2026-stats.json";
 import { PLAYERS } from "./roster";
 import { returningSnaps, snapsFor } from "./snaps";
+import { statusOf } from "./summary";
 import type { DepartureStatus, StatusMap } from "./types";
 
 type Passing = {
@@ -404,7 +405,7 @@ export function returningProduction(statuses: StatusMap): ProductionPanel {
   for (const player of PLAYERS) {
     const stats = STATS_BY_ID.get(player.id);
     if (stats && OL_IDS.has(player.id)) chartOlStarts += stats.games_started;
-    const status = statuses[player.id];
+    const status = statusOf(statuses, player.id);
     if (status === "back") {
       backPlayers += 1;
       addPlayer(back, player.id);

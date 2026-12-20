@@ -404,7 +404,7 @@ function DepthChip({
   const reported = useContext(ReportedPlayers).has(appearance.playerId);
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return null;
-  const status = statuses[player.id] ?? "unmarked";
+  const status = statuses[player.id] ?? "waiting";
   const name = player.id === "dcb" ? "Derek Colman-Brusa" : player.name;
   const snaps = snapText(player.id);
   return (
@@ -460,7 +460,7 @@ function PlayerCard({
   const reported = useContext(ReportedPlayers).has(appearance.playerId);
   const player = PLAYER_BY_ID.get(appearance.playerId);
   if (!player) return null;
-  const status = statuses[player.id] ?? "unmarked";
+  const status = statuses[player.id] ?? "waiting";
   const name = player.id === "dcb" ? "Derek Colman-Brusa" : player.name;
   const snaps = snapText(player.id);
 

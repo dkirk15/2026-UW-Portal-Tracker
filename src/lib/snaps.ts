@@ -132,10 +132,11 @@ export function returningSnaps(statuses: StatusMap) {
   for (const player of PLAYERS) {
     const snaps = SNAPS_BY_ID.get(player.id);
     if (!snaps?.verified) continue;
-    if (statuses[player.id] === "back") {
+    const status = statuses[player.id] ?? "waiting";
+    if (status === "back") {
       offense += snaps.offense_snaps ?? 0;
       defense += snaps.defense_snaps ?? 0;
-    } else if (statuses[player.id] === "waiting") {
+    } else if (status === "waiting") {
       waitingOffense += snaps.offense_snaps ?? 0;
       waitingDefense += snaps.defense_snaps ?? 0;
     }

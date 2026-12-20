@@ -1,7 +1,7 @@
 import { authenticate } from "../src/lib/editor";
 import { PLAYERS } from "../src/lib/roster";
 import { review } from "./review";
-import { Invalid, json, payload, setStatus, transfer, type Bindings, type Snapshot, type Version } from "./tracker";
+import { Invalid, json, normalizeOverrides, payload, setStatus, transfer, type Bindings, type Snapshot, type Version } from "./tracker";
 
 async function handle(request: Request, env: Bindings) {
   const path = new URL(request.url).pathname;
@@ -39,6 +39,7 @@ async function handle(request: Request, env: Bindings) {
     const row = await db.prepare("SELECT snapshot FROM versions WHERE revision=?").bind(body.before - 1).first<Version>();
     if (!row) throw new Invalid("Revision unavailable.", 404);
     state = JSON.parse(row.snapshot);
+    state.overrides = normalizeOverrides(state.overrides);
     description = `Restored all records to before change #${body.before}`;
   } else if (path === "/api/reset") {
     for (const { id } of PLAYERS) {

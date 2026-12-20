@@ -5,9 +5,8 @@
 Interactive tracker built from Dave "Softy" Mahler's marked-up 2026 Husky Depth Chart for Washington vs. Arizona State at the Independence Bowl.
 
 - Yellow = Back
-- Pink = Waiting
+- Pink or unmarked = Waiting
 - X = Gone, now split into Graduating, NFL Draft, and Portal out
-- Unmarked stays unmarked
 
 The original snapshot has 18 returning players, including 16 unique returning starters and co-starters across offense, defense and special teams. Derek Colman-Brusa is a backup at defensive tackle. Status edits are saved on the server and shared across reloads and devices.
 
@@ -57,7 +56,7 @@ The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installe
 
 The Cloudflare Worker and Next.js API both include a Grok `x_search` poller and quorum review queue monitoring `@UW_Football` (official Tier 1), `@ChristianCaple` (On Montlake), `@LockedOnHuskies` (Locked On Huskies), and `@dubduphuskies` (Dub'd Up Huskies). A confirmed move requires an official `@UW_Football` confirmation or two independent outlets. Withdrawals, conflicts, reversals and changes to editor-verified records require review.
 
-With auto-publishing on, one monitored account can trigger a **Reported** portal departure for a matching Waiting or Unmarked player on the full roster. The report must be within 48 hours and pass the identity, source and conflict checks. Editors can verify the report and the owner can undo it. A later entry that meets the confirmation rules upgrades the evidence without counting the player twice.
+With auto-publishing on, one monitored account can trigger a **Reported** portal departure for a matching Waiting player on the full roster. The report must be within 48 hours and pass the identity, source and conflict checks. Editors can verify the report and the owner can undo it. A later entry that meets the confirmation rules upgrades the evidence without counting the player twice.
 
 Cloudflare stores attribution and certainty with each new revision. Earlier D1 revisions with only a URL retain that link without an invented confirmation. Unpublished queue items do not count. The first authorized queue request creates the private D1 tables `review_state` and `review_items` automatically. No PostgreSQL migrations are needed on Cloudflare.
 

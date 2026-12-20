@@ -21,7 +21,7 @@ test("arrivals require a known stage and position, calendar date and HTTPS evide
 });
 
 test("room counts reconcile with unique players, including repeated WR, OL and specialist spots", () => {
-  const statuses = { ...Object.fromEntries(SQUAD.map(({ id }) => [id, "unmarked"])), ...initialStatusMap() };
+  const statuses = { ...Object.fromEntries(SQUAD.map(({ id }) => [id, "waiting"])), ...initialStatusMap() };
   const baseline = returningProduction(statuses);
   const { rooms, outgoing, net } = portalBoard(statuses, [player]);
   assert.equal(net, 1);
@@ -30,9 +30,9 @@ test("room counts reconcile with unique players, including repeated WR, OL and s
   assert.equal(line.gone, 2);
   assert.equal(line.incoming, 1);
   const totals = summarize(statuses);
-  for (const field of ["back", "waiting", "unmarked", "gone"] as const) {
+  for (const field of ["back", "waiting", "gone"] as const) {
     assert.equal(rooms.reduce((sum, room) => sum + room[field], 0),
-      field === "gone" ? totals.goneTotal : field === "unmarked" ? 72 : totals.counts[field]);
+      field === "gone" ? totals.goneTotal : field === "waiting" ? 80 : totals.counts[field]);
   }
   assert.deepEqual(returningProduction(statuses), baseline);
   statuses["dezmen-roebuck"] = "portal";
@@ -120,7 +120,7 @@ test("projection excludes departures, respects private picks and does not duplic
   assert.ok(starters.includes("transfer-1"));
   assert.ok(!starters.includes("drew-azzopardi"));
   assert.equal(rooms.flatMap((r) => r.candidates).length, 18 + 26 + 1);
-  assert.equal(project(statuses, [], true, {}).flatMap((r) => r.candidates).length, 18 + 26 + 8);
+  assert.equal(project(statuses, [], true, {}).flatMap((r) => r.candidates).length, 18 + 26 + 80);
   statuses["kodi-greene"] = "portal";
   const after = project(statuses, [], false, { LT: "kodi-greene" });
   assert.equal(after.find((r) => r.position === "OL")?.spots[0].selected, undefined);

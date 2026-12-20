@@ -205,7 +205,7 @@ export function PlayerStatsDrawer({
               <div className="stats-depth-tabs" role="tablist" aria-label={`${groupLabel} depth chart`}>
                 {slides.map((slide, index) => {
                   const slidePlayer = PLAYER_BY_ID.get(slide.playerId);
-                  const slideStatus = statuses[slide.playerId] ?? "unmarked";
+                  const slideStatus = statuses[slide.playerId] ?? "waiting";
                   const selected = index === activeIndex;
                   return (
                     <button
@@ -248,7 +248,7 @@ export function PlayerStatsDrawer({
               <div key={slide.id} className="stats-slide">
                 <PlayerSlideBody
                   playerId={slide.playerId}
-                  status={statuses[slide.playerId] ?? "unmarked"}
+                  status={statuses[slide.playerId] ?? "waiting"}
                   saving={savingId === slide.playerId}
                   source={sources?.[slide.playerId]}
                   evidence={statusMeta?.[slide.playerId]}
@@ -261,7 +261,7 @@ export function PlayerStatsDrawer({
           <div className="stats-body">
             <PlayerSlideBody
               playerId={activePlayerId}
-              status={statuses[activePlayerId] ?? "unmarked"}
+              status={statuses[activePlayerId] ?? "waiting"}
               saving={savingId === activePlayerId}
               source={sources?.[activePlayerId]}
               evidence={statusMeta?.[activePlayerId]}

@@ -366,7 +366,7 @@ export function evaluateQuorum(params: EvaluateQuorumParams): QuorumResult {
         certainty: lowestCertainty,
       };
     }
-    if (!confirmingEntry && currentStatus && currentStatus !== "unmarked" && currentStatus !== "waiting") {
+    if (!confirmingEntry && currentStatus && currentStatus !== "waiting") {
       const selected = selectIndependentReports(reports, windowMs).independentByOutlet;
       return {
         decision: "queue_review",

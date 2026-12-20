@@ -54,11 +54,14 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMe
     return (id.startsWith("transfer-") ? arrivalMeta?.[Number(id.slice(9))] : statusMeta?.[id])?.certainty === "reported";
   }
   const directory = [
-    ...SQUAD.map((p) => ({
-      ...p, category: "2026", subtitle: [p.year + " year", p.hometown, p.chartName !== p.name && p.chartName].filter(Boolean).join(" · "),
-      label: STATUS_META[statuses[p.id]].label, status: statuses[p.id], report: sources[p.id],
-      plan: planSource(p.id, statuses[p.id], sources[p.id], portalPlans?.[p.id]),
-    })),
+    ...SQUAD.map((p) => {
+      const status = statuses[p.id] ?? "waiting";
+      return {
+        ...p, category: "2026", subtitle: [p.year + " year", p.hometown, p.chartName !== p.name && p.chartName].filter(Boolean).join(" · "),
+        label: STATUS_META[status].label, status, report: sources[p.id],
+        plan: planSource(p.id, status, sources[p.id], portalPlans?.[p.id]),
+      };
+    }),
     ...SIGNEES.map((p) => ({ ...p, category: "freshmen", number: "", chartName: "", subtitle: p.hometown,
       label: "Signed · Freshman", status: "", source: SIGNING, report: "" })),
     ...arrivals.map((p) => ({ ...p, id: "transfer-" + p.id, category: "transfers", number: "", chartName: "",
@@ -98,7 +101,7 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMe
       </select>
     </div>
     {projection ? <>
-      <p>Returning players move up in bowl chart order. Newcomers appear as candidates. Try your own lineup privately until you leave this view. Experience totals cover the bowl chart and exclude unmarked players.</p>
+      <p>Returning players move up in bowl chart order. Newcomers appear as candidates. Try your own lineup privately until you leave this view. Experience totals cover the bowl chart.</p>
       <div className={styles.grid}>
         {rooms.filter((r) => !position || r.position === position).map((r) => (
           <article key={r.position}>
@@ -141,7 +144,7 @@ export function SeasonBoard({ statuses, arrivals, sources, statusMeta, arrivalMe
               {(p.report || (p.category === "2026" && statusMeta?.[p.id]?.citations?.length)) && (
                 <> · <SourceReceipt meta={p.category === "2026" ? statusMeta?.[p.id] : null} fallbackUrl={p.report} compact /></>
               )}
-              {p.chartName && !p.report && p.status !== "unmarked" && (
+              {p.chartName && !p.report && (
                 PLAYER_BY_ID.get(p.id)?.initialStatus === p.status ? <> · <a href={SNAPSHOT}>Dec 18 snapshot</a></> : " · Legacy edit, source unavailable"
               )}
               {"plan" in p && p.plan && <> · <a href={p.plan} target="_blank" rel="noreferrer">Reported portal plans</a></>}

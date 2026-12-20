@@ -19,7 +19,7 @@ export function StatusPicker({
   return (
     <div className={`status-picker status-picker-${variant}`}>
       <p className="status-picker-label">Roster status</p>
-      <div className="status-picker-grid" role="group" aria-label="Roster status">
+      <div className="status-picker-grid status-picker-grid-roster" role="group" aria-label="Roster status">
         {ROSTER_STATUSES.map((status) => (
           <button
             key={status}

@@ -35,6 +35,10 @@ try {
   const start = await read();
   assert.equal(start.summary.returningStarters, 16);
   assert.equal(Object.keys(start.statuses).length, 103);
+  assert.equal(start.summary.counts.waiting, 27);
+  assert.equal("unmarked" in start.summary.counts, false);
+  assert.equal(Object.values(start.statuses).includes("unmarked"), false);
+  assert.equal((await api("status", { version: 0, playerId: "chris-lawson", source: "https://example.org", status: "unmarked" }, editor)).status, 400);
   for (const endpoint of ["status", "arrivals", "restore", "reset"]) {
     assert.equal((await api(endpoint, { version: 0 })).status, 403);
   }
@@ -191,7 +195,7 @@ try {
   assert.equal((await read()).statuses["rashid-williams"], "waiting");
   // A full-roster player also counts on Transfers, without changing the bowl chart.
   const beforeHyde = await read();
-  assert.equal(beforeHyde.statuses["devin-hyde"], "unmarked");
+  assert.equal(beforeHyde.statuses["devin-hyde"], "waiting");
   reports = [{ ...plan, rawPlayerName: "Devin Hyde", verbatimText: "Devin Hyde plans to enter the portal",
     url: "https://x.com/lockedonhuskies/status/135" }];
   assert.equal((await poll()).autoPublished, 1);
@@ -208,6 +212,26 @@ try {
   assert.equal(confirmedHyde.statusMeta["devin-hyde"].certainty, "confirmed");
   assert.equal((await queue()).candidates.some(c => c.id === hydeIntent.id), false);
   assert.equal((await api("candidates", { action: "undo", candidateId: hydeIntent.id, version: confirmedHyde.revision }, owner)).status, 409);
+  // Legacy D1 snapshots containing "unmarked" normalize to "waiting" on read and restore.
+  const legacyRev = confirmedHyde.revision + 1;
+  const legacySnapshot = JSON.stringify({
+    overrides: { "elijah-brown": "unmarked" },
+    sources: {},
+    arrivals: [],
+  });
+  await db.prepare("INSERT INTO versions (revision, editor, description, changed_at, snapshot) VALUES (?, ?, ?, ?, ?)")
+    .bind(legacyRev, "Legacy", "Legacy unmarked snapshot", new Date().toISOString(), legacySnapshot).run();
+  const legacyRead = await read();
+  assert.equal(legacyRead.statuses["elijah-brown"], "waiting");
+  assert.equal(Object.values(legacyRead.statuses).includes("unmarked"), false);
+  assert.equal("unmarked" in legacyRead.summary.counts, false);
+  assert.equal((await api("status", { version: legacyRev, playerId: "chris-lawson", source: "https://example.org", status: "back" }, editor)).status, 200);
+  assert.equal((await api("restore", { before: legacyRev + 1, version: legacyRev + 1 }, owner)).status, 200);
+  const restoredLegacy = await read();
+  assert.equal(restoredLegacy.statuses["elijah-brown"], "waiting");
+  assert.equal(Object.values(restoredLegacy.statuses).includes("unmarked"), false);
+  const savedRestored = await db.prepare("SELECT snapshot FROM versions WHERE revision=?").bind(legacyRev + 2).first();
+  assert.equal(JSON.parse(savedRestored.snapshot).overrides["elijah-brown"], "waiting");
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();

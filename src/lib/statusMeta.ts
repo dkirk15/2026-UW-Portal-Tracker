@@ -1,4 +1,4 @@
-import type { Status } from "./types";
+import { isStatus, type Status } from "./types";
 
 export type StatusMeta = {
   label: string;
@@ -44,16 +44,9 @@ export const STATUS_META: Record<Status, StatusMeta> = {
     microLabel: "PORTAL",
     legendDesc: "Leaving UW via the portal",
   },
-  unmarked: {
-    label: "Unmarked",
-    cardLabel: "Unmarked",
-    compactLabel: "Unmarked",
-    microLabel: "—",
-    legendDesc: "No report",
-  },
 };
 
-export const ROSTER_STATUSES = ["back", "waiting", "unmarked"] as const;
+export const ROSTER_STATUSES = ["back", "waiting"] as const;
 export const DEPARTING_STATUSES = ["graduating", "draft", "portal"] as const;
 
 export const SEEDED_GRADUATING_IDS = [
@@ -63,3 +56,12 @@ export const SEEDED_GRADUATING_IDS = [
   "jacob-manu",
   "hunter-green",
 ] as const;
+
+const SEEDED_GRADUATING = new Set<string>(SEEDED_GRADUATING_IDS);
+
+export function normalizeDbStatus(playerId: string, raw: string): Status | null {
+  if (isStatus(raw)) return raw;
+  if (raw === "unmarked") return "waiting";
+  if (raw !== "gone") return null;
+  return SEEDED_GRADUATING.has(playerId) ? "graduating" : "waiting";
+}

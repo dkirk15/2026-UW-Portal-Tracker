@@ -19,8 +19,10 @@ const slots: Record<string, string[]> = {
 
 export function project(statuses: StatusMap, arrivals: Arrival[], waiting: boolean, picks: Record<string, string>) {
   const people: Candidate[] = [
-    ...SQUAD.filter(({ id }) => statuses[id] === "back" || (waiting && statuses[id] === "waiting"))
-      .map((p) => ({ ...p, label: statuses[p.id] === "back" ? "Back" : "Waiting" })),
+    ...SQUAD.filter(({ id }) => {
+      const status = statuses[id] ?? "waiting";
+      return status === "back" || (waiting && status === "waiting");
+    }).map((p) => ({ ...p, label: statuses[p.id] === "back" ? "Back" : "Waiting" })),
     ...arrivals.map((p) => ({ id: "transfer-" + p.id, name: p.name, position: p.position,
       label: p.stage + " · " + p.school, source: p.source })),
     ...SIGNEES.map((p) => ({ ...p, label: "Signed · Freshman", source: SIGNING })),

@@ -1,4 +1,4 @@
-export const STATUSES = ["back", "waiting", "graduating", "draft", "portal", "unmarked"] as const;
+export const STATUSES = ["back", "waiting", "graduating", "draft", "portal"] as const;
 export type Status = (typeof STATUSES)[number];
 
 export const DEPARTURE_STATUSES = ["graduating", "draft", "portal"] as const;

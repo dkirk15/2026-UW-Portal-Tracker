@@ -93,7 +93,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     arrivalCandidate: null,
     reports: [makeReport({ handle: "uw_football", externalId: "x:1001" })],
     conflictingReportsInWindow: [],
-    currentStatus: "unmarked",
+    currentStatus: "waiting",
   });
   assert.equal(officialMove.decision, "auto_publish");
   assert.match(officialMove.reason, /UW_Football/);
@@ -138,7 +138,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     arrivalCandidate: null,
     reports: [makeReport({ handle: "christiancaple", externalId: "x:1003" })],
     conflictingReportsInWindow: [],
-    currentStatus: "unmarked",
+    currentStatus: "waiting",
   });
   assert.equal(singleBeat.decision, "queue_review");
   assert.match(singleBeat.reason, /1\/2/);
@@ -155,7 +155,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
       makeReport({ handle: "lockedonhuskies", externalId: "x:1005" }),
     ],
     conflictingReportsInWindow: [],
-    currentStatus: "unmarked",
+    currentStatus: "waiting",
   });
   assert.equal(twoOutlets.decision, "auto_publish");
   assert.deepEqual(twoOutlets.outlets.sort(), ["locked_on_huskies", "on_montlake"]);
@@ -177,7 +177,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
       }),
     ],
     conflictingReportsInWindow: [],
-    currentStatus: "unmarked",
+    currentStatus: "waiting",
   });
   assert.equal(echo.decision, "queue_review");
   assert.equal(echo.outlets.length, 1);
@@ -199,7 +199,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
       }),
     ],
     conflictingReportsInWindow: [],
-    currentStatus: "unmarked",
+    currentStatus: "waiting",
   });
   assert.equal(unattributedEcho.decision, "queue_review");
   assert.equal(unattributedEcho.outlets.length, 1);
@@ -217,7 +217,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
       makeReport({ handle: "dubduphuskies", externalId: "x:1012", moveType: "portal_intent", certainty: "reported", playerId: "devin-hyde", rawPlayerName: "Devin Hyde" }),
     ].map(r => ({ ...r, postedAt: new Date(Date.now() + 3600_000).toISOString() })),
     conflictingReportsInWindow: [],
-    currentStatus: "unmarked",
+    currentStatus: "waiting",
   });
   assert.equal(intent.decision, "queue_review");
   assert.match(intent.reason, /intent/i);
@@ -236,7 +236,7 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     conflictingReportsInWindow: [
       makeReport({ handle: "dubduphuskies", externalId: "x:1015", moveType: "conflict" }),
     ],
-    currentStatus: "unmarked",
+    currentStatus: "waiting",
   });
   assert.equal(conflict.decision, "queue_review");
   assert.match(conflict.reason, /Conflicting/);
@@ -460,7 +460,7 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   assert.equal(dry.dryRun, true);
   assert.equal(dry.autoPublished, 0);
   assert.equal(dry.decisions[0].decision, "auto_publish");
-  assert.equal((await getTracker()).statuses["elijah-brown"], "unmarked");
+  assert.equal((await getTracker()).statuses["elijah-brown"], "waiting");
   assert.equal((await listCandidates()).length, 0);
 
   // Live run with autoPublishEnabled=true publishes quorum move
@@ -496,7 +496,7 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   });
   assert.equal(undoRes.status, 200);
   const afterUndo = await getTracker();
-  assert.equal(afterUndo.statuses["elijah-brown"], "unmarked");
+  assert.equal(afterUndo.statuses["elijah-brown"], "waiting");
 
   // Single beat report queues for review; staff verifies another auto-published official move
   const singleQueued = makeReport({
