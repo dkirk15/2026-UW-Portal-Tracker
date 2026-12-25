@@ -1,8 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { inferSourceFromUrl, isCertainty, normalizeCitations, validateHttpsUrl, type EvidenceMeta } from "../src/lib/sources";
 import { parseArrival, type Arrival } from "../src/lib/portal";
-import { initialStatusMap } from "../src/lib/roster";
-import { SQUAD, SQUAD_BY_ID } from "../src/lib/squad";
+import { applySeededPortalEvidence, defaultStatusMap, SQUAD_BY_ID } from "../src/lib/squad";
 import { normalizeDbStatus } from "../src/lib/statusMeta";
 import { summarize } from "../src/lib/summary";
 import { isStatus, type StatusMap } from "../src/lib/types";
@@ -18,10 +17,7 @@ export type Snapshot = {
 };
 export type Version = { snapshot: string; revision: number; changed_at: string };
 
-const defaults: StatusMap = {
-  ...Object.fromEntries(SQUAD.map(({ id }) => [id, "waiting"])),
-  ...initialStatusMap(),
-};
+const defaults: StatusMap = defaultStatusMap();
 
 export function normalizeOverrides(overrides: Record<string, string> | undefined): StatusMap {
   const clean: StatusMap = {};
@@ -40,7 +36,10 @@ export function json(value: unknown, status = 200) {
 export function payload(version: Version) {
   const { overrides, arrivals, sources, statusMeta = {}, arrivalMeta = {}, portalPlans = {} } = JSON.parse(version.snapshot) as Snapshot;
   const statuses = { ...defaults, ...normalizeOverrides(overrides) };
-  return { revision: version.revision, updatedAt: version.changed_at, statuses, sources, statusMeta, arrivalMeta, portalPlans, arrivals, summary: summarize(statuses) };
+  const seededSources = { ...sources };
+  const seededMeta = { ...statusMeta };
+  applySeededPortalEvidence(statuses, seededSources, seededMeta);
+  return { revision: version.revision, updatedAt: version.changed_at, statuses, sources: seededSources, statusMeta: seededMeta, arrivalMeta, portalPlans, arrivals, summary: summarize(statuses) };
 }
 
 export class Invalid extends Error {

@@ -617,8 +617,8 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   assert.equal((await listCandidates()).length, 0);
 
   const plan = makeReport({
-    handle: "dubduphuskies", externalId: "x:2135200000000000006", playerId: "rashid-williams",
-    rawPlayerName: "Rashid Williams", moveType: "portal_intent", certainty: "reported",
+    handle: "dubduphuskies", externalId: "x:2135200000000000006", playerId: "trez-davis",
+    rawPlayerName: "Trez Davis", moveType: "portal_intent", certainty: "reported",
   });
   plan.postedAt = new Date().toISOString();
   await ingestReports([plan], { dryRun: false, autoPublishEnabled: false });
@@ -628,15 +628,15 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
   assert.equal((await callCandidates("POST", "staff-secret", { ...approval, updatedAt: "stale" })).status, 409);
   assert.equal((await callCandidates("POST", "staff-secret", approval)).status, 200);
   const published = await getTracker();
-  assert.equal(published.sources["rashid-williams"], plan.url);
-  assert.deepEqual(published.statuses, { ...before.statuses, "rashid-williams": "portal" });
-  assert.equal(published.statusMeta["rashid-williams"].certainty, "reported");
+  assert.equal(published.sources["trez-davis"], plan.url);
+  assert.deepEqual(published.statuses, { ...before.statuses, "trez-davis": "portal" });
+  assert.equal(published.statusMeta["trez-davis"].certainty, "reported");
   assert.equal(published.summary.counts.waiting, before.summary.counts.waiting - 1);
   assert.equal(published.summary.counts.portal, before.summary.counts.portal + 1);
   assert.equal((await listCandidates()).length, 0);
   const { publishSystemChange } = await import("../src/lib/store");
   const entry = await publishSystemChange("Test editor", "status", {
-    playerId: "rashid-williams", status: "portal", source: "https://example.org/entry",
+    playerId: "trez-davis", status: "portal", source: "https://example.org/entry",
   });
   assert.deepEqual(entry.payload.portalPlans, {});
   const restored = await publishSystemChange("Owner", "restore", { before: entry.revision });
@@ -644,21 +644,21 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
 
   for (const action of ["undo", "verify"]) {
     const next = makeReport({ handle: "dubduphuskies", externalId: action === "undo" ? "x:10200" : "x:10201",
-      playerId: "brian-bonner-jr", rawPlayerName: "Brian Bonner Jr.", moveType: "portal_intent",
+      playerId: "trey-cooley", rawPlayerName: "Trey Cooley", moveType: "portal_intent",
       certainty: "reported", postedAt: new Date().toISOString() });
     assert.equal((await ingestReports([next], { dryRun: false, autoPublishEnabled: true })).autoPublished, 1);
     const [item] = await listCandidates();
     assert.equal(item.state, "auto_published");
     const live = await getTracker();
-    assert.equal(live.sources["brian-bonner-jr"], next.url);
-    assert.deepEqual(live.statuses, { ...restored.payload.statuses, "brian-bonner-jr": "portal" });
-    assert.equal(live.statusMeta["brian-bonner-jr"].certainty, "reported");
+    assert.equal(live.sources["trey-cooley"], next.url);
+    assert.deepEqual(live.statuses, { ...restored.payload.statuses, "trey-cooley": "portal" });
+    assert.equal(live.statusMeta["trey-cooley"].certainty, "reported");
     assert.equal((await callCandidates("POST", action === "undo" ? "owner-secret" : "staff-secret",
       { action, candidateId: item.id, version: live.revision })).status, 200);
     const reviewed = await getTracker();
-    assert.equal(reviewed.sources["brian-bonner-jr"], action === "undo" ? undefined : next.url);
-    assert.equal(reviewed.statuses["brian-bonner-jr"], action === "undo" ? "waiting" : "portal");
-    assert.equal(reviewed.statusMeta["brian-bonner-jr"]?.verifiedBy, action === "undo" ? undefined : "editor");
+    assert.equal(reviewed.sources["trey-cooley"], action === "undo" ? undefined : next.url);
+    assert.equal(reviewed.statuses["trey-cooley"], action === "undo" ? "waiting" : "portal");
+    assert.equal(reviewed.statusMeta["trey-cooley"]?.verifiedBy, action === "undo" ? undefined : "editor");
     assert.deepEqual(await listCandidates(), []);
   }
 });
