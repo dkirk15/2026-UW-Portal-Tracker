@@ -1,7 +1,7 @@
 import { type Arrival, parseArrival, SEASON } from "./portal";
-import { canReportPlan, SQUAD, SQUAD_BY_ID } from "./squad";
+import { applySeededPortalEvidence, canReportPlan, defaultStatusMap, SQUAD_BY_ID } from "./squad";
 import { authenticate } from "./editor";
-import { initialStatusMap, PLAYERS } from "./roster";
+import { PLAYERS } from "./roster";
 import { transaction, type Query } from "./db";
 import {
   inferSourceFromUrl,
@@ -142,8 +142,7 @@ export async function snapshot(query: Query, write: boolean): Promise<{ saved: S
   const arrivalMetaRows = await readArrivalMetaRows(query);
   const arrivalMetaById = new Map(arrivalMetaRows.map((row) => [row.id, row]));
 
-  const statuses: StatusMap = Object.fromEntries(SQUAD.map(({ id }) => [id, "waiting"]));
-  Object.assign(statuses, initialStatusMap());
+  const statuses: StatusMap = defaultStatusMap();
   const sources: Record<string, string> = {};
   const statusMeta: Record<string, EvidenceMeta> = {};
 
@@ -154,6 +153,7 @@ export async function snapshot(query: Query, write: boolean): Promise<{ saved: S
     if (row.source) sources[row.player_id] = row.source;
     statusMeta[row.player_id] = buildStatusEvidence(row);
   }
+  applySeededPortalEvidence(statuses, sources, statusMeta);
 
   const arrivalMeta: Record<number, EvidenceMeta> = {};
   for (const arrival of arrivals) {

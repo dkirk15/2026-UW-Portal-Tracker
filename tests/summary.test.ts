@@ -22,19 +22,19 @@ test("Softy snapshot starts at 16 returning starters (DCB as DT backup)", () => 
   assert.equal(summary.returningStarters, 16);
   assert.equal(summary.uniquePlayers, 50);
   assert.equal(summary.counts.back, 18);
-  assert.equal(summary.counts.waiting, 27);
+  assert.equal(summary.counts.waiting, 22);
   assert.equal(summary.counts.graduating, 5);
   assert.equal(summary.counts.draft, 0);
-  assert.equal(summary.counts.portal, 0);
-  assert.equal(summary.goneTotal, 5);
+  assert.equal(summary.counts.portal, 5);
+  assert.equal(summary.goneTotal, 10);
   assert.equal("unmarked" in summary.counts, false);
   assert.equal(PLAYERS.find((player) => player.id === "drew-azzopardi")?.note, "Senior Bowl invite · NFL prospect");
   const offense = summary.units.find((unit) => unit.unit === "offense");
   const defense = summary.units.find((unit) => unit.unit === "defense");
   const specialists = summary.units.find((unit) => unit.unit === "specialists");
-  assert.deepEqual(offense?.counts, { back: 9, waiting: 12, graduating: 2, draft: 0, portal: 0 });
-  assert.deepEqual(defense?.counts, { back: 9, waiting: 11, graduating: 2, draft: 0, portal: 0 });
-  assert.deepEqual(specialists?.counts, { back: 1, waiting: 4, graduating: 1, draft: 0, portal: 0 });
+  assert.deepEqual(offense?.counts, { back: 9, waiting: 10, graduating: 2, draft: 0, portal: 2 });
+  assert.deepEqual(defense?.counts, { back: 9, waiting: 9, graduating: 2, draft: 0, portal: 2 });
+  assert.deepEqual(specialists?.counts, { back: 1, waiting: 3, graduating: 1, draft: 0, portal: 1 });
 });
 
 test("repeated players are counted once", () => {
@@ -115,14 +115,16 @@ test("returning production counts each Back player once", () => {
 
 test("portal receivers move out of Waiting with their catches, yards and touchdowns", () => {
   const statuses = initialStatusMap();
+  statuses["rashid-williams"] = "waiting";
   const receiving = () => returningProduction(statuses).offense.find(metric => metric.key === "rec-yds")!;
   const before = receiving();
   statuses["rashid-williams"] = "portal";
   const after = receiving();
   assert.equal(after.waiting, before.waiting - 403);
   assert.equal(after.value, before.value);
-  assert.equal(after.departing?.portal, 403);
+  assert.equal(after.departing?.portal, 460);
   assert.deepEqual(after.departingReceivers, [
+    { id: "brian-bonner-jr", name: "Brian Bonner Jr.", status: "portal", receptions: 9, yards: 57, tds: 1 },
     { id: "rashid-williams", name: "Rashid Williams", status: "portal", receptions: 34, yards: 403, tds: 3 },
   ]);
   statuses["rashid-williams"] = "waiting";
