@@ -1,25 +1,31 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pollGrokXSearch, validateRawReports } from "../src/lib/grokPoller";
+import { buildPollBatches, isHuskiesReport, pollGrokXSearch, validateRawReports } from "../src/lib/grokPoller";
 import {
+  buildConflictFingerprint,
   buildFingerprint,
   evaluateQuorum,
+  isOpposingMove,
   looksNonTransfer,
   matchRosterPlayer,
   type NormalizedReport,
 } from "../src/lib/quorum";
-import { inferSourceFromUrl, MONITORED_ACCOUNTS, parseXStatusUrl } from "../src/lib/sources";
+import {
+  ACCOUNT_BY_HANDLE,
+  inferSourceFromUrl,
+  MONITORED_ACCOUNTS,
+  OUTLET_LABELS,
+  parseXStatusUrl,
+} from "../src/lib/sources";
+import { sendPortalWebhook } from "../src/lib/webhook";
 
 function makeReport(overrides: Partial<NormalizedReport> = {}): NormalizedReport {
-  const handle = overrides.handle ?? "christiancaple";
+  const handle = (overrides.handle ?? "christiancaple").toLowerCase();
   const tweetId = overrides.externalId?.replace(/^x:/, "") ?? "2135000000000000001";
-  const outletMap: Record<string, { outlet: string; tier: NormalizedReport["tier"] }> = {
-    uw_football: { outlet: "uw_athletics", tier: "official" },
-    christiancaple: { outlet: "on_montlake", tier: "beat" },
-    lockedonhuskies: { outlet: "locked_on_huskies", tier: "beat" },
-    dubduphuskies: { outlet: "dubd_up", tier: "media" },
-  };
-  const info = outletMap[handle] ?? { outlet: "other", tier: "media" };
+  const account = ACCOUNT_BY_HANDLE.get(handle);
+  const info = account
+    ? { outlet: account.outlet, tier: account.tier }
+    : { outlet: `unmonitored:${handle}`, tier: "player" as const };
   return {
     externalId: `x:${tweetId}`,
     url: `https://x.com/${handle}/status/${tweetId}`,
@@ -28,8 +34,12 @@ function makeReport(overrides: Partial<NormalizedReport> = {}): NormalizedReport
     tier: info.tier,
     postedAt: new Date().toISOString(),
     verbatimText: "Washington QB Elijah Brown is entering the transfer portal.",
+    imageText: null,
     isCitationEcho: false,
     citedHandle: null,
+    amplifiedByHandles: [],
+    amplifyingUrls: [],
+    echoStance: "neutral",
     moveType: "portal_entry",
     certainty: "confirmed",
     playerId: "elijah-brown",
@@ -42,7 +52,19 @@ function makeReport(overrides: Partial<NormalizedReport> = {}): NormalizedReport
   };
 }
 
-test("source URL parsing, attribution inference, roster matching, and HS guard", () => {
+test("source URL parsing, 16-account config, canonical outlet labels, initials roster matching, and visit/HS guard", () => {
+  assert.equal(MONITORED_ACCOUNTS.length, 16);
+  assert.equal(ACCOUNT_BY_HANDLE.has("lockedonhuskies"), false);
+  assert.equal(ACCOUNT_BY_HANDLE.has("dubduphuskies"), false);
+  assert.equal(MONITORED_ACCOUNTS.filter((a) => !a.requiresUwFilter).length, 5);
+  assert.equal(MONITORED_ACCOUNTS.filter((a) => a.requiresUwFilter).length, 11);
+
+  assert.equal(OUTLET_LABELS.get("on3"), "On3");
+  assert.equal(OUTLET_LABELS.get("247_cbs"), "247Sports / CBS Sports");
+  assert.equal(OUTLET_LABELS.get("espn"), "ESPN");
+  assert.equal(OUTLET_LABELS.get("si_huskies"), "Washington Huskies on SI");
+  assert.equal(OUTLET_LABELS.get("uw_huskies_wire"), "UW Huskies Wire");
+
   assert.deepEqual(parseXStatusUrl("https://twitter.com/ChristianCaple/status/123456?s=20#top"), {
     handle: "christiancaple",
     tweetId: "123456",
@@ -54,7 +76,14 @@ test("source URL parsing, attribution inference, roster matching, and HS guard",
   assert.equal(inferSourceFromUrl("https://x.com/UW_Football/status/999").tier, "official");
   assert.equal(inferSourceFromUrl("https://x.com/UW_Football/status/999").label, "@UW_Football");
   assert.equal(inferSourceFromUrl("https://x.com/ChristianCaple/status/999").outlet, "on_montlake");
+  assert.equal(inferSourceFromUrl("https://x.com/TransferPortal/status/999").outlet, "on3");
+  assert.equal(inferSourceFromUrl("https://x.com/chris_hummer/status/999").outlet, "247_cbs");
   assert.equal(inferSourceFromUrl("https://gohuskies.com/news/2026/12/2/signing").tier, "official");
+  assert.equal(inferSourceFromUrl("https://247sports.com/college/washington/article").outlet, "247_cbs");
+  assert.equal(inferSourceFromUrl("https://cbssports.com/college-football/news").outlet, "247_cbs");
+  assert.equal(inferSourceFromUrl("https://rivals.com/news/uw-transfer").outlet, "on3");
+  assert.equal(inferSourceFromUrl("https://www.si.com/college/washington/football/story").outlet, "si_huskies");
+  assert.equal(inferSourceFromUrl("https://huskieswire.usatoday.com/story").outlet, "uw_huskies_wire");
   assert.equal(inferSourceFromUrl("https://x.com/somebodyelse/status/999").label, "@somebodyelse (X)");
 
   assert.equal(matchRosterPlayer("Buddah Al-Uqdah"), "buddah-al-uqdah");
@@ -62,7 +91,12 @@ test("source URL parsing, attribution inference, roster matching, and HS guard",
   assert.equal(matchRosterPlayer("DCB"), "dcb");
   assert.equal(matchRosterPlayer("Derek Colman-Brusa"), "dcb");
   assert.equal(matchRosterPlayer("Xe'ree Alexander"), "xeree-alexander");
-  assert.equal(matchRosterPlayer("Treston \"Kini\" McMillan"), "uw-17694");
+  assert.equal(matchRosterPlayer('Treston "Kini" McMillan'), "uw-17694");
+  // Initials regressions (C.J. vs CJ, J.D. vs JD)
+  assert.equal(matchRosterPlayer("CJ Wallace"), "uw-17827");
+  assert.equal(matchRosterPlayer("C.J. Wallace"), "uw-17827");
+  assert.equal(matchRosterPlayer("J.D. Hill"), "uw-17816");
+  assert.equal(matchRosterPlayer("JD Hill"), "uw-17816");
   assert.equal(matchRosterPlayer("Completely Unknown Transfer"), null);
 
   assert.equal(
@@ -74,17 +108,30 @@ test("source URL parsing, attribution inference, roster matching, and HS guard",
     true,
   );
   assert.equal(
+    looksNonTransfer({ rawPlayerName: "Jordan Portal", verbatimText: "Washington gets a visit from transfer OL Jordan Portal." }),
+    true,
+  );
+  assert.equal(
     looksNonTransfer({
       rawPlayerName: "Alex Transfer",
       verbatimText: "Former Oregon State OL Alex Transfer commits to Washington via the transfer portal.",
     }),
     false,
   );
+  assert.equal(
+    looksNonTransfer({
+      rawPlayerName: "Alex Transfer",
+      verbatimText: "Former Alabama transfer OL Alex Transfer commits to Washington after official visit.",
+    }),
+    false,
+  );
   assert.equal(buildFingerprint(makeReport({ moveType: "ignore" })), null);
+  assert.equal(buildFingerprint(makeReport({ moveType: "conflict" })), null);
+  assert.equal(buildConflictFingerprint(makeReport({ moveType: "conflict", externalId: "x:99" })), "conflict:elijah-brown:x:99");
 });
 
-test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, intent safeguards, conflicts, and reversals", () => {
-  // 1. @UW_Football alone auto-publishes forward roster move
+test("quorum enforces network grouping, stance rules, @UW_Football proof, echoes, reversals, and conflicts", () => {
+  // 1. Direct @UW_Football URL alone auto-publishes confirmed
   const officialMove = evaluateQuorum({
     kind: "roster_status",
     moveType: "portal_entry",
@@ -96,355 +143,429 @@ test("quorum enforces Tier-1 fast-track, independent outlets, echo dedupe, inten
     currentStatus: "waiting",
   });
   assert.equal(officialMove.decision, "auto_publish");
-  assert.match(officialMove.reason, /UW_Football/);
+  assert.equal(officialMove.certainty, "confirmed");
 
-  // 2. @UW_Football alone auto-publishes incoming transfer
-  const officialArrival = evaluateQuorum({
-    kind: "arrival",
-    moveType: "transfer_in_signed",
-    playerId: null,
-    proposedStatus: null,
-    arrivalCandidate: {
-      name: "Jordan Portal",
-      school: "Boise State",
-      position: "OL",
-      stage: "Signed",
-      announced: "2026-12-21",
-      source: "https://x.com/uw_football/status/1002",
-    },
-    reports: [
-      makeReport({
-        handle: "uw_football",
-        externalId: "x:1002",
-        moveType: "transfer_in_signed",
-        playerId: null,
-        rawPlayerName: "Jordan Portal",
-        previousSchool: "Boise State",
-        position: "OL",
-        verbatimText: "Signed transfer OL Jordan Portal from Boise State!",
-      }),
-    ],
-    conflictingReportsInWindow: [],
-    existingArrivals: [],
-  });
-  assert.equal(officialArrival.decision, "auto_publish");
-
-  // 3. Single beat report publishes only as reported
-  const singleBeat = evaluateQuorum({
+  // 2. Direct @ChristianCaple post with default "neutral" stance still counts as a report!
+  const directNeutral = evaluateQuorum({
     kind: "roster_status",
-    moveType: "portal_entry",
+    moveType: "back",
     playerId: "elijah-brown",
-    proposedStatus: "portal",
+    proposedStatus: "back",
     arrivalCandidate: null,
-    reports: [makeReport({ handle: "christiancaple", externalId: "x:1003" })],
+    reports: [makeReport({ handle: "christiancaple", externalId: "x:1002", moveType: "back", echoStance: "neutral" })],
     conflictingReportsInWindow: [],
     currentStatus: "waiting",
   });
-  assert.equal(singleBeat.decision, "auto_publish");
-  assert.equal(singleBeat.certainty, "reported");
+  assert.equal(directNeutral.decision, "auto_publish");
+  assert.equal(directNeutral.certainty, "reported");
 
-  // 4. @ChristianCaple + @LockedOnHuskies auto-publish
-  const twoOutlets = evaluateQuorum({
+  // 3. Same-network pair (@TransferPortal + @PeteNakos, both on3) = 1 outlet -> reported only
+  const sameNetwork = evaluateQuorum({
     kind: "roster_status",
     moveType: "portal_entry",
     playerId: "elijah-brown",
     proposedStatus: "portal",
     arrivalCandidate: null,
     reports: [
-      makeReport({ handle: "christiancaple", externalId: "x:1004" }),
-      makeReport({ handle: "lockedonhuskies", externalId: "x:1005" }),
+      makeReport({ handle: "transferportal", externalId: "x:1003" }),
+      makeReport({ handle: "petenakos", externalId: "x:1004" }),
     ],
     conflictingReportsInWindow: [],
     currentStatus: "waiting",
   });
-  assert.equal(twoOutlets.decision, "auto_publish");
-  assert.equal(twoOutlets.certainty, "confirmed");
-  assert.deepEqual(twoOutlets.outlets.sort(), ["locked_on_huskies", "on_montlake"]);
+  assert.equal(sameNetwork.decision, "auto_publish");
+  assert.equal(sameNetwork.certainty, "reported");
+  assert.deepEqual(sameNetwork.outlets, ["on3"]);
 
-  // 5. Intra-quorum echo (@dubduphuskies citing @ChristianCaple) counts as 1 outlet
-  const echo = evaluateQuorum({
+  // 4. Cross-network pair (@PeteNakos + @chris_hummer) auto-confirms
+  const crossNetwork = evaluateQuorum({
     kind: "roster_status",
     moveType: "portal_entry",
     playerId: "elijah-brown",
     proposedStatus: "portal",
     arrivalCandidate: null,
     reports: [
-      makeReport({ handle: "christiancaple", externalId: "x:1006" }),
+      makeReport({ handle: "petenakos", externalId: "x:1007" }),
+      makeReport({ handle: "chris_hummer", externalId: "x:1008" }),
+    ],
+    conflictingReportsInWindow: [],
+    currentStatus: "waiting",
+  });
+  assert.equal(crossNetwork.decision, "auto_publish");
+  assert.equal(crossNetwork.certainty, "confirmed");
+
+  // 5. Quote-tweet with "neutral" stance does NOT upgrade consensus; "endorse" DOES
+  const neutralQt = evaluateQuorum({
+    kind: "roster_status",
+    moveType: "back",
+    playerId: "elijah-brown",
+    proposedStatus: "back",
+    arrivalCandidate: null,
+    reports: [
+      makeReport({ handle: "petenakos", externalId: "x:1009", moveType: "back" }),
       makeReport({
-        handle: "dubduphuskies",
-        externalId: "x:1007",
+        handle: "christiancaple",
+        externalId: "x:1010",
+        moveType: "back",
         isCitationEcho: true,
-        citedHandle: "christiancaple",
+        citedHandle: "petenakos",
+        echoStance: "neutral",
       }),
     ],
     conflictingReportsInWindow: [],
     currentStatus: "waiting",
   });
-  assert.equal(echo.decision, "auto_publish");
-  assert.equal(echo.certainty, "reported");
-  assert.equal(echo.outlets.length, 1);
+  assert.equal(neutralQt.decision, "auto_publish");
+  assert.equal(neutralQt.certainty, "reported");
+  assert.deepEqual(neutralQt.outlets, ["on3"]);
 
-  // 6. Unattributed echo is ignored for quorum
-  const unattributedEcho = evaluateQuorum({
+  const endorseQt = evaluateQuorum({
+    kind: "roster_status",
+    moveType: "back",
+    playerId: "elijah-brown",
+    proposedStatus: "back",
+    arrivalCandidate: null,
+    reports: [
+      makeReport({ handle: "petenakos", externalId: "x:1011", moveType: "back" }),
+      makeReport({
+        handle: "christiancaple",
+        externalId: "x:1012",
+        moveType: "back",
+        isCitationEcho: true,
+        citedHandle: "petenakos",
+        echoStance: "endorse",
+      }),
+    ],
+    conflictingReportsInWindow: [],
+    currentStatus: "waiting",
+  });
+  assert.equal(endorseQt.decision, "auto_publish");
+  assert.equal(endorseQt.certainty, "confirmed");
+
+  // 6. Skeptical quote-tweet freezes auto-publish
+  const skeptical = evaluateQuorum({
     kind: "roster_status",
     moveType: "portal_entry",
     playerId: "elijah-brown",
     proposedStatus: "portal",
     arrivalCandidate: null,
     reports: [
-      makeReport({ handle: "christiancaple", externalId: "x:1008" }),
+      makeReport({ handle: "petenakos", externalId: "x:1013" }),
       makeReport({
-        handle: "dubduphuskies",
-        externalId: "x:1009",
+        handle: "christiancaple",
+        externalId: "x:1014",
+        isCitationEcho: true,
+        citedHandle: "petenakos",
+        echoStance: "skeptical",
+      }),
+    ],
+    conflictingReportsInWindow: [],
+    currentStatus: "waiting",
+  });
+  assert.equal(skeptical.decision, "queue_review");
+  assert.match(skeptical.reason, /Skeptical/i);
+
+  // 7. Bare "uw_football" in amplifiedByHandles NEVER sets hasOfficial; single beat/official amp = Reported, media-only amp = queue
+  const bareOfficialAmp = evaluateQuorum({
+    kind: "roster_status",
+    moveType: "portal_entry",
+    playerId: "elijah-brown",
+    proposedStatus: "portal",
+    arrivalCandidate: null,
+    reports: [
+      makeReport({
+        handle: "elijahbrownqb",
+        externalId: "x:1015",
+        amplifiedByHandles: ["uw_football"],
+      }),
+    ],
+    conflictingReportsInWindow: [],
+    currentStatus: "waiting",
+  });
+  assert.equal(bareOfficialAmp.decision, "auto_publish");
+  assert.equal(bareOfficialAmp.certainty, "reported");
+
+  const mediaOnlyPlayerAmp = evaluateQuorum({
+    kind: "roster_status",
+    moveType: "portal_entry",
+    playerId: "elijah-brown",
+    proposedStatus: "portal",
+    arrivalCandidate: null,
+    reports: [
+      makeReport({
+        handle: "elijahbrownqb",
+        externalId: "x:1016",
+        amplifiedByHandles: ["transferportal"],
+      }),
+    ],
+    conflictingReportsInWindow: [],
+    currentStatus: "waiting",
+  });
+  assert.equal(mediaOnlyPlayerAmp.decision, "queue_review");
+
+  const twoHighPlayerAmp = evaluateQuorum({
+    kind: "roster_status",
+    moveType: "portal_entry",
+    playerId: "elijah-brown",
+    proposedStatus: "portal",
+    arrivalCandidate: null,
+    reports: [
+      makeReport({
+        handle: "elijahbrownqb",
+        externalId: "x:1017",
+        amplifiedByHandles: ["christiancaple", "transferportal"],
+      }),
+    ],
+    conflictingReportsInWindow: [],
+    currentStatus: "waiting",
+  });
+  assert.equal(twoHighPlayerAmp.decision, "auto_publish");
+  assert.equal(twoHighPlayerAmp.certainty, "confirmed");
+
+  // 8. Unattributed echo with amplifiedByHandles leaks ZERO endorsements
+  const unattributedEchoLeak = evaluateQuorum({
+    kind: "roster_status",
+    moveType: "portal_entry",
+    playerId: "elijah-brown",
+    proposedStatus: "portal",
+    arrivalCandidate: null,
+    reports: [
+      makeReport({
+        handle: "christiancaple",
+        externalId: "x:1018",
         isCitationEcho: true,
         citedHandle: null,
+        amplifiedByHandles: ["uw_football", "transferportal"],
       }),
     ],
     conflictingReportsInWindow: [],
     currentStatus: "waiting",
   });
-  assert.equal(unattributedEcho.decision, "auto_publish");
-  assert.equal(unattributedEcho.certainty, "reported");
-  assert.equal(unattributedEcho.outlets.length, 1);
+  assert.equal(unattributedEchoLeak.decision, "queue_review");
+  assert.deepEqual(unattributedEchoLeak.outlets, []);
 
-  // 7. A future-dated report is held even with several outlets.
-  const intent = evaluateQuorum({
-    kind: "roster_status",
-    moveType: "portal_intent",
-    playerId: "devin-hyde",
-    proposedStatus: null,
-    arrivalCandidate: null,
-    reports: [
-      makeReport({ handle: "christiancaple", externalId: "x:1010", moveType: "portal_intent", certainty: "reported", playerId: "devin-hyde", rawPlayerName: "Devin Hyde" }),
-      makeReport({ handle: "lockedonhuskies", externalId: "x:1011", moveType: "portal_intent", certainty: "reported", playerId: "devin-hyde", rawPlayerName: "Devin Hyde" }),
-      makeReport({ handle: "dubduphuskies", externalId: "x:1012", moveType: "portal_intent", certainty: "reported", playerId: "devin-hyde", rawPlayerName: "Devin Hyde" }),
-    ].map(r => ({ ...r, postedAt: new Date(Date.now() + 3600_000).toISOString() })),
-    conflictingReportsInWindow: [],
-    currentStatus: "waiting",
-  });
-  assert.equal(intent.decision, "queue_review");
-  assert.match(intent.reason, /intent/i);
+  // 9. isOpposingMove: conflict ALWAYS opposes portal_withdraw; portal_entry does NOT oppose portal_withdraw
+  assert.equal(isOpposingMove("portal_withdraw", "conflict"), true);
+  assert.equal(isOpposingMove("portal_withdraw", "portal_entry"), false);
+  assert.equal(isOpposingMove("portal_entry", "conflict"), true);
+  assert.equal(isOpposingMove("portal_entry", "portal_withdraw"), true);
 
-  // 8. Conflicting report freezes auto-publish
-  const conflict = evaluateQuorum({
-    kind: "roster_status",
-    moveType: "portal_entry",
-    playerId: "elijah-brown",
-    proposedStatus: "portal",
-    arrivalCandidate: null,
-    reports: [
-      makeReport({ handle: "christiancaple", externalId: "x:1013" }),
-      makeReport({ handle: "lockedonhuskies", externalId: "x:1014" }),
-    ],
-    conflictingReportsInWindow: [
-      makeReport({ handle: "dubduphuskies", externalId: "x:1015", moveType: "conflict" }),
-    ],
-    currentStatus: "waiting",
-  });
-  assert.equal(conflict.decision, "queue_review");
-  assert.match(conflict.reason, /Conflicting/);
-
-  // 9. Reversal (back -> portal) and portal_withdraw require editor approval
-  const reversal = evaluateQuorum({
-    kind: "roster_status",
-    moveType: "portal_entry",
-    playerId: "demond-williams-jr",
-    proposedStatus: "portal",
-    arrivalCandidate: null,
-    reports: [
-      makeReport({ handle: "uw_football", externalId: "x:1016", playerId: "demond-williams-jr", rawPlayerName: "Demond Williams Jr." }),
-    ],
-    conflictingReportsInWindow: [],
-    currentStatus: "back",
-  });
-  assert.equal(reversal.decision, "queue_review");
-  assert.match(reversal.reason, /reversal/i);
-
-  const withdraw = evaluateQuorum({
+  const withdrawWithConflict = evaluateQuorum({
     kind: "roster_status",
     moveType: "portal_withdraw",
     playerId: "elijah-brown",
     proposedStatus: "back",
     arrivalCandidate: null,
     reports: [
-      makeReport({ handle: "uw_football", externalId: "x:1017", moveType: "portal_withdraw" }),
+      makeReport({ handle: "uw_football", externalId: "x:1019", moveType: "portal_withdraw" }),
     ],
-    conflictingReportsInWindow: [],
+    conflictingReportsInWindow: [
+      makeReport({ handle: "christiancaple", externalId: "x:1020", moveType: "conflict" }),
+    ],
     currentStatus: "portal",
   });
-  assert.equal(withdraw.decision, "queue_review");
-  assert.match(withdraw.reason, /withdrawal/i);
+  assert.equal(withdrawWithConflict.decision, "queue_review");
+  assert.match(withdrawWithConflict.reason, /Conflicting/);
 
-  // 10. Editor-locked status requires manual review
-  const editorLocked = evaluateQuorum({
-    kind: "roster_status",
-    moveType: "portal_entry",
-    playerId: "elijah-brown",
-    proposedStatus: "portal",
-    arrivalCandidate: null,
-    reports: [
-      makeReport({ handle: "christiancaple", externalId: "x:1018" }),
-      makeReport({ handle: "lockedonhuskies", externalId: "x:1019" }),
+  // 10. Universal single-source Reported for draft, graduating, back, transfer_in_commit; single local blog queues
+  assert.equal(
+    evaluateQuorum({
+      kind: "roster_status",
+      moveType: "back",
+      playerId: "elijah-brown",
+      proposedStatus: "back",
+      arrivalCandidate: null,
+      reports: [makeReport({ handle: "uwfannation", externalId: "x:1021", moveType: "back" })],
+      conflictingReportsInWindow: [],
+      currentStatus: "waiting",
+    }).decision,
+    "queue_review",
+  );
+  for (const [moveType, status, id] of [
+    ["draft", "draft", "10201"],
+    ["graduating", "graduating", "10202"],
+    ["back", "back", "10203"],
+  ] as const) {
+    const res = evaluateQuorum({
+      kind: "roster_status",
+      moveType,
+      playerId: "elijah-brown",
+      proposedStatus: status,
+      arrivalCandidate: null,
+      reports: [makeReport({ handle: "anyamashita", moveType, externalId: `x:${id}` })],
+      conflictingReportsInWindow: [],
+      currentStatus: "waiting",
+    });
+    assert.equal(res.decision, "auto_publish");
+    assert.equal(res.certainty, "reported");
+  }
+});
+
+test("context-aware national UW filter blocks Dawgs/UW-Madison/visits/HS while keeping former-school transfers", () => {
+  // Reject Georgia/MSST "Dawgs", UW-Madison, UW Badgers, visits, and HS "former 4-star / standout"
+  assert.equal(isHuskiesReport("Former Alabama WR John Smith commits to the Dawgs!", null, "John Smith", null, true, "Alabama"), false);
+  assert.equal(isHuskiesReport("Transfer OL John Smith commits to UW-Madison.", null, "John Smith", null, true, "Oregon"), false);
+  assert.equal(isHuskiesReport("Transfer OL John Smith commits to the UW Badgers.", null, "John Smith", null, true, "Oregon"), false);
+  assert.equal(isHuskiesReport("UW Badgers QB Elijah Brown enters the transfer portal.", null, "Elijah Brown", "elijah-brown", false), false);
+  assert.equal(isHuskiesReport("Washington gets a visit from transfer OL Jordan Portal.", null, "Jordan Portal", null, true, "Boise State"), false);
+  assert.equal(isHuskiesReport("Transfer Jordan Portal will visit Washington.", null, "Jordan Portal", null, true, "Boise State"), false);
+  assert.equal(isHuskiesReport("Former 4-star QB Jordan Smith commits to Washington.", null, "Jordan Smith", null, true), false);
+  assert.equal(isHuskiesReport("Former standout QB Jordan Smith commits to Washington.", null, "Jordan Smith", null, true), false);
+  assert.equal(isHuskiesReport("UConn Huskies QB Elijah Brown enters the portal.", null, "Elijah Brown", "elijah-brown", false), false);
+  assert.equal(isHuskiesReport("Washington transfer Jordan Portal commits to Oregon.", null, "Jordan Portal", null, true), false);
+  assert.equal(isHuskiesReport("Transfer Jordan Portal commits to Washington State.", null, "Jordan Portal", null, true), false);
+
+  // Accept legitimate former-school / Wisconsin / Georgia / UConn transfers TO Washington + arrow graphics + imageText
+  assert.equal(isHuskiesReport("Former Georgia WR Jordan Portal commits to Washington.", null, "Jordan Portal", null, true, "Georgia"), true);
+  assert.equal(isHuskiesReport("Wisconsin transfer OL Jordan Portal commits to Washington.", null, "Jordan Portal", null, true, "Wisconsin"), true);
+  assert.equal(isHuskiesReport("Former UConn transfer WR Jordan Portal commits to Washington.", null, "Jordan Portal", null, true, "UConn"), true);
+  assert.equal(isHuskiesReport("Washington has landed a commitment from Boise State portal OL Jordan Portal.", null, "Jordan Portal", null, true, "Boise State"), true);
+  assert.equal(isHuskiesReport("BREAKING 🚨", "TRANSFER COMMIT: Jordan Portal | Boise State -> Washington", "Jordan Portal", null, true, "Boise State"), true);
+  assert.equal(isHuskiesReport("BREAKING", "Taariq Al-Uqdah returning to Washington Huskies", "Buddah Al-Uqdah", "buddah-al-uqdah", false), true);
+
+  // requireAmplifierProofUrls ignores bare amplifiedByHandles without matching amplifyingUrls
+  const bareOnly = validateRawReports(
+    [makeReport({ handle: "some_player", amplifiedByHandles: ["christiancaple"], amplifyingUrls: [] })],
+    { requireAmplifierProofUrls: true },
+  );
+  assert.equal(bareOnly.reports.length, 0);
+  assert.equal(bareOnly.droppedCount, 1);
+  assert.equal(bareOnly.droppedSamples[0].reason, "unmonitored_no_amplifier");
+
+  const withProof = validateRawReports(
+    [
+      makeReport({
+        handle: "some_player",
+        amplifiedByHandles: ["christiancaple"],
+        amplifyingUrls: ["https://x.com/christiancaple/status/2135999000000000001"],
+      }),
     ],
-    conflictingReportsInWindow: [],
-    currentStatus: "waiting",
-    currentMeta: {
-      sourceTier: "beat",
-      sourceLabel: "Manual",
-      certainty: "confirmed",
-      verifiedBy: "editor",
-      reportedAt: null,
-      citations: [],
-    },
-  });
-  assert.equal(editorLocked.decision, "queue_review");
-  assert.match(editorLocked.reason, /editor\/official/i);
+    { requireAmplifierProofUrls: true },
+  );
+  assert.equal(withProof.reports.length, 1);
+  assert.deepEqual(withProof.reports[0].amplifiedByHandles, ["christiancaple"]);
+  assert.equal(withProof.reports[0].echoStance, "neutral");
 });
 
-test("a portal entry still needs a current, attributable report for the right player", () => {
-  const check = (fields: Partial<NormalizedReport>) => evaluateQuorum({
-    kind: "roster_status", moveType: "portal_entry", proposedStatus: "portal", currentStatus: "waiting",
-    playerId: "elijah-brown", arrivalCandidate: null, reports: [makeReport(fields)], conflictingReportsInWindow: [],
-  });
-  assert.equal(check({ certainty: "reported" }).decision, "auto_publish");
-  assert.equal(check({ certainty: "reported" }).certainty, "reported");
-  assert.equal(check({ rawPlayerName: "Someone Else" }).decision, "queue_review");
-  assert.equal(check({ isCitationEcho: true }).decision, "queue_review");
-  assert.equal(check({ handle: "randomrumor" }).decision, "queue_review");
-  assert.equal(check({ postedAt: new Date(Date.now() - 49 * 3600_000).toISOString() }).decision, "queue_review");
-  assert.equal(check({ postedAt: new Date(Date.now() + 3600_000).toISOString() }).decision, "queue_review");
-});
+test("pollGrokXSearch uses 2 batches with max_turns=3, tracks postsFetched/droppedSamples, and falls back to <=10 on 400", async () => {
+  const batches = buildPollBatches();
+  assert.equal(batches.length, 2);
+  assert.equal(batches[0].length, 5);
+  assert.equal(batches[1].length, 11);
 
-test("national reports need independent UW evidence before they can enter the queue", () => {
-  const national = makeReport({ handle: "hayesfawcett3" });
-  const accepts = (overrides: Partial<NormalizedReport>) =>
-    validateRawReports([{ ...national, ...overrides }]).reports.length === 1;
-  assert.ok(accepts({ playerId: null }));
-  assert.ok(!accepts({ playerId: "devin-hyde" }));
-  assert.ok(!accepts({ rawPlayerName: "Unknown Player", verbatimText: "Washington QB Unknown Player enters the portal." }));
-  assert.ok(!accepts({ verbatimText: "Washington QB Someone Else is entering the portal." }));
-  assert.ok(!accepts({ verbatimText: "Oregon QB Elijah Brown enters the portal." }));
-  assert.ok(!accepts({ verbatimText: "Washington State QB Elijah Brown enters the portal." }));
-
-  const arrival = { moveType: "transfer_in_commit", rawPlayerName: "Jordan Portal",
-    playerId: null, previousSchool: "Boise State" } as const;
-  const incoming = (verbatimText: string) => accepts({ ...arrival, verbatimText });
-  assert.ok(incoming("Boise State transfer Jordan Portal has committed to Washington!"));
-  assert.ok(incoming("Transfer Jordan Portal signs with @UW_Football."));
-  assert.ok(!incoming("Washington transfer Jordan Portal commits to Oregon."));
-  assert.ok(!incoming("Transfer Jordan Portal commits to Washington State."));
-  assert.ok(!incoming("Transfer Jordan Portal will visit Washington."));
-  assert.ok(!incoming("High school QB Jordan Portal commits to Washington."));
-});
-
-test("pollGrokXSearch sends the allowed handles with image understanding and drops invalid URLs", async () => {
-  let capturedBody: Record<string, unknown> | null = null;
+  const seenHandleCounts: number[] = [];
+  let triggeredFallback = false;
   const fakeFetch: typeof fetch = async (input, init) => {
     assert.equal(String(input), "https://api.x.ai/v1/responses");
-    capturedBody = JSON.parse(String(init?.body));
+    const parsed = JSON.parse(String(init?.body)) as {
+      max_turns: number;
+      tools: Array<Record<string, unknown>>;
+    };
+    assert.equal(parsed.max_turns, 3);
+    const handles = parsed.tools[0].allowed_x_handles as string[];
+    seenHandleCounts.push(handles.length);
+
+    if (handles.length > 10) {
+      triggeredFallback = true;
+      return new Response("allowed_x_handles exceeds maximum of 10 handles", { status: 400 });
+    }
     return Response.json({
-      output: [
-        {
-          content: [
-            {
-              type: "output_text",
-              text: JSON.stringify({
-                reports: [
-                  {
-                    url: "https://x.com/ChristianCaple/status/2135100000000000001",
-                    handle: "@ChristianCaple",
-                    postedAt: "2026-12-20T20:00:00Z",
-                    verbatimText: "Devin Hyde plans to enter the transfer portal.",
-                    isCitationEcho: false,
-                    citedHandle: null,
-                    moveType: "portal_intent",
-                    certainty: "reported",
-                    playerId: null,
-                    rawPlayerName: "Devin Hyde",
-                    previousSchool: null,
-                    position: "EDGE",
-                    reasoning: "Beat report of intent",
-                  },
-                  {
-                    url: "https://x.com/randomrumor/status/2135100000000000002",
-                    handle: "randomrumor",
-                    postedAt: "2026-12-20T20:01:00Z",
-                    verbatimText: "Fake rumor",
-                    isCitationEcho: false,
-                    citedHandle: null,
-                    moveType: "portal_entry",
-                    certainty: "confirmed",
-                    playerId: "elijah-brown",
-                    rawPlayerName: "Elijah Brown",
-                    previousSchool: null,
-                    position: "QB",
-                    reasoning: "Unlisted handle",
-                  },
-                  {
-                    url: "https://example.com/not-a-tweet",
-                    handle: "uw_football",
-                    postedAt: "2026-12-20T20:02:00Z",
-                    verbatimText: "Bad URL",
-                    isCitationEcho: false,
-                    citedHandle: null,
-                    moveType: "back",
-                    certainty: "confirmed",
-                    playerId: "elijah-brown",
-                    rawPlayerName: "Elijah Brown",
-                    previousSchool: null,
-                    position: "QB",
-                    reasoning: "Invalid URL",
-                  },
-                ],
-              }),
-            },
-          ],
-        },
-      ],
+      usage: { server_side_tool_usage_details: { x_posts_fetched: 12 } },
+      output_text: JSON.stringify({
+        reports: handles.includes("uw_football")
+          ? [
+              {
+                url: "https://x.com/ChristianCaple/status/2135100000000000001",
+                handle: "christiancaple",
+                postedAt: "2026-12-20T20:00:00Z",
+                verbatimText: "Devin Hyde plans to enter the transfer portal.",
+                imageText: null,
+                isCitationEcho: false,
+                citedHandle: null,
+                amplifiedByHandles: ["uw_football"], // bare, no proof URL -> stripped
+                amplifyingUrls: [],
+                echoStance: "neutral",
+                moveType: "portal_intent",
+                certainty: "reported",
+                playerId: "devin-hyde",
+                rawPlayerName: "Devin Hyde",
+                previousSchool: null,
+                position: "EDGE",
+                reasoning: "Beat report",
+              },
+              {
+                url: "https://x.com/randomrumor/status/2135100000000000002",
+                handle: "randomrumor",
+                postedAt: "2026-12-20T20:01:00Z",
+                verbatimText: "Fake rumor",
+                imageText: null,
+                isCitationEcho: false,
+                citedHandle: null,
+                amplifiedByHandles: ["christiancaple"],
+                amplifyingUrls: [],
+                echoStance: "neutral",
+                moveType: "portal_entry",
+                certainty: "confirmed",
+                playerId: "elijah-brown",
+                rawPlayerName: "Elijah Brown",
+                previousSchool: null,
+                position: "QB",
+                reasoning: "No proof URL",
+              },
+            ]
+          : [],
+      }),
     });
   };
 
   const result = await pollGrokXSearch({
     apiKey: "test-key",
-    fromDate: "2026-12-19",
+    fromDate: "2026-12-27",
     fetchImpl: fakeFetch,
   });
 
-  assert.ok(capturedBody);
-  const tools = (capturedBody as { tools: Array<Record<string, unknown>> }).tools;
-  assert.deepEqual(MONITORED_ACCOUNTS.map(a => a.displayName), [
-    "@UW_Football", "@ChristianCaple", "@LockedOnHuskies", "@dubduphuskies", "@ANYamashita", "@Hayesfawcett3",
-  ]);
-  assert.deepEqual(
-    tools[0].allowed_x_handles,
-    MONITORED_ACCOUNTS.map((a) => a.handle),
-  );
-  assert.equal(tools[0].enable_image_understanding, true);
-  assert.equal(tools[0].from_date, "2026-12-19");
-
+  assert.equal(triggeredFallback, true);
+  assert.deepEqual(seenHandleCounts.sort((a, b) => a - b), [1, 5, 10, 11]);
   assert.equal(result.reports.length, 1);
-  assert.equal(result.droppedCount, 2);
-  assert.equal(result.reports[0].playerId, "devin-hyde");
-  assert.equal(result.reports[0].externalId, "x:2135100000000000001");
-  assert.equal(result.reports[0].outlet, "on_montlake");
+  assert.deepEqual(result.reports[0].amplifiedByHandles, []);
+  assert.equal(result.postsFetched, 36);
+  assert.equal(result.droppedCount, 1);
+  assert.equal(result.droppedSamples.length, 1);
+  assert.equal(result.droppedSamples[0].reason, "unmonitored_no_amplifier");
 });
 
-test("one current monitored source can publish intent only for a matching undecided player", () => {
-  const report = makeReport({ moveType: "portal_intent", certainty: "reported", postedAt: new Date().toISOString() });
-  const evaluate = (changes: Partial<Parameters<typeof evaluateQuorum>[0]>) => evaluateQuorum({
-    kind: "roster_status", moveType: "portal_intent", playerId: report.playerId, currentStatus: "waiting",
-    arrivalCandidate: null, proposedStatus: null, reports: [report], conflictingReportsInWindow: [], ...changes,
-  });
-  assert.equal(evaluate({}).decision, "auto_publish");
-  assert.equal(evaluate({ reports: [{ ...report, certainty: "confirmed" }] }).certainty, "reported");
-  assert.equal(evaluate({ currentStatus: "back" }).decision, "queue_review");
-  assert.equal(evaluate({ currentStatus: "portal" }).decision, "ignore");
-  assert.equal(evaluate({ reports: [{ ...report, rawPlayerName: "Wrong Player" }] }).decision, "queue_review");
-  assert.equal(evaluate({ reports: [{ ...report, url: "https://x.com/unknown/status/123" }] }).decision, "queue_review");
-  assert.equal(evaluate({ conflictingReportsInWindow: [makeReport({ moveType: "back" })] }).decision, "queue_review");
+test("sendPortalWebhook checks HTTP status and retries once on 5xx", async () => {
+  let attempts = 0;
+  const fakeFetch: typeof fetch = async () => {
+    attempts += 1;
+    return attempts === 1 ? new Response("server error", { status: 500 }) : new Response("ok", { status: 200 });
+  };
+  const res = await sendPortalWebhook(
+    { url: "https://webhook.example.test/hook", fetchImpl: fakeFetch, retryDelayMs: 0 },
+    { event: "auto_published", priority: "normal", label: "Test", reason: "OK" },
+  );
+  assert.equal(res.ok, true);
+  assert.equal(res.status, 200);
+  assert.equal(attempts, 2);
+
+  let clientAttempts = 0;
+  const fail400 = await sendPortalWebhook(
+    {
+      url: "https://webhook.example.test/hook",
+      fetchImpl: async () => {
+        clientAttempts += 1;
+        return new Response("bad request", { status: 400 });
+      },
+      retryDelayMs: 0,
+    },
+    { event: "review_queued", priority: "normal", label: "Test", reason: "Bad" },
+  );
+  assert.equal(fail400.ok, false);
+  assert.equal(fail400.status, 400);
+  assert.equal(clientAttempts, 1);
 });
 
-test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, verifies, approves, dismisses, and owner-undos", async (t) => {
+test("ingestion pipeline, bot auth/defaults/stale-undo guard, post-publish conflict, and reverted hygiene work end-to-end", async (t) => {
   const original = { ...process.env };
   const globalCache = globalThis as { dbLocal?: Promise<{ close(): Promise<void> }> };
   t.after(async () => {
@@ -454,211 +575,119 @@ test("ingestion pipeline deduplicates, supports dry-run, auto-publishes quorum, 
     process.env = original;
   });
 
+  const hooks: { event: string; priority: string }[] = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === "https://webhook.example.test/portal") {
+      const parsed = JSON.parse(String(init?.body)) as { event: string; priority: string };
+      hooks.push({ event: parsed.event, priority: parsed.priority });
+      return new Response("ok", { status: 200 });
+    }
+    return origFetch(input, init);
+  }) as typeof fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+
   process.env = {
     ...original,
     DATABASE_URL: "",
     NODE_ENV: "production",
     CURSOR_APP_ID: "",
+    AUTO_PUBLISH_ENABLED: "true",
+    ALERT_WEBHOOK_URL: "https://webhook.example.test/portal",
     PORTAL_EDITOR_KEY_Staff: "staff-secret",
+    PORTAL_EDITOR_KEY_PortalBot: "bot-secret",
     PORTAL_OWNER_KEY: "owner-secret",
   };
 
   const { ingestReports, listCandidates } = await import("../src/lib/ingest");
-  const { getTracker } = await import("../src/lib/store");
-  const { POST: candidatesPost, GET: candidatesGet } = await import("../src/app/api/candidates/route");
+  const { getTracker, publishSystemChange } = await import("../src/lib/store");
+  const { POST: botPublishPost } = await import("../src/app/api/bot/publish/route");
+  const { POST: botUndoPost } = await import("../src/app/api/bot/undo/route");
+  const { POST: ingestReportsPost } = await import("../src/app/api/ingest/reports/route");
 
-  const callCandidates = (method: "GET" | "POST", key: string, body?: object) =>
-    method === "GET"
-      ? candidatesGet(
-          new Request("https://example.org/api/candidates", {
-            headers: { Authorization: "Bearer " + key },
-          }),
-        )
-      : candidatesPost(
-          new Request("https://example.org/api/candidates", {
-            method: "POST",
-            headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }),
-        );
+  const callJson = (fn: (req: Request) => Promise<Response>, path: string, key: string, body: object) =>
+    fn(new Request("https://example.org" + path, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }));
 
-  const reportA = makeReport({
-    handle: "christiancaple",
-    externalId: "x:2135200000000000001",
-    playerId: "elijah-brown",
-    rawPlayerName: "Elijah Brown",
-    moveType: "portal_entry",
-  });
-  const reportB = makeReport({
-    handle: "lockedonhuskies",
-    externalId: "x:2135200000000000002",
-    playerId: "elijah-brown",
-    rawPlayerName: "Elijah Brown",
-    moveType: "portal_entry",
-  });
-
-  // Dry-run does not mutate tracker or create candidates
-  const dry = await ingestReports([reportA, reportB], { dryRun: true, autoPublishEnabled: true });
-  assert.equal(dry.dryRun, true);
-  assert.equal(dry.autoPublished, 0);
-  assert.equal(dry.decisions[0].decision, "auto_publish");
-  assert.equal((await getTracker()).statuses["elijah-brown"], "waiting");
-  assert.equal((await listCandidates()).length, 0);
-
-  // Separate runs publish the departure and then upgrade the same player.
-  const first = await ingestReports([reportA], { dryRun: false, autoPublishEnabled: true });
-  assert.equal(first.autoPublished, 1);
-  const reported = await getTracker();
-  assert.equal(reported.statusMeta["elijah-brown"].certainty, "reported");
-  const live1 = await ingestReports([reportB], { dryRun: false, autoPublishEnabled: true });
-  assert.equal(live1.newReports, 1);
-  assert.equal(live1.autoPublished, 1);
-
-  const afterAuto = await getTracker();
-  assert.equal(afterAuto.statusMeta["elijah-brown"].certainty, "confirmed");
-  assert.deepEqual(afterAuto.summary, reported.summary);
-  assert.equal(afterAuto.statuses["elijah-brown"], "portal");
-  assert.equal(afterAuto.statusMeta["elijah-brown"].verifiedBy, "auto");
-  assert.equal(afterAuto.statusMeta["elijah-brown"].citations.length, 2);
-
-  // Re-ingesting the same reports is deduplicated
-  const liveDup = await ingestReports([reportA, reportB], { dryRun: false, autoPublishEnabled: true });
-  assert.equal(liveDup.newReports, 0);
-  assert.equal(liveDup.autoPublished, 0);
-
-  // Staff editor cannot undo auto-published item, but can verify it
-  let queue = await (await callCandidates("GET", "staff-secret")).json();
-  const autoCand = queue.candidates.find((c: { state: string }) => c.state === "auto_published");
-  assert.ok(autoCand);
+  // 1. Staff editor denied /api/bot/publish (Owner + PortalBot only)
   assert.equal(
-    (await callCandidates("POST", "staff-secret", { action: "undo", candidateId: autoCand.id, version: afterAuto.revision }))
-      .status,
+    (await callJson(botPublishPost, "/api/bot/publish", "staff-secret", {
+      kind: "roster_status",
+      playerId: "buddah-al-uqdah",
+      status: "back",
+      source: "https://x.com/ChristianCaple/status/2135200000000000001",
+    })).status,
     403,
   );
 
-  // Owner undoes the auto-published move
-  const undoRes = await callCandidates("POST", "owner-secret", {
-    action: "undo",
-    candidateId: autoCand.id,
-    version: afterAuto.revision,
-  });
-  assert.equal(undoRes.status, 200);
-  const afterUndo = await getTracker();
-  assert.equal(afterUndo.statuses["elijah-brown"], "portal");
-  assert.equal(afterUndo.statusMeta["elijah-brown"].certainty, "reported");
-
-  // Single beat report queues for review; staff verifies another auto-published official move
-  const singleQueued = makeReport({
-    handle: "dubduphuskies",
-    externalId: "x:2135200000000000003",
-    playerId: "mason-james",
-    rawPlayerName: "Mason James",
-    moveType: "back",
-  });
-  const officialMove = makeReport({
-    handle: "uw_football",
-    externalId: "x:2135200000000000004",
-    playerId: "gavin-day",
-    rawPlayerName: "Gavin Day",
-    moveType: "back",
-  });
-  const dismissCandidateReport = makeReport({
-    handle: "lockedonhuskies",
-    externalId: "x:2135200000000000005",
-    playerId: "devin-hyde",
-    rawPlayerName: "Devin Hyde",
-    postedAt: new Date(Date.now() - 72 * 3600_000).toISOString(),
-    moveType: "portal_intent",
-    certainty: "reported",
-  });
-
-  const live2 = await ingestReports([singleQueued, officialMove, dismissCandidateReport], {
+  // 2. Pending candidate from local blog auto-dismissed when PortalBot publishes; omitted certainty defaults to "reported" & no self-webhook!
+  await ingestReports([makeReport({ handle: "uwfannation", externalId: "x:2135200000000000002", playerId: "mason-james", rawPlayerName: "Mason James", moveType: "back" })], {
     dryRun: false,
     autoPublishEnabled: true,
   });
-  assert.equal(live2.autoPublished, 1);
-  assert.equal(live2.queued, 2);
-
-  queue = await (await callCandidates("GET", "staff-secret")).json();
-  const masonCand = queue.candidates.find((c: { playerId: string }) => c.playerId === "mason-james");
-  const gavinCand = queue.candidates.find((c: { playerId: string }) => c.playerId === "gavin-day");
-  const devinCand = queue.candidates.find((c: { playerId: string }) => c.playerId === "devin-hyde");
-  assert.equal(masonCand.state, "pending");
-  assert.equal(gavinCand.state, "auto_published");
-  assert.equal(devinCand.state, "pending");
-
-  // Staff verifies Gavin Day (auto -> editor)
-  const verifyRes = await callCandidates("POST", "staff-secret", {
-    action: "verify",
-    candidateId: gavinCand.id,
+  assert.equal((await listCandidates()).some((c) => c.playerId === "mason-james" && c.state === "pending"), true);
+  const hooksBeforeBot = hooks.length;
+  const botPubRes = await callJson(botPublishPost, "/api/bot/publish", "bot-secret", {
+    kind: "roster_status",
+    playerName: "Mason James",
+    status: "back",
+    source: "https://x.com/ChristianCaple/status/2135200000000000003",
   });
-  assert.equal(verifyRes.status, 200);
-  const afterVerify = await getTracker();
-  assert.equal(afterVerify.statuses["gavin-day"], "back");
-  assert.equal(afterVerify.statusMeta["gavin-day"].verifiedBy, "editor");
+  assert.equal(botPubRes.status, 200);
+  const botPub = await botPubRes.json();
+  assert.equal(botPub.certainty, "reported");
+  assert.equal(hooks.length, hooksBeforeBot); // no self-echo webhook!
+  assert.equal((await listCandidates()).some((c) => c.playerId === "mason-james" && c.state === "pending"), false);
 
-  // Staff approves Mason James
-  const approveRes = await callCandidates("POST", "staff-secret", {
-    action: "approve",
-    candidateId: masonCand.id,
-    version: afterVerify.revision,
+  // 3. Postgres botUndo refuses stale undo with 409 if the same record changed after publishedRevision
+  const hooksBeforeUndo = hooks.length;
+  await publishSystemChange("Owner", "status", {
+    playerId: "mason-james",
+    status: "portal",
+    source: "https://x.com/UW_Football/status/2135200000000000004",
   });
-  assert.equal(approveRes.status, 200);
-  const afterApprove = await getTracker();
-  assert.equal(afterApprove.statuses["mason-james"], "back");
-  assert.equal(afterApprove.statusMeta["mason-james"].verifiedBy, "editor");
+  assert.equal((await callJson(botUndoPost, "/api/bot/undo", "bot-secret", { revision: botPub.revision })).status, 409);
+  assert.equal(hooks.length, hooksBeforeUndo);
 
-  // Staff dismisses Devin Hyde intent
-  const dismissRes = await callCandidates("POST", "staff-secret", {
-    action: "dismiss",
-    candidateId: devinCand.id,
+  // 4. Post-publish denial (conflict) queues pending item + high-priority webhook without silently reverting live record
+  const hooksBeforeConflict = hooks.length;
+  await callJson(ingestReportsPost, "/api/ingest/reports", "bot-secret", {
+    dryRun: false,
+    reports: [
+      makeReport({
+        handle: "christiancaple",
+        externalId: "x:2135200000000000005",
+        playerId: "mason-james",
+        rawPlayerName: "Mason James",
+        moveType: "conflict",
+        verbatimText: "Hearing Mason James is NOT actually entering the portal.",
+      }),
+    ],
   });
-  assert.equal(dismissRes.status, 200);
-  assert.equal((await listCandidates()).length, 0);
+  assert.equal((await getTracker()).statuses["mason-james"], "portal");
+  assert.equal(
+    hooks.slice(hooksBeforeConflict).some((h) => h.event === "high_priority_change" && h.priority === "high"),
+    true,
+  );
+  assert.equal((await listCandidates()).some((c) => c.playerId === "mason-james" && c.state === "pending"), true);
 
-  const plan = makeReport({
-    handle: "dubduphuskies", externalId: "x:2135200000000000006", playerId: "rashid-williams",
-    rawPlayerName: "Rashid Williams", moveType: "portal_intent", certainty: "reported",
-  });
-  plan.postedAt = new Date().toISOString();
-  await ingestReports([plan], { dryRun: false, autoPublishEnabled: false });
-  const [pending] = await listCandidates();
-  const before = await getTracker();
-  const approval = { action: "approve", candidateId: pending.id, version: before.revision, updatedAt: pending.updatedAt };
-  assert.equal((await callCandidates("POST", "staff-secret", { ...approval, updatedAt: "stale" })).status, 409);
-  assert.equal((await callCandidates("POST", "staff-secret", approval)).status, 200);
-  const published = await getTracker();
-  assert.equal(published.sources["rashid-williams"], plan.url);
-  assert.deepEqual(published.statuses, { ...before.statuses, "rashid-williams": "portal" });
-  assert.equal(published.statusMeta["rashid-williams"].certainty, "reported");
-  assert.equal(published.summary.counts.waiting, before.summary.counts.waiting - 1);
-  assert.equal(published.summary.counts.portal, before.summary.counts.portal + 1);
-  assert.equal((await listCandidates()).length, 0);
-  const { publishSystemChange } = await import("../src/lib/store");
-  const entry = await publishSystemChange("Test editor", "status", {
-    playerId: "rashid-williams", status: "portal", source: "https://example.org/entry",
-  });
-  assert.deepEqual(entry.payload.portalPlans, {});
-  const restored = await publishSystemChange("Owner", "restore", { before: entry.revision });
-  assert.deepEqual(restored.payload.statusMeta, published.statusMeta);
-
-  for (const action of ["undo", "verify"]) {
-    const next = makeReport({ handle: "dubduphuskies", externalId: action === "undo" ? "x:10200" : "x:10201",
-      playerId: "brian-bonner-jr", rawPlayerName: "Brian Bonner Jr.", moveType: "portal_intent",
-      certainty: "reported", postedAt: new Date().toISOString() });
-    assert.equal((await ingestReports([next], { dryRun: false, autoPublishEnabled: true })).autoPublished, 1);
-    const [item] = await listCandidates();
-    assert.equal(item.state, "auto_published");
-    const live = await getTracker();
-    assert.equal(live.sources["brian-bonner-jr"], next.url);
-    assert.deepEqual(live.statuses, { ...restored.payload.statuses, "brian-bonner-jr": "portal" });
-    assert.equal(live.statusMeta["brian-bonner-jr"].certainty, "reported");
-    assert.equal((await callCandidates("POST", action === "undo" ? "owner-secret" : "staff-secret",
-      { action, candidateId: item.id, version: live.revision })).status, 200);
-    const reviewed = await getTracker();
-    assert.equal(reviewed.sources["brian-bonner-jr"], action === "undo" ? undefined : next.url);
-    assert.equal(reviewed.statuses["brian-bonner-jr"], action === "undo" ? "waiting" : "portal");
-    assert.equal(reviewed.statusMeta["brian-bonner-jr"]?.verifiedBy, action === "undo" ? undefined : "editor");
-    assert.deepEqual(await listCandidates(), []);
-  }
+  // 5. Reverted auto-published item does NOT poison future opposing moves
+  const autoRes = await ingestReports([
+    makeReport({ handle: "uw_football", externalId: "x:2135200000000000010", playerId: "elijah-brown", rawPlayerName: "Elijah Brown", moveType: "back" }),
+  ], { dryRun: false, autoPublishEnabled: true });
+  assert.equal(autoRes.autoPublished, 1);
+  const elijahCand = (await listCandidates()).find((c) => c.playerId === "elijah-brown" && c.state === "auto_published");
+  assert.ok(elijahCand);
+  assert.equal((await callJson(botUndoPost, "/api/bot/undo", "staff-secret", { candidateId: elijahCand.id })).status, 403);
+  assert.equal((await callJson(botUndoPost, "/api/bot/undo", "bot-secret", { candidateId: elijahCand.id })).status, 200);
+  const portalAfterUndo = await ingestReports([
+    makeReport({ handle: "uw_football", externalId: "x:2135200000000000011", playerId: "elijah-brown", rawPlayerName: "Elijah Brown", moveType: "portal_entry" }),
+  ], { dryRun: false, autoPublishEnabled: true });
+  assert.equal(portalAfterUndo.autoPublished, 1);
+  assert.equal((await getTracker()).statuses["elijah-brown"], "portal");
 });

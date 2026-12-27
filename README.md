@@ -52,27 +52,30 @@ GitHub's `production` environment is restricted to `main`. Only the publish step
 
 The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installed on the live database. Apply it to a new empty D1 database when provisioning a separate environment and change the binding accordingly. The integration test creates an isolated database in Miniflare and exercises concurrent changes, sources, permissions, transfer edits, resets and restoration. The Next.js PostgreSQL migrations do not apply to D1.
 
-## Automated X monitoring (Grok quorum)
+## Automated X monitoring (Grok quorum & Portal Bot)
 
-The Cloudflare Worker and Next.js API share the account list in `src/lib/sources.ts`. They monitor `@UW_Football` (official), `@ChristianCaple`, `@LockedOnHuskies`, `@dubduphuskies`, `@ANYamashita` and `@Hayesfawcett3`. A confirmed move requires an official `@UW_Football` confirmation or two independent outlets. Withdrawals, conflicts, reversals and changes to editor-verified records require review.
+The Cloudflare Worker and Next.js API share the 16-account list in `src/lib/sources.ts` (5 UW-specific accounts plus 11 national/regional accounts grouped under `on3`, `247_cbs`, and `espn` so same-network accounts count as one outlet):
 
-For national reports from `@Hayesfawcett3`, the post text must identify the player and UW. Roster moves must match the UW directory by name. Incoming college transfers need explicit transfer language and UW as the destination. Ambiguous posts are dropped before review. Changing an external bot's watchlist does not change the site's search. A POST to `/api/ingest` starts a separate search and returns per-player `decisions` for new items. An empty list means no new decision was returned.
+- **UW-specific:** `@UW_Football` (official), `@ChristianCaple` (On Montlake), `@ANYamashita` (Seattle Times), `@UWFanNation` (SI Huskies), `@UWHuskiesWire` (UW Huskies Wire)
+- **National/regional (UW filter required):** `@TransferPortal`, `@PeteNakos`, `@walexander`, `@Hayesfawcett3`, `@BrandonHuffman` (`on3`); `@247SportsPortal`, `@mzenitz`, `@chris_hummer`, `@CfbRalb` (`247_cbs`); `@max_olson`, `@PeteThamel` (`espn`)
 
-With auto-publishing on, one monitored account reporting either intent or entry can trigger a **Reported** portal departure for a matching Waiting player on the full roster. The report must be within 48 hours and pass the identity, source and conflict checks. Reposts count once, with the original reporter credited when available. A second independent confirmation of entry or official confirmation upgrades the departure to **Confirmed** without counting the player twice. Intent alone cannot confirm entry.
+Key automation rules:
+- Single high-trust reports (`@UW_Football`, `@ChristianCaple`, `@ANYamashita`, On3, 247/CBS, ESPN) auto-publish as **Reported** across all forward moves and auto-upgrade to **Confirmed** on a second independent outlet or direct `@UW_Football` confirmation. Local aggregators (`@UWFanNation`, `@UWHuskiesWire`) require a second outlet.
+- Reversals (`back → portal`) and `portal_withdraw` auto-publish on direct `@UW_Football` or 2+ independent outlets (with zero conflicts) and send a high-priority webhook. Denials (`conflict`) always freeze withdrawals and queue post-publish disputes for manual confirmation without silently reverting.
+- `POST /api/bot/publish` and `POST /api/bot/undo` enable direct pushes and targeted single-record undo from Portal Bot (`PORTAL_OWNER_KEY` or `PORTAL_EDITOR_KEY_PortalBot`). `POST /api/ingest/reports` accepts structured observations (including `amplifyingUrls` and `echoStance`) through the quorum engine. See [docs/portal-bot-skill.md](docs/portal-bot-skill.md) for the full contract and skill prompt.
 
-On Cloudflare, an owner can recheck a saved pending entry by posting `action: "reprocess"`, `candidateId`, the item's `updatedAt` and current tracker `version` to `/api/candidates`. This applies the same publishing rules to that item's stored evidence without running another X search.
+On Cloudflare, `cloudflare.config.ts` declares an hourly staggered cron trigger (`30 * * * *`) with Worker observability enabled (`logs` and `traces`). Polling runs in 2 focused batches (5 UW + 11 national, automatic `<=10` fallback on HTTP `400`) outside the D1 optimistic lock, guarded by a D1 lease and one fresh-reload retry on `409`. Use `{"dryRun":true}` on `POST /api/ingest` to preview decisions without saving reports, changing the roster, or sending alerts.
 
-Cloudflare stores attribution and certainty with each new revision. Earlier D1 revisions with only a URL retain that link without an invented confirmation. Unpublished queue items do not count. The first authorized queue request creates the private D1 tables `review_state` and `review_items` automatically. No PostgreSQL migrations are needed on Cloudflare.
+Configure these server environment variables / Cloudflare Worker secrets (never commit keys):
 
-For scheduled checks, configure an external scheduler to POST JSON `{}` to `/api/ingest` with the `Authorization: Bearer <CRON_SECRET>` header. The deployment itself does not start a schedule. Use `{"dryRun":true}` to preview decisions without saving reports, changing the roster or sending alerts. A dry run still uses the provider API. The Cloudflare owner’s Undo reverses just the automatic change if the record is still current. On PostgreSQL, Undo restores the preceding full snapshot.
-
-Configure these server environment variables (e.g. in `.env.local` for local testing or your host's secrets manager — never commit keys):
-
-- `XAI_API_KEY`: xAI API key from console.x.ai (required to poll X via `POST https://api.x.ai/v1/responses`).
+- `XAI_API_KEY`: xAI API key from console.x.ai (required for cron polling and `POST /api/ingest`).
 - `XAI_MODEL`: Optional model override (defaults to `grok-4-1-fast`).
-- `CRON_SECRET`: Bearer token authorizing scheduled `POST /api/ingest` calls (owners signed in with `PORTAL_OWNER_KEY` can also trigger dry-run or live checks from the editor panel).
+- `XAI_MAX_TURNS`: Optional cap on `x_search` tool-call turns per batch (defaults to `3`).
+- `CRON_SECRET`: Bearer token authorizing external `POST /api/ingest` and `POST /api/ingest/reports` calls.
+- `CRON_INGEST_DISABLED`: Set to `true` to pause the hourly Cloudflare Cron Trigger off-season without redeploying.
+- `PORTAL_EDITOR_KEY_PortalBot`: Dedicated revocable key enabling Portal Bot direct publish, auto-published undo, and report ingestion.
 - `AUTO_PUBLISH_ENABLED`: Set to `true` only after verifying dry runs; defaults to `false` (queue-only mode).
-- `ALERT_WEBHOOK_URL`: Optional Discord/Slack webhook URL for newly queued or auto-published alerts.
+- `ALERT_WEBHOOK_URL` / `ALERT_WEBHOOK_SECRET` / `ALERT_WEBHOOK_HEADER`: Optional webhook settings for auto-published, high-priority, and newly queued alerts (retried once on `5xx`/network error).
 
 Signed-in editors can inspect pending and auto-detected items in **Editor sign-in → Quorum review queue** to approve, verify, dismiss, or (owner only) undo changes. Migration `005_source_ingestion.sql` creates the supporting PostgreSQL/PGlite tables.
 

@@ -249,13 +249,44 @@ async function changeArrival(
   };
 }
 
-export async function restoreSnapshot(query: Query, revision: unknown, onlyPlayer?: string): Promise<{ description: string }> {
+export async function restoreSnapshot(
+  query: Query,
+  revision: unknown,
+  onlyPlayer?: string,
+  onlyArrival?: number,
+): Promise<{ description: string }> {
   if (!Number.isSafeInteger(revision)) throw new Problem("Choose a revision.");
   const [entry] = await query<{ previous: Saved }>(
     "select previous from tracker_changes where revision=$1",
     [revision],
   );
   if (!entry) throw new Problem("Revision not found.", 404);
+
+  if (onlyArrival !== undefined) {
+    const metaById = new Map((entry.previous.arrivalMeta ?? []).map((row) => [row.id, row]));
+    const oldArrival = (entry.previous.arrivals ?? []).find((arrival) => arrival.id === onlyArrival);
+    await query("delete from portal_arrivals where season=$1 and id=$2", [SEASON, onlyArrival]);
+    if (oldArrival) {
+      const meta = metaById.get(oldArrival.id);
+      const verifiedBy = meta?.verified_by === "auto" ? "auto" : "editor";
+      const certainty = isCertainty(meta?.certainty) ? meta.certainty : "confirmed";
+      const sources = meta?.sources ?? [];
+      await query(
+        `insert into portal_arrivals
+           (id, season, name, school, position, stage, announced, source, revision, certainty, verified_by, sources)
+         overriding system value
+         select
+           id, $1, name, school, position, stage, announced, source, revision,
+           coalesce(certainty, 'confirmed'), coalesce(verified_by, 'editor'), coalesce(sources, '[]'::jsonb)
+         from jsonb_to_recordset($2::jsonb) as r(
+           id int, name text, school text, position text, stage text,
+           announced date, source text, revision int, certainty text, verified_by text, sources jsonb
+         )`,
+        [SEASON, JSON.stringify([{ ...oldArrival, certainty, verified_by: verifiedBy, sources }])],
+      );
+    }
+    return { description: `Undid change #${revision}` };
+  }
 
   if (onlyPlayer) {
     const plan = entry.previous.portalPlans?.[onlyPlayer];
@@ -294,7 +325,7 @@ export async function restoreSnapshot(query: Query, revision: unknown, onlyPlaye
       .filter(row => !onlyPlayer || row.player_id === onlyPlayer)
       .map(row => ({ ...row, status: normalizeDbStatus(row.player_id, row.status) ?? "waiting" })))],
   );
-  if (onlyPlayer) return { description: `Undid reported departure for ${SQUAD_BY_ID.get(onlyPlayer)!.name}` };
+  if (onlyPlayer) return { description: `Undid change #${revision} for ${SQUAD_BY_ID.get(onlyPlayer)!.name}` };
 
   const metaById = new Map((entry.previous.arrivalMeta ?? []).map((row) => [row.id, row]));
   const arrivalsWithMeta = (entry.previous.arrivals ?? []).map((arrival) => {

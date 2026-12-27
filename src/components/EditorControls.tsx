@@ -264,10 +264,14 @@ export function EditorControls({
             <section className="review-queue" aria-label="Quorum review queue">
               <h3>Quorum review queue ({queue.candidates.length})</h3>
               <p className="queue-meta">
-                {queue.grokConfigured ? "Sources" : "Monitoring unavailable. Sources"} · {queue.monitoredAccounts.map((a) => a.displayName).join(", ")} · Auto-publish:{" "}
+                {queue.grokConfigured ? "Sources" : "Monitoring unavailable. Sources"} ({queue.monitoredAccounts.length}) · Auto-publish:{" "}
                 <strong>{queue.autoPublishEnabled ? "ON" : "OFF"}</strong>
                 {queue.runs[0] ? ` · Last check ${new Date(queue.runs[0].startedAt).toLocaleString()}` : ""}
               </p>
+              <details className="queue-hint">
+                <summary>View {queue.monitoredAccounts.length} monitored accounts</summary>
+                <p>{queue.monitoredAccounts.map((a) => a.displayName).join(", ")}</p>
+              </details>
               {queue.runs[0]?.error && <p role="alert">Last check failed. Review the monitoring configuration.</p>}
               {session.owner && (
                 <div className="chip-row">

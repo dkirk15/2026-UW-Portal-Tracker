@@ -1,11 +1,20 @@
+import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
 import { authenticate } from "../src/lib/editor";
 import { PLAYERS } from "../src/lib/roster";
-import { review } from "./review";
+import { review, runScheduledIngest } from "./review";
 import { Invalid, json, normalizeOverrides, payload, setStatus, transfer, type Bindings, type Snapshot, type Version } from "./tracker";
+
+const REVIEW_PATHS = new Set([
+  "/api/ingest",
+  "/api/ingest/reports",
+  "/api/candidates",
+  "/api/bot/publish",
+  "/api/bot/undo",
+]);
 
 async function handle(request: Request, env: Bindings) {
   const path = new URL(request.url).pathname;
-  if (path === "/api/ingest" || path === "/api/candidates") return review(request, env, path);
+  if (REVIEW_PATHS.has(path)) return review(request, env, path);
   if (!["/api/status", "/api/arrivals", "/api/reset", "/api/restore", "/api/editor", "/api/tracker"].includes(path)) {
     return json({ error: "Not found" }, 404);
   }
@@ -72,5 +81,8 @@ export default {
       console.error("Tracker operation failed", cause instanceof Error ? cause.name : "Error");
       return json({ error: "Could not access the tracker." }, 500);
     }
+  },
+  scheduled(_controller: ScheduledController, env: Bindings, ctx: ExecutionContext) {
+    ctx.waitUntil(runScheduledIngest(env));
   },
 };

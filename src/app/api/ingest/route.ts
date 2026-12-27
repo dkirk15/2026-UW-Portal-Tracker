@@ -71,6 +71,9 @@ export async function POST(request: Request) {
         ...summary,
         modelUsed: polled.modelUsed,
         droppedReports: polled.droppedCount,
+        droppedSamples: polled.droppedSamples.slice(0, 5),
+        postsFetched: polled.postsFetched,
+        ...(polled.batchErrors?.length ? { batchErrors: polled.batchErrors } : {}),
       },
       { headers: { "Cache-Control": "no-store" } },
     );

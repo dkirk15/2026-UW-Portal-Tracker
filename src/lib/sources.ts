@@ -34,9 +34,12 @@ export type MonitoredAccount = {
   tier: Exclude<SourceTier, "baseline" | "player">;
   bucket: "uw_quorum";
   countsForQuorum: boolean;
+  requiresUwFilter: boolean;
+  singleSourceReported: boolean;
 };
 
 export const MONITORED_ACCOUNTS: readonly MonitoredAccount[] = [
+  // UW-specific accounts (5 — no national filter needed)
   {
     handle: "uw_football",
     displayName: "@UW_Football",
@@ -45,6 +48,8 @@ export const MONITORED_ACCOUNTS: readonly MonitoredAccount[] = [
     tier: "official",
     bucket: "uw_quorum",
     countsForQuorum: true,
+    requiresUwFilter: false,
+    singleSourceReported: true,
   },
   {
     handle: "christiancaple",
@@ -54,24 +59,8 @@ export const MONITORED_ACCOUNTS: readonly MonitoredAccount[] = [
     tier: "beat",
     bucket: "uw_quorum",
     countsForQuorum: true,
-  },
-  {
-    handle: "lockedonhuskies",
-    displayName: "@LockedOnHuskies",
-    outlet: "locked_on_huskies",
-    outletLabel: "Locked On Huskies",
-    tier: "beat",
-    bucket: "uw_quorum",
-    countsForQuorum: true,
-  },
-  {
-    handle: "dubduphuskies",
-    displayName: "@dubduphuskies",
-    outlet: "dubd_up",
-    outletLabel: "Dub'd Up Huskies",
-    tier: "media",
-    bucket: "uw_quorum",
-    countsForQuorum: true,
+    requiresUwFilter: false,
+    singleSourceReported: true,
   },
   {
     handle: "anyamashita",
@@ -81,15 +70,152 @@ export const MONITORED_ACCOUNTS: readonly MonitoredAccount[] = [
     tier: "beat",
     bucket: "uw_quorum",
     countsForQuorum: true,
+    requiresUwFilter: false,
+    singleSourceReported: true,
+  },
+  {
+    handle: "uwfannation",
+    displayName: "@UWFanNation",
+    outlet: "si_huskies",
+    outletLabel: "Washington Huskies on SI",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: false,
+    singleSourceReported: false,
+  },
+  {
+    handle: "uwhuskieswire",
+    displayName: "@UWHuskiesWire",
+    outlet: "uw_huskies_wire",
+    outletLabel: "UW Huskies Wire",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: false,
+    singleSourceReported: false,
+  },
+  // National & regional accounts (11 — strict UW-only filter required; grouped by parent network)
+  {
+    handle: "transferportal",
+    displayName: "@TransferPortal",
+    outlet: "on3",
+    outletLabel: "On3 Transfer Portal",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "petenakos",
+    displayName: "@PeteNakos",
+    outlet: "on3",
+    outletLabel: "On3",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "walexander",
+    displayName: "@walexander",
+    outlet: "on3",
+    outletLabel: "On3",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
   },
   {
     handle: "hayesfawcett3",
     displayName: "@Hayesfawcett3",
-    outlet: "hayes_fawcett",
-    outletLabel: "Hayes Fawcett",
+    outlet: "on3",
+    outletLabel: "On3 / Hayes Fawcett",
     tier: "media",
     bucket: "uw_quorum",
     countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "brandonhuffman",
+    displayName: "@BrandonHuffman",
+    outlet: "on3",
+    outletLabel: "Rivals / On3",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "247sportsportal",
+    displayName: "@247SportsPortal",
+    outlet: "247_cbs",
+    outletLabel: "247Sports",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "mzenitz",
+    displayName: "@mzenitz",
+    outlet: "247_cbs",
+    outletLabel: "CBS Sports / 247Sports",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "chris_hummer",
+    displayName: "@chris_hummer",
+    outlet: "247_cbs",
+    outletLabel: "247Sports / CBS Sports",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "cfbralb",
+    displayName: "@CfbRalb",
+    outlet: "247_cbs",
+    outletLabel: "247Sports / CBS Sports",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "max_olson",
+    displayName: "@max_olson",
+    outlet: "espn",
+    outletLabel: "ESPN",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
+  },
+  {
+    handle: "petethamel",
+    displayName: "@PeteThamel",
+    outlet: "espn",
+    outletLabel: "ESPN",
+    tier: "media",
+    bucket: "uw_quorum",
+    countsForQuorum: true,
+    requiresUwFilter: true,
+    singleSourceReported: true,
   },
 ] as const;
 
@@ -97,9 +223,18 @@ export const ACCOUNT_BY_HANDLE = new Map<string, MonitoredAccount>(
   MONITORED_ACCOUNTS.map((account) => [account.handle.toLowerCase(), account]),
 );
 
-export const OUTLET_LABELS = new Map<string, string>(
-  MONITORED_ACCOUNTS.map((account) => [account.outlet, account.outletLabel]),
-);
+const CANONICAL_OUTLET_LABELS: ReadonlyArray<readonly [string, string]> = [
+  ["uw_athletics", "UW Football"],
+  ["on_montlake", "On Montlake"],
+  ["seattle_times", "Seattle Times"],
+  ["si_huskies", "Washington Huskies on SI"],
+  ["uw_huskies_wire", "UW Huskies Wire"],
+  ["on3", "On3"],
+  ["247_cbs", "247Sports / CBS Sports"],
+  ["espn", "ESPN"],
+];
+
+export const OUTLET_LABELS = new Map<string, string>(CANONICAL_OUTLET_LABELS);
 
 export function isSourceTier(value: unknown): value is SourceTier {
   return typeof value === "string" && (SOURCE_TIERS as readonly string[]).includes(value);
@@ -188,13 +323,26 @@ export function inferSourceFromUrl(rawUrl: string): {
     return { tier: "beat", label: "Seattle Times", outlet: "seattle_times" };
   }
   if (host === "si.com" || host.endsWith(".si.com")) {
-    return { tier: "beat", label: "Sports Illustrated", outlet: "si" };
+    return { tier: "media", label: "Washington Huskies on SI", outlet: "si_huskies" };
   }
-  if (host === "on3.com" || host.endsWith(".on3.com")) {
+  if (host === "huskieswire.usatoday.com" || host.endsWith(".huskieswire.usatoday.com")) {
+    return { tier: "media", label: "UW Huskies Wire", outlet: "uw_huskies_wire" };
+  }
+  if (
+    host === "on3.com" ||
+    host.endsWith(".on3.com") ||
+    host === "rivals.com" ||
+    host.endsWith(".rivals.com")
+  ) {
     return { tier: "beat", label: "On3", outlet: "on3" };
   }
-  if (host === "247sports.com" || host.endsWith(".247sports.com")) {
-    return { tier: "beat", label: "247Sports", outlet: "247sports" };
+  if (
+    host === "247sports.com" ||
+    host.endsWith(".247sports.com") ||
+    host === "cbssports.com" ||
+    host.endsWith(".cbssports.com")
+  ) {
+    return { tier: "beat", label: "247Sports / CBS Sports", outlet: "247_cbs" };
   }
   if (host === "espn.com" || host.endsWith(".espn.com")) {
     return { tier: "beat", label: "ESPN", outlet: "espn" };
