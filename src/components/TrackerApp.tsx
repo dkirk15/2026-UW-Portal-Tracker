@@ -532,7 +532,7 @@ export function TrackerApp() {
         ) : (
           <div className="field-workspace">
             <div className="field-toolbar">
-              <h1>{fieldView === "projected" ? "2027 projected lineup" : fieldView === "list" ? "2026 bowl list" : "2026 bowl depth chart"}</h1>
+              <h1>{fieldView === "projected" ? "2027 projected lineup" : fieldView === "list" ? "2026 bowl list" : "2026 Depth Chart"}</h1>
               <div className="field-controls">
                 <div className="segmented" role="tablist" aria-label="Depth chart view">
                   <button
