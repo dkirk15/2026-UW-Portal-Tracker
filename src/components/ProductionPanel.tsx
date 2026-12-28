@@ -36,23 +36,13 @@ export function ProductionPanel({ panel, reported, onStats }: { panel: Panel } &
 
   return (
     <section className="production" aria-label="Returning production">
-      <div className="production-head">
-        <div>
-          <p className="starter-kicker">Returning production</p>
-          <h2>Players currently marked Back</h2>
-        </div>
-        <p>
-          {panel.backPlayers} unique players. Totals use each player once. Purple is Back; pink is Waiting still on the table.
-        </p>
-      </div>
-      <div className="chip-row production-tabs" role="tablist" aria-label="Production unit">
+      <div className="segmented production-tabs" role="tablist" aria-label="Production unit">
         {TABS.map((item) => (
           <button
             key={item.id}
             type="button"
             role="tab"
             aria-selected={tab === item.id}
-            className={tab === item.id ? "chip active" : "chip"}
             onClick={() => setTab(item.id)}
           >
             {item.label}

@@ -60,6 +60,7 @@ export function EditorControls({
   save,
   revision,
   onTrackerUpdate,
+  drawer = false,
 }: {
   statuses: StatusMap;
   session: Session | null;
@@ -67,6 +68,7 @@ export function EditorControls({
   save: Save;
   revision: number;
   onTrackerUpdate?: (tracker: TrackerSnapshotPayload) => void;
+  drawer?: boolean;
 }) {
   const [history, setHistory] = useState<Entry[]>([]);
   const [preview, setPreview] = useState<{ label: string; reason: string }[]>([]);
@@ -208,14 +210,8 @@ export function EditorControls({
   }
 
   const reviewCount = queue?.candidates.length ?? 0;
-
-  return (
-    <details className="editor-tools">
-      <summary>
-        {session
-          ? `Signed in · ${session.name}${reviewCount > 0 ? ` (${reviewCount} to review)` : ""}`
-          : "Editor sign-in"}
-      </summary>
+  const content = (
+    <>
       {!session ? (
         <form
           className="chip-row"
@@ -427,6 +423,21 @@ export function EditorControls({
         </>
       )}
       {error && <p role="alert">{error}</p>}
+    </>
+  );
+
+  if (drawer) {
+    return <div className="editor-tools editor-tools-drawer">{content}</div>;
+  }
+
+  return (
+    <details className="editor-tools">
+      <summary>
+        {session
+          ? `Signed in · ${session.name}${reviewCount > 0 ? ` (${reviewCount} to review)` : ""}`
+          : "Editor sign-in"}
+      </summary>
+      {content}
     </details>
   );
 }

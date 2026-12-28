@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { portalBoard, POSITIONS, SEASON, STAGES, type Arrival } from "@/lib/portal";
-import { pffCompactLabel, snapLabel } from "@/lib/snaps";
+import { pffCompactLabel, snapCount, snapLabel } from "@/lib/snaps";
 import type { EvidenceMeta } from "@/lib/sources";
 import type { StatusMap } from "@/lib/types";
 import { SourceReceipt } from "./SourceReceipt";
@@ -9,7 +9,7 @@ import styles from "./PortalBoard.module.css";
 import type { Save } from "./EditorControls";
 import { planSource, SQUAD, SQUAD_BY_ID } from "@/lib/squad";
 
-export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arrivals, onStats, save, portalPlans }: {
+export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arrivals, onStats, save, portalPlans, embedded = false }: {
   portalPlans?: Record<string, string>;
   statuses: StatusMap;
   sources: Record<string, string>;
@@ -18,6 +18,7 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
   arrivals: Arrival[];
   onStats: (id: string) => void;
   save?: Save;
+  embedded?: boolean;
 }) {
   const plans = SQUAD.flatMap(({ id, name }) => {
     const url = planSource(id, statuses[id], sources[id], portalPlans?.[id]);
@@ -32,27 +33,37 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
   }
 
   const { rooms, outgoing, net } = portalBoard(statuses, arrivals);
+  const sortedOutgoing = [...outgoing].sort((a, b) => {
+    const snapsA = snapCount(a.id) ?? -1;
+    const snapsB = snapCount(b.id) ?? -1;
+    if (snapsB !== snapsA) return snapsB - snapsA;
+    return a.name.localeCompare(b.name);
+  });
   const matches = arrivals.filter((player) =>
     [player.name, player.school, player.position, player.stage].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   return (
     <section className={styles.board} aria-label="Washington transfer portal">
-      <header className={styles.header}>
-        <div>
-          <p>Washington · {SEASON} roster</p>
-          <h2>Transfer portal</h2>
-        </div>
-        <dl>
-          <div><dt>In</dt><dd>{arrivals.length}</dd></div>
-          <div><dt>Out</dt><dd>{outgoing.length}</dd></div>
-          <div><dt>Net listed</dt><dd>{net > 0 ? "+" : ""}{net}</dd></div>
-        </dl>
-      </header>
-      <p className={styles.note}>
-        Net counts incoming transfers minus players marked Portal out on the full roster.
-        This includes reported intent to enter. Graduation and NFL draft departures are excluded.
-      </p>
+      {!embedded && (
+        <>
+          <header className={styles.header}>
+            <div>
+              <p>Washington · {SEASON} roster</p>
+              <h2>Transfer portal</h2>
+            </div>
+            <dl>
+              <div><dt>In</dt><dd>{arrivals.length}</dd></div>
+              <div><dt>Out</dt><dd>{outgoing.length}</dd></div>
+              <div><dt>Net listed</dt><dd>{net > 0 ? "+" : ""}{net}</dd></div>
+            </dl>
+          </header>
+          <p className={styles.note}>
+            Net counts incoming transfers minus players marked Portal out on the full roster.
+            This includes reported intent to enter. Graduation and NFL draft departures are excluded.
+          </p>
+        </>
+      )}
 
       <div className={styles.columns}>
         <section className={styles.panel}>
@@ -98,7 +109,7 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
         <section className={styles.panel}>
           <div className={styles.title}><h3>Entering the portal from UW</h3></div>
           {!outgoing.length && <p className={styles.empty}>No UW players are currently marked Portal out.</p>}
-          {outgoing.map((player) => (
+          {sortedOutgoing.map((player) => (
             <div key={player.id} className={`${styles.row} ${styles.departure}`}>
               <span className={styles.position}>{player.position}</span>
               <div>
@@ -120,25 +131,27 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
           </div>}
         </section>
       </div>
-      <section className={styles.panel}>
-        <div className={styles.title}><h3>Roster by position</h3></div>
-        <p className={styles.note}>Each player counts once. Gone includes all departure reasons. Transfers in are separate from returning production.</p>
-        <table>
-          <thead><tr><th scope="col">Pos</th><th scope="col">Back</th><th scope="col">Waiting</th>
-            <th scope="col">Gone</th><th scope="col">In</th></tr></thead>
-          <tbody>
-            {rooms.map((room) => (
-              <tr key={room.position}>
-                <th scope="row">{room.position}</th>
-                <td>{room.back}</td><td>{room.waiting}</td>
-                <td className={room.gone ? styles.loss : undefined}>{room.gone}</td>
-                <td className={room.incoming ? styles.gain : undefined}>{room.incoming}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className={styles.note}>Groups follow UW roster positions. ST includes kickers, punters and long snappers. Signed freshmen are in the full roster.</p>
-      </section>
+      {!embedded && (
+        <section className={styles.panel}>
+          <div className={styles.title}><h3>Roster by position</h3></div>
+          <p className={styles.note}>Each player counts once. Gone includes all departure reasons. Transfers in are separate from returning production.</p>
+          <table>
+            <thead><tr><th scope="col">Pos</th><th scope="col">Back</th><th scope="col">Waiting</th>
+              <th scope="col">Gone</th><th scope="col">In</th></tr></thead>
+            <tbody>
+              {rooms.map((room) => (
+                <tr key={room.position}>
+                  <th scope="row">{room.position}</th>
+                  <td>{room.back}</td><td>{room.waiting}</td>
+                  <td className={room.gone ? styles.loss : undefined}>{room.gone}</td>
+                  <td className={room.incoming ? styles.gain : undefined}>{room.incoming}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className={styles.note}>Groups follow UW roster positions. ST includes kickers, punters and long snappers. Signed freshmen are in the full roster.</p>
+        </section>
+      )}
     </section>
   );
 }

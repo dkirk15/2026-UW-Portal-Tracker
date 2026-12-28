@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DepthChartBoard } from "@/components/DepthChartBoard";
 import { PlayerStatsDrawer } from "@/components/PlayerStatsDrawer";
-import { PortalBoard } from "@/components/PortalBoard";
-import { ProductionPanel } from "@/components/ProductionPanel";
+import { ProjectedFieldBoard } from "@/components/ProjectedFieldBoard";
 import { StatusIcon } from "@/components/StatusIcon";
 import { StatusPicker } from "@/components/StatusPicker";
+import { WarRoomDashboard } from "@/components/WarRoomDashboard";
 import { APPEARANCES, appearancesFor, depthRows, PLAYERS, PLAYER_BY_ID } from "@/lib/roster";
 import { pffDetailLabel, snapLabel } from "@/lib/snaps";
 import { returningProduction, shortStatLine } from "@/lib/stats";
@@ -22,11 +22,9 @@ import {
   isDepartureStatus,
   isStarterRole,
 } from "@/lib/types";
-
-import { SeasonBoard } from "./SeasonBoard";
 import { EditorControls, type Session, type Save } from "./EditorControls";
 import { SQUAD_BY_ID } from "@/lib/squad";
-import { portalBoard, type Arrival } from "@/lib/portal";
+import type { Arrival } from "@/lib/portal";
 import type { Certainty, EvidenceMeta } from "@/lib/sources";
 
 type TrackerPayload = {
@@ -41,8 +39,14 @@ type TrackerPayload = {
   summary: ReturnType<typeof summarize>;
 };
 
-const VIEWS = { overview: "Overview", chart: "Depth Chart", portal: "Transfers", roster: "Roster", production: "Analytics" };
-type View = keyof typeof VIEWS | "list" | "projected";
+type Mode = "dashboard" | "field";
+type FieldView = "chart" | "projected" | "list";
+
+const SECTION_HASHES: Record<string, string> = {
+  portal: "section-portal",
+  production: "section-production",
+  roster: "section-roster",
+};
 
 const UNIT_LABEL: Record<Unit, string> = {
   offense: "Offense",
@@ -51,7 +55,7 @@ const UNIT_LABEL: Record<Unit, string> = {
 };
 
 function formatUpdated(iso: string | null): string {
-  if (!iso) return "Loading…";
+  if (!iso) return "Loading...";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "Unknown";
   return `${new Intl.DateTimeFormat("en-US", {
@@ -78,14 +82,15 @@ function positionCode(group: string): string {
 function bioLine(playerId: string): string {
   const player = PLAYER_BY_ID.get(playerId);
   if (!player) return "";
-  const parts = [
+  return [
     player.classYear,
     player.height,
     player.weight ? String(player.weight) : "",
     player.hometown,
     player.note ?? "",
-  ].filter(Boolean);
-  return parts.join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function displayName(playerId: string, fallback: string): string {
@@ -137,39 +142,86 @@ export function TrackerApp() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [night, setNight] = useState(false);
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("uw-theme");
-      setNight(saved ? saved === "night" : matchMedia("(prefers-color-scheme: dark)").matches);
-    } catch { /* Storage is optional. */ }
-  }, []);
-  function toggleNight() {
-    setNight(!night);
-    try { localStorage.setItem("uw-theme", night ? "day" : "night"); } catch { /* Session only. */ }
-  }
+  // Broadcast Dark ("Stadium Night") is default on first load.
+  const [night, setNight] = useState(true);
   const [unitFilter, setUnitFilter] = useState<Unit | "all">("all");
   const [startersOnly, setStartersOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [statsTarget, setStatsTarget] = useState<{ playerId: string; unit?: Unit; group?: string } | null>(null);
-  const [view, setView] = useState<View>("chart");
+  const [mode, setMode] = useState<Mode>("dashboard");
+  const [fieldView, setFieldView] = useState<FieldView>("chart");
+  const [pendingSection, setPendingSection] = useState<string | null>(null);
   const [fullDepth, setFullDepth] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [projWaiting, setProjWaiting] = useState(false);
+  const [projPicks, setProjPicks] = useState<Record<string, string>>({});
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    function syncView() {
-      const hash = window.location.hash.slice(1);
-      setView(hash === "list" || hash === "projected" || Object.hasOwn(VIEWS, hash) ? hash as View : "chart");
-      setStatsTarget(null);
-      window.scrollTo(0, 0);
+    try {
+      const saved = localStorage.getItem("uw-theme");
+      if (saved === "day") setNight(false);
+      else if (saved === "night") setNight(true);
+    } catch {
+      /* Storage is optional. */
     }
-    syncView();
-    window.addEventListener("hashchange", syncView);
-    return () => window.removeEventListener("hashchange", syncView);
   }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  function toggleNight() {
+    const next = !night;
+    setNight(next);
+    try {
+      localStorage.setItem("uw-theme", next ? "night" : "day");
+    } catch {
+      /* Session only. */
+    }
+  }
+
+  useEffect(() => {
+    function syncHash() {
+      const hash = window.location.hash.slice(1);
+      setStatsTarget(null);
+      if (hash === "chart" || hash === "projected" || hash === "list") {
+        setMode("field");
+        setFieldView(hash);
+        setPendingSection(null);
+        window.scrollTo(0, 0);
+      } else if (Object.hasOwn(SECTION_HASHES, hash)) {
+        setMode("dashboard");
+        setPendingSection(SECTION_HASHES[hash]);
+      } else {
+        setMode("dashboard");
+        setPendingSection(null);
+        if (hash === "dashboard" || hash === "overview" || hash === "") {
+          window.scrollTo(0, 0);
+        }
+      }
+    }
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingSection || mode !== "dashboard" || !tracker) return;
+    const targetId = pendingSection;
+    setPendingSection(null);
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pendingSection, mode, tracker]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -177,6 +229,7 @@ export function TrackerApp() {
       setPickerId(null);
       setStatsTarget(null);
       setConfirmReset(false);
+      setEditorOpen(false);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -211,7 +264,7 @@ export function TrackerApp() {
         const response = await fetch("/api/tracker", { signal: controller.signal, cache: "no-store" });
         if (!response.ok) return;
         const next: TrackerPayload = await response.json();
-        if (!controller.signal.aborted) setTracker((prev) => !prev || next.revision > prev.revision ? next : prev);
+        if (!controller.signal.aborted) setTracker((prev) => (!prev || next.revision > prev.revision ? next : prev));
       } catch {
         // Keep the last good snapshot available while disconnected.
       }
@@ -240,13 +293,16 @@ export function TrackerApp() {
 
   const visibleAppearances = useMemo(() => {
     if (!statuses) return [];
-    return depthRows(APPEARANCES.filter((appearance) => {
-      if (unitFilter !== "all" && appearance.unit !== unitFilter) return false;
-      if (view === "list" && startersOnly && !isStarterRole(appearance.role)) return false;
-      return matchIds.has(appearance.id);
-    }));
-  }, [matchIds, view, startersOnly, statuses, unitFilter]);
-  const matchingPlayers = new Set(visibleAppearances.map(item => item.playerId)).size;
+    return depthRows(
+      APPEARANCES.filter((appearance) => {
+        if (unitFilter !== "all" && appearance.unit !== unitFilter) return false;
+        if (fieldView === "list" && startersOnly && !isStarterRole(appearance.role)) return false;
+        return matchIds.has(appearance.id);
+      }),
+    );
+  }, [matchIds, fieldView, startersOnly, statuses, unitFilter]);
+
+  const matchingPlayers = new Set(visibleAppearances.map((item) => item.playerId)).size;
 
   const save: Save = async (action, data) => {
     if (!session || !tracker || busy.current) throw new Error("Wait for the current edit to finish.");
@@ -261,8 +317,20 @@ export function TrackerApp() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not publish this change.");
       setTracker(result);
-    } finally { busy.current = false; }
+    } finally {
+      busy.current = false;
+    }
   };
+
+  function navigateMode(nextMode: Mode, nextFieldView?: FieldView) {
+    setMode(nextMode);
+    if (nextFieldView) setFieldView(nextFieldView);
+    const hash = nextMode === "dashboard" ? "#dashboard" : `#${nextFieldView ?? fieldView}`;
+    if (window.location.hash !== hash) {
+      window.history.replaceState(null, "", hash);
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 
   function openStats(playerId: string, context?: { unit: Unit; group: string }) {
     setStatsTarget({ playerId, unit: context?.unit, group: context?.group });
@@ -271,7 +339,10 @@ export function TrackerApp() {
   function choosePlayer(id: string) {
     if (!session) {
       if (PLAYER_BY_ID.has(id)) openStats(id);
-      else window.location.hash = "roster";
+      else {
+        setMode("dashboard");
+        setPendingSection("section-roster");
+      }
       return;
     }
     setStatsTarget(null);
@@ -294,8 +365,11 @@ export function TrackerApp() {
         certainty,
       });
       setPickerId(null);
-    } catch (error) { setSaveError((error as Error).message); }
-    finally { setSavingId(null); }
+    } catch (error) {
+      setSaveError((error as Error).message);
+    } finally {
+      setSavingId(null);
+    }
   }
 
   async function resetSnapshot() {
@@ -303,26 +377,29 @@ export function TrackerApp() {
     try {
       await save("reset", {});
       setConfirmReset(false);
-    } catch (error) { setSaveError((error as Error).message); }
-    finally { setResetting(false); }
+      setEditorOpen(false);
+    } catch (error) {
+      setSaveError((error as Error).message);
+    } finally {
+      setResetting(false);
+    }
   }
 
-  const pickerPlayer = pickerId ? SQUAD_BY_ID.get(pickerId) : null;
-  const statsPlayer = statsTarget ? PLAYER_BY_ID.get(statsTarget.playerId) : null;
-  const reported = new Set(Object.keys(tracker?.statusMeta ?? {}).filter(id => tracker?.statusMeta?.[id]?.certainty === "reported"));
-  const bowl = view === "chart" || view === "list";
-  const depth = bowl || view === "projected";
-  const filtered = query.trim() || statusFilter !== "all" || (view === "list" && startersOnly);
-  const transfers = tracker && view === "overview" ? portalBoard(tracker.statuses, tracker.arrivals) : null;
-  const chartOnly = bowl || view === "production";
-  const includesReports = Array.from(reported).some(id => {
-    if (view === "portal") return statuses?.[id] === "portal";
-    return !chartOnly || PLAYER_BY_ID.has(id);
-  }) || (!chartOnly && Object.values(tracker?.arrivalMeta ?? {}).some(meta => meta.certainty === "reported"));
-  const shell = useRef<HTMLElement>(null);
-  function revealChart() {
-    if (shell.current && shell.current.getBoundingClientRect().top < 0) shell.current.scrollIntoView();
+  function handleProjPickChange(group: string, candidateId: string) {
+    setProjPicks((prev) => {
+      const next = { ...prev };
+      if (candidateId) {
+        for (const slot in next) {
+          if (next[slot] === candidateId) delete next[slot];
+        }
+        next[group] = candidateId;
+      } else {
+        delete next[group];
+      }
+      return next;
+    });
   }
+
   function clearFilters() {
     setQuery("");
     setUnitFilter("all");
@@ -330,176 +407,372 @@ export function TrackerApp() {
     setStartersOnly(false);
   }
 
+  const pickerPlayer = pickerId ? SQUAD_BY_ID.get(pickerId) : null;
+  const statsPlayer = statsTarget ? PLAYER_BY_ID.get(statsTarget.playerId) : null;
+  const reported = new Set(
+    Object.keys(tracker?.statusMeta ?? {}).filter((id) => tracker?.statusMeta?.[id]?.certainty === "reported"),
+  );
+  const bowl = mode === "field" && (fieldView === "chart" || fieldView === "list");
+  const filtered = Boolean(query.trim() || statusFilter !== "all" || (fieldView === "list" && startersOnly));
+  const includesReports =
+    Array.from(reported).length > 0 ||
+    Object.values(tracker?.arrivalMeta ?? {}).some((meta) => meta.certainty === "reported");
+  const updatedLabel = tracker
+    ? tracker.revision === 0
+      ? "Baseline Dec 18, 2026 bowl chart snapshot"
+      : `Updated ${formatUpdated(updatedAt)}`
+    : "Loading tracker...";
+
   return (
     <div className="page" data-theme={night ? "night" : "day"}>
-      <header className="hero-compact">
-        <div className="hero-inner">
-          <div>
-            <p className="eyebrow">Washington Football &nbsp; / &nbsp; 2026 → 2027</p>
-            <h1>Husky Portal Tracker</h1>
-          </div>
-          <div className="hero-meta">
-            <button type="button" aria-pressed={night} onClick={toggleNight} aria-label="Night mode">
-              {night ? "☀ Day" : "☾ Night"}
+      <header className={`masthead${scrolled ? " is-scrolled" : ""}`}>
+        <div className="masthead-inner">
+          <a
+            href="#dashboard"
+            className="masthead-brand"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateMode("dashboard");
+            }}
+          >
+            Husky Portal Tracker
+          </a>
+
+          <div className="segmented masthead-switch" role="tablist" aria-label="Workspace view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "dashboard"}
+              onClick={() => navigateMode("dashboard")}
+            >
+              Dashboard
             </button>
-            <span>{tracker ? tracker.revision === 0 ? "Dec 18, 2026 snapshot" : "Updated " + formatUpdated(updatedAt) : "Loading…"}</span>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "field"}
+              onClick={() => navigateMode("field")}
+            >
+              Depth chart
+            </button>
+          </div>
+
+          <div className="masthead-actions">
+            <button
+              type="button"
+              className="masthead-btn"
+              aria-pressed={night}
+              onClick={toggleNight}
+              aria-label={night ? "Switch to daylight theme" : "Switch to stadium night theme"}
+            >
+              {night ? "Day" : "Night"}
+            </button>
+            <button
+              type="button"
+              className={`masthead-btn${session ? " is-signed-in" : ""}`}
+              onClick={() => setEditorOpen(true)}
+            >
+              {session ? session.name : "Editor"}
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="shell" ref={shell}>
-        <div className="navigation">
-          <nav className="tracker-nav" aria-label="Tracker view">
-            {Object.entries(VIEWS).map(([key, label]) => (
-              <a key={key} href={`#${key}`} aria-current={(depth ? "chart" : view) === key ? "page" : undefined}>{label}</a>
-            ))}
-          </nav>
-          {depth && <nav className="depth-nav" aria-label="Depth chart layout">
-            {Object.entries({ chart: "2026 Field", list: "2026 List", projected: "2027 Projection" }).map(([key, label]) =>
-              <a key={key} href={`#${key}`} aria-current={view === key ? "page" : undefined}>{label}</a>)}
-          </nav>}
-          {bowl && <div className="quick-filters" role="group" aria-label="Unit filter">
-            {(["all", ...UNITS] as const).map(unit =>
-              <button type="button" key={unit} aria-pressed={unitFilter === unit} onClick={() => { setUnitFilter(unit); revealChart(); }}>
-                {unit === "all" ? "All" : UNIT_LABEL[unit]}
-              </button>)}
-            <button type="button" aria-expanded={filtersOpen} onClick={() => { setFiltersOpen(!filtersOpen); revealChart(); }}>
-              Filters{filtered ? " •" : ""}
+      {session && (
+        <div className="editor-banner" role="status">
+          <div className="editor-banner-inner">
+            <span>Editor mode active as {session.name}. Select any player status or transfer to edit.</span>
+            <button type="button" onClick={() => setEditorOpen(true)}>
+              Open queue &amp; history
             </button>
-          </div>}
+          </div>
         </div>
-        {includesReports &&
-          <p className="report-note">Totals include reported moves. Check the source on the player or transfer before treating a report as confirmed.</p>}
+      )}
+
+      <main className="shell">
         {loadError && <p className="banner error">{loadError}</p>}
         {saveError && <p className="banner error">{saveError}</p>}
-        {bowl && filtersOpen && <section className="toolbar compact" aria-label="Filters">
-          <label className="search"><span>Search bowl chart</span>
-            <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, position, or hometown" type="search" />
-          </label>
-          <div className="chip-row">
-            <select aria-label="Player status" value={statusFilter} onChange={e => setStatusFilter(e.target.value as StatusFilter)}>
-              <option value="all">All statuses</option>
-              <option value="gone">All departures</option>
-              {STATUSES.map(status => <option key={status} value={status}>{STATUS_META[status].label}</option>)}
-            </select>
-            {view === "list" && <label className="toggle"><input type="checkbox" checked={startersOnly}
-              onChange={e => setStartersOnly(e.target.checked)} />Starters only</label>}
-            <button className="chip" onClick={clearFilters}>Clear all</button>
-          </div>
-        </section>}
 
-        {(bowl || view === "overview") && summary && <>
-          <section className="scoreboard" aria-label="Bowl chart status summary">
-            {(["back","waiting","gone"] as const).map(status =>
-              <button key={status} aria-pressed={statusFilter === status} onClick={() => {
-                if (!bowl) clearFilters();
-                setStatusFilter(status === statusFilter && bowl ? "all" : status);
-                if (!bowl) window.location.hash = "list";
-              }}><strong>{status === "gone" ? summary.goneTotal : summary.counts[status]}</strong>
-                {status === "gone" ? "Departing" : STATUS_META[status].label}
-              </button>)}
-          </section>
-          <div className="chart-info">
-            <details><summary>{summary.returningStarters} starters back · {summary.uniquePlayers} bowl players</summary>
-              <p>We count each returning starter or co-starter once, including specialists. Derek Colman-Brusa is listed as a backup at defensive tackle. The original Dec 18 chart has 16 returning starters.</p>
-              <p>{summary.counts.graduating} graduating · {summary.counts.draft} NFL draft · {summary.counts.portal} portal out</p>
-            </details>
-            {view === "chart" && <label><input type="checkbox" checked={fullDepth || Boolean(filtered)} disabled={Boolean(filtered)} onChange={e => setFullDepth(e.target.checked)} /> Full depth</label>}
-          </div>
-          {bowl && filtered && <div className="matches" role="status">
-            <span>{matchingPlayers} matching {matchingPlayers === 1 ? "player" : "players"}{statusFilter !== "all" ? " · " + (statusFilter === "gone" ? "Departing" : STATUS_META[statusFilter].label) : ""}{query && " · " + query}{view === "list" && startersOnly && " · Starters"}</span>
-            <button className="chip" onClick={clearFilters}>Clear</button>
-          </div>}
-        </>}
-
-        {!statuses || !tracker ? (
-          loadError ? <button className="chip" onClick={() => window.location.reload()}>Retry</button>
-            : <p className="banner">Loading the depth chart…</p>
-        ) : view === "overview" && transfers && summary ? (
-          <section className="overview">
-            <h2>2027 roster outlook</h2>
-            <a href="#portal">Full roster transfers <strong>{tracker.arrivals.length} in · {transfers.outgoing.length} out →</strong></a>
-            {summary.units.map(unit => <a key={unit.unit} href="#chart" onClick={() => { clearFilters(); setUnitFilter(unit.unit); }}>
-              {UNIT_LABEL[unit.unit]} <strong>{unit.startersBack} {unit.startersBack === 1 ? "starter" : "starters"} back →</strong>
-            </a>)}
-            <p>Unit counts can overlap when a player starts in multiple units.</p>
-            <a href="#projected">Explore the projected lineup →</a>
-          </section>
-        ) : view === "portal" ? (
-          <PortalBoard key={session?.name ?? "public"} portalPlans={tracker.portalPlans} sources={tracker.sources} statusMeta={tracker.statusMeta} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} save={session ? save : undefined}
-            onStats={(id) => PLAYER_BY_ID.has(id) ? openStats(id) : choosePlayer(id)} />
-        ) : view === "roster" || view === "projected" ? (
-          <SeasonBoard key={view} portalPlans={tracker.portalPlans} arrivalMeta={tracker.arrivalMeta} statuses={statuses} arrivals={tracker.arrivals} sources={tracker.sources} statusMeta={tracker.statusMeta}
-            projection={view === "projected"} edit={session ? choosePlayer : undefined} onStats={openStats} />
-        ) : view === "chart" ? (
-          <>
-            <DepthChartBoard
-              reported={reported}
-              statuses={statuses}
-              matchIds={matchIds}
-              unitFilter={unitFilter}
-              fullDepth={fullDepth || Boolean(filtered)}
-              savingId={savingId}
-              onPick={choosePlayer}
-              onStats={openStats}
-            />
-            <StatusLegend />
-          </>
-        ) : view === "production" ? (
-          <section className="production-view">
-            <div className="unit-grid">
-              {(summary?.units ?? UNITS.map(() => null)).map((unitSummary, index) => {
-                const unit = unitSummary?.unit ?? UNITS[index];
-                return (
-                  <article key={unit} className="unit-card">
-                    <h2>{UNIT_LABEL[unit]}</h2>
-                    <p>
-                      <strong>{unitSummary ? unitSummary.startersBack : "—"}</strong>{" "}
-                      {unitSummary?.startersBack === 1 ? "starter" : "starters"} back
-                    </p>
-                    <p className="unit-counts">
-                      {unitSummary ? <UnitCounts counts={unitSummary.counts} /> : "Loading unit totals"}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
-            <p className="summary-note">
-              Players can count in multiple units. Overall totals count each player once, including specialists.
-              Incoming transfers are listed separately in the <a href="#portal">transfer portal</a>.
-            </p>
-            {production ? <ProductionPanel panel={production} reported={reported} onStats={openStats} /> : null}
-          </section>
-        ) : (
-          <DepthChart
-            reported={reported}
-            appearances={visibleAppearances}
+        {!statuses || !tracker || !summary || !production ? (
+          loadError ? (
+            <button type="button" className="chip" onClick={() => window.location.reload()}>
+              Retry
+            </button>
+          ) : (
+            <p className="banner">Loading tracker data...</p>
+          )
+        ) : mode === "dashboard" ? (
+          <WarRoomDashboard
             statuses={statuses}
-            savingId={savingId}
-            statusFilter={statusFilter}
-            onPick={choosePlayer}
-            onStats={openStats}
-            onShowAll={clearFilters}
-          />
-        )}
-
-        {statuses && session?.owner && <div className="utility-bar">
-          <button type="button" className="reset" onClick={() => setConfirmReset(true)}>
-            Reset to Softy&apos;s Dec 18 Snapshot
-          </button>
-        </div>}
-
-        {tracker && (
-          <EditorControls
-            statuses={tracker.statuses}
+            sources={tracker.sources}
+            statusMeta={tracker.statusMeta}
+            arrivalMeta={tracker.arrivalMeta}
+            portalPlans={tracker.portalPlans}
+            arrivals={tracker.arrivals}
+            summary={summary}
+            production={production}
+            reported={reported}
+            updatedLabel={updatedLabel}
+            includesReports={includesReports}
             session={session}
-            change={setSession}
             save={save}
-            revision={tracker.revision}
-            onTrackerUpdate={setTracker}
+            onStats={(id) => openStats(id)}
+            onEdit={choosePlayer}
+            onOpenField={() => navigateMode("field", "chart")}
+            onOpenWaitingList={() => {
+              clearFilters();
+              setStatusFilter("waiting");
+              navigateMode("field", "list");
+            }}
+            onOpenProjectedUnit={(unit) => {
+              setUnitFilter(unit);
+              navigateMode("field", "projected");
+            }}
           />
+        ) : (
+          <div className="field-workspace">
+            <div className="field-toolbar">
+              <h1>{fieldView === "projected" ? "2027 projected lineup" : fieldView === "list" ? "2026 bowl list" : "2026 bowl depth chart"}</h1>
+              <div className="field-controls">
+                <div className="segmented" role="tablist" aria-label="Depth chart view">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={fieldView === "chart"}
+                    onClick={() => navigateMode("field", "chart")}
+                  >
+                    2026 field
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={fieldView === "projected"}
+                    onClick={() => navigateMode("field", "projected")}
+                  >
+                    2027 projected
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={fieldView === "list"}
+                    onClick={() => navigateMode("field", "list")}
+                  >
+                    2026 list
+                  </button>
+                </div>
+
+                <div className="segmented" role="tablist" aria-label="Unit filter">
+                  {(["all", ...UNITS] as const).map((unit) => (
+                    <button
+                      type="button"
+                      key={unit}
+                      role="tab"
+                      aria-selected={unitFilter === unit}
+                      onClick={() => setUnitFilter(unit)}
+                    >
+                      {unit === "all" ? "All" : UNIT_LABEL[unit]}
+                    </button>
+                  ))}
+                </div>
+
+                {bowl && (
+                  <button
+                    type="button"
+                    className={`field-filter-toggle${filtersOpen || filtered ? " is-active" : ""}`}
+                    aria-expanded={filtersOpen}
+                    onClick={() => setFiltersOpen(!filtersOpen)}
+                  >
+                    Filter{filtered ? " (on)" : ""}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {bowl && filtersOpen && (
+              <section className="toolbar compact" aria-label="Filters">
+                <label className="search">
+                  <span>Search bowl chart</span>
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Name, position, or hometown"
+                    type="search"
+                  />
+                </label>
+                <div className="chip-row">
+                  <select
+                    aria-label="Player status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                  >
+                    <option value="all">All statuses</option>
+                    <option value="gone">All departures</option>
+                    {STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {STATUS_META[status].label}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldView === "list" && (
+                    <label className="toggle">
+                      <input
+                        type="checkbox"
+                        checked={startersOnly}
+                        onChange={(e) => setStartersOnly(e.target.checked)}
+                      />
+                      Starters only
+                    </label>
+                  )}
+                  <button type="button" className="chip" onClick={clearFilters}>
+                    Clear all
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {bowl && (
+              <>
+                <div className="chart-info">
+                  <details>
+                    <summary>
+                      {summary.returningStarters} starters back · {summary.counts.back} back · {summary.counts.waiting} waiting · {summary.goneTotal} departing
+                    </summary>
+                    <p>
+                      Each returning starter or co-starter counts once, including specialists. Derek Colman-Brusa is listed as a backup at defensive tackle.
+                      {" "}
+                      {summary.counts.graduating} graduating, {summary.counts.draft} NFL draft, {summary.counts.portal} portal out.
+                    </p>
+                  </details>
+                  {fieldView === "chart" && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={fullDepth || filtered}
+                        disabled={filtered}
+                        onChange={(e) => setFullDepth(e.target.checked)}
+                      />{" "}
+                      Full depth
+                    </label>
+                  )}
+                </div>
+
+                {filtered && (
+                  <div className="matches" role="status">
+                    <span>
+                      {matchingPlayers} matching {matchingPlayers === 1 ? "player" : "players"}
+                      {statusFilter !== "all"
+                        ? " · " + (statusFilter === "gone" ? "Departing" : STATUS_META[statusFilter].label)
+                        : ""}
+                      {query && " · " + query}
+                      {fieldView === "list" && startersOnly && " · Starters"}
+                    </span>
+                    <button type="button" className="chip" onClick={clearFilters}>
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {fieldView === "chart" ? (
+              <>
+                <DepthChartBoard
+                  reported={reported}
+                  statuses={statuses}
+                  matchIds={matchIds}
+                  unitFilter={unitFilter}
+                  fullDepth={fullDepth || filtered}
+                  savingId={savingId}
+                  onPick={choosePlayer}
+                  onStats={openStats}
+                />
+                <StatusLegend />
+              </>
+            ) : fieldView === "projected" ? (
+              <ProjectedFieldBoard
+                statuses={statuses}
+                arrivals={tracker.arrivals}
+                arrivalMeta={tracker.arrivalMeta}
+                statusMeta={tracker.statusMeta}
+                unitFilter={unitFilter}
+                waiting={projWaiting}
+                picks={projPicks}
+                onPickChange={handleProjPickChange}
+                onStats={(id) => openStats(id)}
+                onToggleWaiting={setProjWaiting}
+                onResetPicks={() => {
+                  setProjPicks({});
+                  setProjWaiting(false);
+                }}
+              />
+            ) : (
+              <DepthChart
+                reported={reported}
+                appearances={visibleAppearances}
+                statuses={statuses}
+                savingId={savingId}
+                statusFilter={statusFilter}
+                onPick={choosePlayer}
+                onStats={openStats}
+                onShowAll={clearFilters}
+              />
+            )}
+          </div>
         )}
       </main>
+
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <span>
+            Washington Football 2026 to 2027 tracker · Built from Dave Softy Mahler&apos;s Dec 18, 2026 bowl chart and verified public stats.
+          </span>
+          <button type="button" className="footer-link" onClick={() => setEditorOpen(true)}>
+            {session ? `Editor tools (${session.name})` : "Editor sign-in"}
+          </button>
+        </div>
+      </footer>
+
+      {editorOpen && tracker && (
+        <div className="drawer-backdrop" onClick={() => setEditorOpen(false)}>
+          <aside
+            className="editor-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="editor-drawer-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="editor-drawer-head">
+              <h2 id="editor-drawer-title">{session ? `Editor tools (${session.name})` : "Editor sign-in"}</h2>
+              <button
+                type="button"
+                className="stats-close"
+                aria-label="Close editor drawer"
+                onClick={() => setEditorOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="editor-drawer-body">
+              <EditorControls
+                drawer
+                statuses={tracker.statuses}
+                session={session}
+                change={setSession}
+                save={save}
+                revision={tracker.revision}
+                onTrackerUpdate={setTracker}
+              />
+              {statuses && session?.owner && (
+                <div className="utility-bar">
+                  <button type="button" className="reset" onClick={() => setConfirmReset(true)}>
+                    Reset to Softy&apos;s Dec 18 snapshot
+                  </button>
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {session && pickerPlayer && statuses ? (
         <div className="sheet-backdrop" onClick={() => setPickerId(null)}>
@@ -510,7 +783,6 @@ export function TrackerApp() {
             aria-labelledby="status-sheet-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="sheet-kicker">Update status</p>
             <h2 id="status-sheet-title">{displayName(pickerPlayer.id, pickerPlayer.name)}</h2>
             <p className="sheet-copy">
               This publishes a change to the shared roster.
@@ -524,17 +796,45 @@ export function TrackerApp() {
               onPick={setPending}
               disabled={!!savingId}
             />
-            <form className="editor-source" onSubmit={(e) => { e.preventDefault(); void updateStatus(pickerPlayer.id); }}>
-              <label>Public source link<input type="url" required placeholder="https://" value={source} maxLength={2048}
-                onChange={(e) => setSource(e.target.value)} /></label>
-              <label>Source attribution (optional)<input type="text" placeholder="Auto-detected from URL" value={sourceLabel} maxLength={120}
-                onChange={(e) => setSourceLabel(e.target.value)} /></label>
-              <label>Certainty<select value={certainty} onChange={(e) => setCertainty(e.target.value as Certainty)}>
-                <option value="confirmed">Confirmed</option>
-                <option value="reported">Reported</option>
-              </select></label>
+            <form
+              className="editor-source"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void updateStatus(pickerPlayer.id);
+              }}
+            >
+              <label>
+                Public source link
+                <input
+                  type="url"
+                  required
+                  placeholder="https://"
+                  value={source}
+                  maxLength={2048}
+                  onChange={(e) => setSource(e.target.value)}
+                />
+              </label>
+              <label>
+                Source attribution (optional)
+                <input
+                  type="text"
+                  placeholder="Auto-detected from URL"
+                  value={sourceLabel}
+                  maxLength={120}
+                  onChange={(e) => setSourceLabel(e.target.value)}
+                />
+              </label>
+              <label>
+                Certainty
+                <select value={certainty} onChange={(e) => setCertainty(e.target.value as Certainty)}>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="reported">Reported</option>
+                </select>
+              </label>
               {saveError && <p role="alert">{saveError}</p>}
-              <button className="chip active" disabled={!pending || !!savingId}>Publish status</button>
+              <button className="chip active" disabled={!pending || !!savingId}>
+                Publish status
+              </button>
             </form>
             <button type="button" className="sheet-cancel" onClick={() => setPickerId(null)}>
               Cancel
@@ -552,7 +852,14 @@ export function TrackerApp() {
           sources={tracker?.sources}
           statusMeta={tracker?.statusMeta}
           savingId={savingId}
-          onStatus={session ? (id, status) => { choosePlayer(id); setPending(status); } : undefined}
+          onStatus={
+            session
+              ? (id, status) => {
+                  choosePlayer(id);
+                  setPending(status);
+                }
+              : undefined
+          }
           onClose={() => setStatsTarget(null)}
         />
       ) : null}
@@ -566,41 +873,28 @@ export function TrackerApp() {
             aria-labelledby="reset-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="sheet-kicker">Confirm reset</p>
             <h2 id="reset-title">Restore Softy&apos;s Dec 18 snapshot?</h2>
             <p className="sheet-copy">
-              This resets {PLAYERS.filter((p) => statuses?.[p.id] !== p.initialStatus).length} changed bowl-chart statuses and clears the 50 chart players’ source overrides. Other roster players and arrivals stay unchanged.
+              This resets {PLAYERS.filter((p) => statuses?.[p.id] !== p.initialStatus).length} changed bowl-chart statuses and clears the 50 chart players&apos; source overrides. Other roster players and arrivals stay unchanged.
             </p>
             {saveError && <p role="alert">{saveError}</p>}
             <div className="sheet-actions">
-              <button type="button" className="sheet-cancel" onClick={() => setConfirmReset(false)} disabled={resetting}>
+              <button
+                type="button"
+                className="sheet-cancel"
+                onClick={() => setConfirmReset(false)}
+                disabled={resetting}
+              >
                 Keep current statuses
               </button>
               <button type="button" className="reset solid" onClick={resetSnapshot} disabled={resetting}>
-                {resetting ? "Resetting…" : "Reset snapshot"}
+                {resetting ? "Resetting..." : "Reset snapshot"}
               </button>
             </div>
           </div>
         </div>
       ) : null}
     </div>
-  );
-}
-
-function UnitCounts({ counts }: { counts: Record<Status, number> }) {
-  const departures = (["graduating", "draft", "portal"] as const).filter((status) => counts[status] > 0);
-  return (
-    <>
-      <span>{counts.back} back</span>
-      <span>{counts.waiting} waiting</span>
-      {departures.length === 0 ? <span>0 gone</span> : null}
-      {departures.map((status) => (
-        <span key={status} className={`unit-departure unit-departure-${status}`}>
-          <i aria-hidden="true" />
-          {counts[status]} {STATUS_META[status].compactLabel.toLowerCase()}
-        </span>
-      ))}
-    </>
   );
 }
 
@@ -696,7 +990,9 @@ function DepthChart({
                               {bioLine(player.id) ? ` · ${bioLine(player.id)}` : ""}
                             </p>
                             <p className="statline">{shortStatLine(player.id, appearance.group)}</p>
-                            <p className="statline">{[snapLabel(player.id), pffDetailLabel(player.id)].filter(Boolean).join(" · ")}</p>
+                            <p className="statline">
+                              {[snapLabel(player.id), pffDetailLabel(player.id)].filter(Boolean).join(" · ")}
+                            </p>
                             <p className="stats-cue">View 2026 stats</p>
                             {others.length > 0 ? (
                               <p className="linked">
