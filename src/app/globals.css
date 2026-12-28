@@ -2,6 +2,7 @@
 @import "@fontsource/barlow-condensed/latin-800-italic.css";
 
 :root {
+  color-scheme: dark;
   --purple: #33006f;
   --gold: #e8d3a2;
   --metallic: #917b4c;

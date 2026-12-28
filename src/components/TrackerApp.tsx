@@ -42,6 +42,8 @@ type TrackerPayload = {
 type Mode = "dashboard" | "field";
 type FieldView = "chart" | "projected" | "list";
 
+const THEME_STORAGE_KEY = "uw-theme-v2";
+
 const SECTION_HASHES: Record<string, string> = {
   portal: "section-portal",
   production: "section-production",
@@ -163,7 +165,8 @@ export function TrackerApp() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("uw-theme");
+      localStorage.removeItem("uw-theme");
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
       if (saved === "day") setNight(false);
       else if (saved === "night") setNight(true);
     } catch {
@@ -182,7 +185,7 @@ export function TrackerApp() {
     const next = !night;
     setNight(next);
     try {
-      localStorage.setItem("uw-theme", next ? "night" : "day");
+      localStorage.setItem(THEME_STORAGE_KEY, next ? "night" : "day");
     } catch {
       /* Session only. */
     }
