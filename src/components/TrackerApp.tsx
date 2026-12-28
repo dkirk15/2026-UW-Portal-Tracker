@@ -152,7 +152,6 @@ export function TrackerApp() {
   const [mode, setMode] = useState<Mode>("dashboard");
   const [fieldView, setFieldView] = useState<FieldView>("chart");
   const [pendingSection, setPendingSection] = useState<string | null>(null);
-  const [fullDepth, setFullDepth] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -630,48 +629,20 @@ export function TrackerApp() {
               </section>
             )}
 
-            {bowl && (
-              <>
-                <div className="chart-info">
-                  <details>
-                    <summary>
-                      {summary.returningStarters} starters back · {summary.counts.back} back · {summary.counts.waiting} waiting · {summary.goneTotal} departing
-                    </summary>
-                    <p>
-                      Each returning starter or co-starter counts once, including specialists. Derek Colman-Brusa is listed as a backup at defensive tackle.
-                      {" "}
-                      {summary.counts.graduating} graduating, {summary.counts.draft} NFL draft, {summary.counts.portal} portal out.
-                    </p>
-                  </details>
-                  {fieldView === "chart" && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={fullDepth || filtered}
-                        disabled={filtered}
-                        onChange={(e) => setFullDepth(e.target.checked)}
-                      />{" "}
-                      Full depth
-                    </label>
-                  )}
-                </div>
-
-                {filtered && (
-                  <div className="matches" role="status">
-                    <span>
-                      {matchingPlayers} matching {matchingPlayers === 1 ? "player" : "players"}
-                      {statusFilter !== "all"
-                        ? " · " + (statusFilter === "gone" ? "Departing" : STATUS_META[statusFilter].label)
-                        : ""}
-                      {query && " · " + query}
-                      {fieldView === "list" && startersOnly && " · Starters"}
-                    </span>
-                    <button type="button" className="chip" onClick={clearFilters}>
-                      Clear
-                    </button>
-                  </div>
-                )}
-              </>
+            {bowl && filtered && (
+              <div className="matches" role="status">
+                <span>
+                  {matchingPlayers} matching {matchingPlayers === 1 ? "player" : "players"}
+                  {statusFilter !== "all"
+                    ? " · " + (statusFilter === "gone" ? "Departing" : STATUS_META[statusFilter].label)
+                    : ""}
+                  {query && " · " + query}
+                  {fieldView === "list" && startersOnly && " · Starters"}
+                </span>
+                <button type="button" className="chip" onClick={clearFilters}>
+                  Clear
+                </button>
+              </div>
             )}
 
             {fieldView === "chart" ? (
@@ -681,7 +652,7 @@ export function TrackerApp() {
                   statuses={statuses}
                   matchIds={matchIds}
                   unitFilter={unitFilter}
-                  fullDepth={fullDepth || filtered}
+                  fullDepth={true}
                   savingId={savingId}
                   onPick={choosePlayer}
                   onStats={openStats}
