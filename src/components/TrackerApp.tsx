@@ -6,7 +6,7 @@ import { PlayerStatsDrawer } from "@/components/PlayerStatsDrawer";
 import { ProjectedFieldBoard } from "@/components/ProjectedFieldBoard";
 import { StatusIcon } from "@/components/StatusIcon";
 import { StatusPicker } from "@/components/StatusPicker";
-import { WarRoomDashboard } from "@/components/WarRoomDashboard";
+import { WarRoomDashboard, type DashboardTab } from "@/components/WarRoomDashboard";
 import { APPEARANCES, appearancesFor, depthRows, PLAYERS, PLAYER_BY_ID } from "@/lib/roster";
 import { pffDetailLabel, snapLabel } from "@/lib/snaps";
 import { returningProduction, shortStatLine } from "@/lib/stats";
@@ -152,6 +152,7 @@ export function TrackerApp() {
   const [mode, setMode] = useState<Mode>("dashboard");
   const [fieldView, setFieldView] = useState<FieldView>("chart");
   const [pendingSection, setPendingSection] = useState<string | null>(null);
+  const [dashboardSection, setDashboardSection] = useState<DashboardTab | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -198,9 +199,11 @@ export function TrackerApp() {
         window.scrollTo(0, 0);
       } else if (Object.hasOwn(SECTION_HASHES, hash)) {
         setMode("dashboard");
+        setDashboardSection(hash as DashboardTab);
         setPendingSection(SECTION_HASHES[hash]);
       } else {
         setMode("dashboard");
+        setDashboardSection(null);
         setPendingSection(null);
         if (hash === "dashboard" || hash === "overview" || hash === "") {
           window.scrollTo(0, 0);
@@ -515,6 +518,7 @@ export function TrackerApp() {
             includesReports={includesReports}
             session={session}
             save={save}
+            activeSection={dashboardSection}
             onStats={(id) => openStats(id)}
             onEdit={choosePlayer}
             onOpenField={() => navigateMode("field", "chart")}

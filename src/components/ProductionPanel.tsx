@@ -29,26 +29,47 @@ const TABS = [
   { id: "specialTeams", label: "Special teams" },
 ] as const;
 
+export type ProductionTab = (typeof TABS)[number]["id"];
+
 type PlayerDetails = { reported: ReadonlySet<string>; onStats: (id: string) => void };
 
-export function ProductionPanel({ panel, reported, onStats }: { panel: Panel } & PlayerDetails) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("offense");
+export function ProductionPanel({
+  panel,
+  reported,
+  onStats,
+  activeTab,
+  onTabChange,
+  hideTabs = false,
+}: {
+  panel: Panel;
+  activeTab?: ProductionTab;
+  onTabChange?: (tab: ProductionTab) => void;
+  hideTabs?: boolean;
+} & PlayerDetails) {
+  const [internalTab, setInternalTab] = useState<ProductionTab>("offense");
+  const tab = activeTab ?? internalTab;
+  const selectTab = (next: ProductionTab) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
 
   return (
     <section className="production" aria-label="Returning production">
-      <div className="segmented production-tabs" role="tablist" aria-label="Production unit">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {!hideTabs && (
+        <div className="segmented production-tabs" role="tablist" aria-label="Production unit">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => selectTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
       {TABS.map(({ id, label }) => (
         <div key={id} className={tab === id ? "production-pane show" : "production-pane"}>
           <ProductionGroup title={label} metrics={panel[id]} reported={reported} onStats={onStats} />

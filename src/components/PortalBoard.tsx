@@ -26,6 +26,8 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
   });
   const [editing, setEditing] = useState<Arrival | "new" | null>(null);
   const [query, setQuery] = useState("");
+  const [showAllOut, setShowAllOut] = useState(false);
+  const [showAllIn, setShowAllIn] = useState(false);
 
   function reload() {
     setEditing(null);
@@ -42,6 +44,8 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
   const matches = arrivals.filter((player) =>
     [player.name, player.school, player.position, player.stage].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const visibleIncoming = embedded && !showAllIn && !query.trim() && !editing ? matches.slice(0, 6) : matches;
+  const visibleOutgoing = embedded && !showAllOut ? sortedOutgoing.slice(0, 6) : sortedOutgoing;
 
   return (
     <section className={styles.board} aria-label="Washington transfer portal">
@@ -84,7 +88,7 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
               <input type="search" value={query} aria-label="Search incoming transfers"
                 placeholder="Name, school, position or status" onChange={(event) => setQuery(event.target.value)} />
               {!matches.length && <p role="status">No matching transfers. <button className="chip" onClick={() => setQuery("")}>Clear search</button></p>}
-              {matches.map((player) => (
+              {visibleIncoming.map((player) => (
                 <article key={player.id} className={styles.row}>
                   <span className={styles.position}>{player.position}</span>
                   <div>
@@ -102,6 +106,13 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
                   </div>
                 </article>
               ))}
+              {embedded && !query.trim() && matches.length > 6 && (
+                <div className={styles.moreRow}>
+                  <button type="button" className={styles.moreBtn} onClick={() => setShowAllIn(!showAllIn)}>
+                    {showAllIn ? "Show fewer" : `Show all ${matches.length} incoming`}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </section>
@@ -109,7 +120,7 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
         <section className={styles.panel}>
           <div className={styles.title}><h3>Entering the portal from UW</h3></div>
           {!outgoing.length && <p className={styles.empty}>No UW players are currently marked Portal out.</p>}
-          {sortedOutgoing.map((player) => (
+          {visibleOutgoing.map((player) => (
             <div key={player.id} className={`${styles.row} ${styles.departure}`}>
               <span className={styles.position}>{player.position}</span>
               <div>
@@ -125,6 +136,13 @@ export function PortalBoard({ statuses, sources, statusMeta, arrivalMeta, arriva
               </div>
             </div>
           ))}
+          {embedded && sortedOutgoing.length > 6 && (
+            <div className={styles.moreRow}>
+              <button type="button" className={styles.moreBtn} onClick={() => setShowAllOut(!showAllOut)}>
+                {showAllOut ? "Show fewer" : `Show all ${sortedOutgoing.length} departures`}
+              </button>
+            </div>
+          )}
           {plans.length > 0 && <div className={styles.plans}>
             <h4>Earlier reports awaiting a roster update</h4>
             {plans.map(p => <a key={p.id} href={p.url} target="_blank" rel="noreferrer">{p.name} ↗</a>)}
