@@ -1,4 +1,4 @@
-import { authenticate } from "@/lib/editor";
+import { authenticate, canEditRoster } from "@/lib/editor";
 import {
   buildCitationsFromCandidate,
   findLiveArrivalIdForCandidate,
@@ -29,7 +29,7 @@ async function metaResponse(tracker?: Awaited<ReturnType<typeof getTracker>>) {
 
 export async function GET(request: Request) {
   const editor = authenticate(request);
-  if (!editor) return Response.json({ error: "Invalid editor key." }, { status: 403 });
+  if (!canEditRoster(editor)) return Response.json({ error: "Invalid editor key." }, { status: 403 });
   try {
     return Response.json(await metaResponse(), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const editor = authenticate(request);
-  if (!editor) return Response.json({ error: "Invalid editor key." }, { status: 403 });
+  if (!canEditRoster(editor)) return Response.json({ error: "Invalid editor key." }, { status: 403 });
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object") {

@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { authenticate } from "@/lib/editor";
+import { authenticate, canEditRoster } from "@/lib/editor";
 import { validateRawReports } from "@/lib/grokPoller";
 import { ingestReports } from "@/lib/ingest";
 
@@ -15,7 +15,7 @@ function isValidCronSecret(request: Request): boolean {
 
 export async function POST(request: Request) {
   const editor = authenticate(request);
-  if (!editor && !isValidCronSecret(request)) {
+  if (!canEditRoster(editor) && !isValidCronSecret(request)) {
     return Response.json({ error: "Access denied." }, { status: 403 });
   }
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

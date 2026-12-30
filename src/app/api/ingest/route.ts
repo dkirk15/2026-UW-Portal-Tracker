@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { authenticate } from "@/lib/editor";
+import { authenticate, canEditRoster } from "@/lib/editor";
 import { pollGrokXSearch } from "@/lib/grokPoller";
 import { getDefaultFromDate, ingestReports, listIngestionRuns } from "@/lib/ingest";
 import { MONITORED_ACCOUNTS } from "@/lib/sources";
@@ -27,7 +27,7 @@ function isIsoDate(value: unknown): value is string {
 
 export async function GET(request: Request) {
   const editor = authenticate(request);
-  if (!editor) return Response.json({ error: "Invalid editor key." }, { status: 403 });
+  if (!canEditRoster(editor)) return Response.json({ error: "Invalid editor key." }, { status: 403 });
   try {
     const runs = await listIngestionRuns();
     return Response.json(

@@ -1,12 +1,14 @@
 import { useState } from "react";
+import type { EditorRole } from "@/lib/editor";
 import type { CandidateView, IngestionRunView } from "@/lib/ingest";
 import type { MonitoredAccount } from "@/lib/sources";
 import type { TrackerSnapshotPayload } from "@/lib/store";
+import type { TargetsPayload, TargetsSyncMeta } from "@/lib/targets";
 import { canReportPlan, isPortalIntent } from "@/lib/squad";
 import { STATUS_META } from "@/lib/statusMeta";
 import type { StatusMap } from "@/lib/types";
 
-export type Session = { name: string; owner: boolean; key: string };
+export type Session = { name: string; owner: boolean; role: EditorRole; key: string };
 type Entry = { revision: number; description: string; changed_at: string; editor: string };
 export type Save = (action: "status" | "reset" | "restore" | "arrivals", data: object) => Promise<void>;
 
@@ -60,6 +62,7 @@ export function EditorControls({
   save,
   revision,
   onTrackerUpdate,
+  onTargetsUpdate,
   drawer = false,
 }: {
   statuses: StatusMap;
@@ -68,11 +71,16 @@ export function EditorControls({
   save: Save;
   revision: number;
   onTrackerUpdate?: (tracker: TrackerSnapshotPayload) => void;
+  onTargetsUpdate?: (targets: TargetsPayload) => void;
   drawer?: boolean;
 }) {
   const [history, setHistory] = useState<Entry[]>([]);
   const [preview, setPreview] = useState<{ label: string; reason: string }[]>([]);
   const [queue, setQueue] = useState<QueueMeta | null>(null);
+  const [targetsMeta, setTargetsMeta] = useState<TargetsSyncMeta | null>(null);
+  const [targetsNotice, setTargetsNotice] = useState("");
+  const [targetsError, setTargetsError] = useState("");
+  const [syncingTargets, setSyncingTargets] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [checking, setChecking] = useState(false);
@@ -85,28 +93,79 @@ export function EditorControls({
     setError("");
     setReviewError(null);
     setNotice("");
+    setTargetsError("");
+    setTargetsNotice("");
     try {
       const headers = { Authorization: "Bearer " + key };
-      const [editorRes, queueRes, trackerRes] = await Promise.all([
+      const [editorRes, targetsRes, trackerRes] = await Promise.all([
         fetch("/api/editor", { headers, cache: "no-store" }),
-        fetch("/api/candidates", { headers, cache: "no-store" }),
+        fetch("/api/targets/sync", { headers, cache: "no-store" }),
         fetch("/api/tracker", { cache: "no-store" }),
       ]);
       if (!editorRes.ok) throw new Error(editorRes.status === 403 ? "Invalid editor key." : "Could not load history.");
       const data = await editorRes.json();
+      const role: EditorRole = data.role ?? (data.owner ? "owner" : "editor");
       if (trackerRes.ok && onTrackerUpdate) onTrackerUpdate(await trackerRes.json());
-      change({ name: data.name, owner: data.owner, key });
-      setHistory(data.history);
-      if (queueRes.ok) {
-        setQueue((await queueRes.json()) as QueueMeta);
+      if (targetsRes.ok) setTargetsMeta((await targetsRes.json()) as TargetsSyncMeta);
+      else setTargetsMeta(null);
+      change({ name: data.name, owner: data.owner, role, key });
+      setHistory(data.history ?? []);
+      if (role !== "targets") {
+        const queueRes = await fetch("/api/candidates", { headers, cache: "no-store" });
+        if (queueRes.ok) {
+          setQueue((await queueRes.json()) as QueueMeta);
+        } else {
+          setQueue(null);
+          setError("Signed in, but the review queue could not be loaded. Try refreshing.");
+        }
       } else {
         setQueue(null);
-        setError("Signed in, but the review queue could not be loaded. Try refreshing.");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign-in failed.");
     } finally {
       setChecking(false);
+    }
+  }
+
+  async function runTargetsSync(refreshPff: boolean) {
+    if (!session || syncingTargets) return;
+    setSyncingTargets(true);
+    setTargetsError("");
+    setTargetsNotice("");
+    try {
+      const response = await fetch("/api/targets/sync", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + session.key,
+        },
+        body: JSON.stringify({ refreshPff }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Targets sync failed.");
+      if (data.meta) setTargetsMeta(data.meta as TargetsSyncMeta);
+      if (data.payload && onTargetsUpdate) onTargetsUpdate(data.payload as TargetsPayload);
+      const report = data.meta?.pffReport;
+      const pffText = report
+        ? ` · ${report.matchedPlayers}/${report.totalPlayers} PFF matched${
+            report.pendingTeams > 0 ? ` (${report.pendingTeams} teams pending next sync)` : ""
+          }`
+        : "";
+      setTargetsNotice(`Synced ${data.meta?.playerCount ?? 0} targets across ${data.meta?.tabCount ?? 0} tabs${pffText}.`);
+    } catch (cause) {
+      setTargetsError(cause instanceof Error ? cause.message : "Targets sync failed.");
+      try {
+        const metaRes = await fetch("/api/targets/sync", {
+          headers: { Authorization: "Bearer " + session.key },
+          cache: "no-store",
+        });
+        if (metaRes.ok) setTargetsMeta((await metaRes.json()) as TargetsSyncMeta);
+      } catch {
+        // Keep previous metadata visible.
+      }
+    } finally {
+      setSyncingTargets(false);
     }
   }
 
@@ -238,15 +297,18 @@ export function EditorControls({
         <>
           <div className="chip-row">
             <button className="chip" disabled={checking} onClick={() => void verify(session.key)}>
-              Refresh queue &amp; history
+              {session.role === "targets" ? "Refresh sync status" : "Refresh queue & history"}
             </button>
             <button
               className="chip"
-              disabled={checking}
+              disabled={checking || syncingTargets}
               onClick={() => {
                 change(null);
                 setHistory([]);
                 setQueue(null);
+                setTargetsMeta(null);
+                setTargetsError("");
+                setTargetsNotice("");
                 setError("");
                 setPreview([]);
                 setNotice("");
@@ -256,7 +318,77 @@ export function EditorControls({
             </button>
           </div>
 
-          {queue && (
+          <section className="review-queue" aria-label="Portal targets sync">
+            <h3>Portal targets sync</h3>
+            <p className="queue-meta">
+              Source: <strong>{targetsMeta?.source === "google_sheets" ? "Google Sheet" : "Seed fallback"}</strong>
+              {targetsMeta ? ` · ${targetsMeta.tabCount} tabs · ${targetsMeta.playerCount} targets` : ""}
+              {targetsMeta?.syncedAt ? ` · Last synced ${new Date(targetsMeta.syncedAt).toLocaleString()}` : ""}
+            </p>
+            {targetsMeta?.pffReport && (
+              <p className="queue-hint">
+                PFF match: {targetsMeta.pffReport.matchedPlayers}/{targetsMeta.pffReport.totalPlayers} matched ·{" "}
+                {targetsMeta.pffReport.cachedTeams} cached, {targetsMeta.pffReport.fetchedTeams} fetched
+                {targetsMeta.pffReport.pendingTeams > 0
+                  ? `, ${targetsMeta.pffReport.pendingTeams} pending next sync`
+                  : ""}
+              </p>
+            )}
+            {targetsMeta?.lastError && (
+              <p role="alert" className="banner error">
+                Last sync error: {targetsMeta.lastError}
+              </p>
+            )}
+            <div className="chip-row">
+              <button
+                type="button"
+                className="chip active"
+                disabled={syncingTargets || checking || !targetsMeta?.configured}
+                onClick={() => void runTargetsSync(false)}
+              >
+                {syncingTargets ? "Syncing..." : "Sync targets now"}
+              </button>
+              <button
+                type="button"
+                className="chip"
+                disabled={syncingTargets || checking || !targetsMeta?.configured}
+                onClick={() => void runTargetsSync(true)}
+              >
+                Sync + refresh PFF
+              </button>
+            </div>
+            {targetsMeta && !targetsMeta.configured && (
+              <p className="queue-hint">
+                Configure <code>GOOGLE_SHEETS_SPREADSHEET_ID</code> and <code>GOOGLE_SHEETS_API_KEY</code> on the server to enable live syncing.
+              </p>
+            )}
+            {targetsNotice && <p className="queue-notice" role="status">{targetsNotice}</p>}
+            {targetsError && <p role="alert" className="banner error">{targetsError}</p>}
+            {targetsMeta?.pffReport &&
+              (targetsMeta.pffReport.unmatchedTeams.length > 0 ||
+                targetsMeta.pffReport.unmatchedPlayers.length > 0) && (
+                <details className="queue-hint">
+                  <summary>
+                    View PFF match diagnostics ({targetsMeta.pffReport.unmatchedTeams.length} unmatched teams,{" "}
+                    {targetsMeta.pffReport.unmatchedPlayers.length} unmatched players)
+                  </summary>
+                  {targetsMeta.pffReport.unmatchedTeams.length > 0 && (
+                    <p>Unmatched schools: {targetsMeta.pffReport.unmatchedTeams.join(", ")}</p>
+                  )}
+                  {targetsMeta.pffReport.unmatchedPlayers.length > 0 && (
+                    <p>
+                      Unmatched players:{" "}
+                      {targetsMeta.pffReport.unmatchedPlayers
+                        .slice(0, 30)
+                        .map((p) => `${p.name} (${p.team}, ${p.tab})`)
+                        .join(", ")}
+                    </p>
+                  )}
+                </details>
+              )}
+          </section>
+
+          {queue && session.role !== "targets" && (
             <section className="review-queue" aria-label="Quorum review queue">
               <h3>Quorum review queue ({queue.candidates.length})</h3>
               <p className="queue-meta">
@@ -379,47 +511,49 @@ export function EditorControls({
             </section>
           )}
 
-          <div className="change-log">
-            {revision !== (history[0]?.revision ?? 0) && (
-              <p>History changed. Refresh history to see the latest edits.</p>
-            )}
-            {!history.length && !revision && <p>No edits recorded yet.</p>}
-            {history.map((item) => (
-              <div key={item.revision}>
-                <strong>
-                  #{item.revision} · {item.description}
-                </strong>
-                <p>
-                  {item.editor} · {new Date(item.changed_at).toLocaleString()}
-                </p>
-                {session.owner && (
-                  <button
-                    className="chip"
-                    disabled={checking}
-                    onClick={async () => {
-                      if (
-                        !window.confirm(
-                          "Restore ALL roster statuses and transfers to immediately before change #" +
-                            item.revision +
-                            "? This reverses that change and all later edits. History is retained.",
-                        )
-                      ) {
-                        return;
-                      }
-                      try {
-                        await save("restore", { before: item.revision });
-                        await verify(session.key);
-                      } catch (cause) {
-                        setError((cause as Error).message);
-                      }
-                    }}
-                  >
-                    Restore before #{item.revision}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
+          {session.role !== "targets" && (
+            <div className="change-log">
+              {revision !== (history[0]?.revision ?? 0) && (
+                <p>History changed. Refresh history to see the latest edits.</p>
+              )}
+              {!history.length && !revision && <p>No edits recorded yet.</p>}
+              {history.map((item) => (
+                <div key={item.revision}>
+                  <strong>
+                    #{item.revision} · {item.description}
+                  </strong>
+                  <p>
+                    {item.editor} · {new Date(item.changed_at).toLocaleString()}
+                  </p>
+                  {session.owner && (
+                    <button
+                      className="chip"
+                      disabled={checking}
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            "Restore ALL roster statuses and transfers to immediately before change #" +
+                              item.revision +
+                              "? This reverses that change and all later edits. History is retained.",
+                          )
+                        ) {
+                          return;
+                        }
+                        try {
+                          await save("restore", { before: item.revision });
+                          await verify(session.key);
+                        } catch (cause) {
+                          setError((cause as Error).message);
+                        }
+                      }}
+                    >
+                      Restore before #{item.revision}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </>
       )}
       {error && <p role="alert">{error}</p>}

@@ -9,6 +9,7 @@ import type { EvidenceMeta } from "@/lib/sources";
 import { GUIDE, planSource, room, SIGNING, SIGNEES, SNAPSHOT, SQUAD } from "@/lib/squad";
 import { formatStat, type ProductionPanel as ProductionData } from "@/lib/stats";
 import { STATUS_META } from "@/lib/statusMeta";
+import type { TargetsPayload } from "@/lib/targets";
 import type { Status, StatusMap, Summary, Unit } from "@/lib/types";
 import type { Save, Session } from "./EditorControls";
 import { PortalBoard } from "./PortalBoard";
@@ -43,6 +44,7 @@ export function WarRoomDashboard({
   arrivalMeta,
   portalPlans,
   arrivals,
+  targets,
   summary,
   production,
   reported,
@@ -51,9 +53,11 @@ export function WarRoomDashboard({
   session,
   save,
   activeSection,
+  initialRosterPosition,
   onStats,
   onEdit,
   onOpenField,
+  onOpenTargets,
   onOpenWaitingList,
   onOpenProjectedUnit,
 }: {
@@ -63,17 +67,20 @@ export function WarRoomDashboard({
   arrivalMeta?: Record<number, EvidenceMeta>;
   portalPlans?: Record<string, string>;
   arrivals: Arrival[];
+  targets?: TargetsPayload | null;
   summary: Summary;
   production: ProductionData;
   reported: ReadonlySet<string>;
   updatedLabel: string;
   includesReports: boolean;
   session: Session | null;
-  save: Save;
+  save?: Save;
   activeSection?: DashboardTab | null;
+  initialRosterPosition?: PositionCode | null;
   onStats: (id: string) => void;
   onEdit: (id: string) => void;
   onOpenField: () => void;
+  onOpenTargets?: (position?: string) => void;
   onOpenWaitingList: () => void;
   onOpenProjectedUnit: (unit: Unit) => void;
 }) {
@@ -97,9 +104,33 @@ export function WarRoomDashboard({
     if (activeSection) setMobileTab(activeSection);
   }, [activeSection]);
 
+  useEffect(() => {
+    if (initialRosterPosition) {
+      setRosterPosition(initialRosterPosition);
+      setScope("all");
+      setShowAllRoster(true);
+      setMobileTab("roster");
+    }
+  }, [initialRosterPosition]);
+
   const portal = useMemo(() => portalBoard(statuses, arrivals), [statuses, arrivals]);
   const rooms = useMemo(() => buildRoomHealth(statuses, arrivals), [statuses, arrivals]);
   const snaps = useMemo(() => returningSnaps(statuses), [statuses]);
+  const targetStatsByRoom = useMemo(() => {
+    const map = new Map<PositionCode, { count: number; entering: number; firstTab: string }>();
+    for (const board of targets?.boards ?? []) {
+      if (!board.roomPosition) continue;
+      const existing = map.get(board.roomPosition);
+      const entering = board.players.filter((p) => p.entering).length;
+      if (existing) {
+        existing.count += board.players.length;
+        existing.entering += entering;
+      } else {
+        map.set(board.roomPosition, { count: board.players.length, entering, firstTab: board.tab });
+      }
+    }
+    return map;
+  }, [targets]);
 
   const totalListedSnaps = snaps.offenseListed + snaps.defenseListed;
   const backListedSnaps = snaps.offense + snaps.defense;
@@ -288,9 +319,14 @@ export function WarRoomDashboard({
               Incoming commitments and UW players reported or confirmed in the portal. Graduation and NFL draft departures are excluded from net balance.
             </p>
           </div>
+          {onOpenTargets && (
+            <button type="button" className={styles.headerLink} onClick={() => onOpenTargets()}>
+              Browse portal targets →
+            </button>
+          )}
         </div>
         <PortalBoard
-          key={session?.name ?? "public"}
+          key={session?.role === "targets" ? "public" : session?.name ?? "public"}
           embedded
           portalPlans={portalPlans}
           sources={sources}
@@ -298,7 +334,7 @@ export function WarRoomDashboard({
           arrivalMeta={arrivalMeta}
           statuses={statuses}
           arrivals={arrivals}
-          save={session ? save : undefined}
+          save={session && session.role !== "targets" ? save : undefined}
           onStats={(id) => (PLAYER_BY_ID.has(id) ? onStats(id) : onEdit(id))}
         />
       </section>
@@ -326,42 +362,54 @@ export function WarRoomDashboard({
             const waitingPct = (r.waiting / total) * 100;
             const gonePct = (r.gone / total) * 100;
 
+            const targetInfo = targetStatsByRoom.get(r.position);
+
             return (
-              <button
-                key={r.position}
-                type="button"
-                className={`${styles.roomCard} ${styles[`need-${r.needLevel}`]}`}
-                onClick={() => focusRoom(r.position)}
-              >
-                <div className={styles.roomTop}>
-                  <h3>{r.position}</h3>
-                  <span className={`${styles.roomStatus} ${styles[`status-${r.needLevel}`]}`}>
-                    {NEED_LABEL[r.needLevel]}
-                  </span>
-                </div>
+              <div key={r.position} className={`${styles.roomCardWrap} ${styles[`need-${r.needLevel}`]}`}>
+                <button
+                  type="button"
+                  className={styles.roomCardBtn}
+                  onClick={() => focusRoom(r.position)}
+                >
+                  <div className={styles.roomTop}>
+                    <h3>{r.position}</h3>
+                    <span className={`${styles.roomStatus} ${styles[`status-${r.needLevel}`]}`}>
+                      {NEED_LABEL[r.needLevel]}
+                    </span>
+                  </div>
 
-                <div className={styles.roomBar} aria-hidden="true">
-                  <span className={styles.barBack} style={{ width: `${backPct}%` }} />
-                  <span className={styles.barWaiting} style={{ width: `${waitingPct}%` }} />
-                  <span className={styles.barGone} style={{ width: `${gonePct}%` }} />
-                </div>
+                  <div className={styles.roomBar} aria-hidden="true">
+                    <span className={styles.barBack} style={{ width: `${backPct}%` }} />
+                    <span className={styles.barWaiting} style={{ width: `${waitingPct}%` }} />
+                    <span className={styles.barGone} style={{ width: `${gonePct}%` }} />
+                  </div>
 
-                <p className={styles.roomCounts}>
-                  <span>{r.back} back</span>
-                  <span>{r.waiting} wait</span>
-                  <span className={r.gone > 0 ? styles.tonePortalText : undefined}>{r.gone} gone</span>
-                  <span className={r.incoming > 0 ? styles.tonePositiveText : undefined}>
-                    {r.incoming > 0 ? `+${r.incoming} in` : "0 in"}
-                  </span>
-                </p>
+                  <p className={styles.roomCounts}>
+                    <span>{r.back} back</span>
+                    <span>{r.waiting} wait</span>
+                    <span className={r.gone > 0 ? styles.tonePortalText : undefined}>{r.gone} gone</span>
+                    <span className={r.incoming > 0 ? styles.tonePositiveText : undefined}>
+                      {r.incoming > 0 ? `+${r.incoming} in` : "0 in"}
+                    </span>
+                  </p>
 
-                <p className={styles.roomExp}>
-                  {r.experienceUnit
-                    ? `${formatStat(r.experienceBack)}/${formatStat(r.experienceGone)} ${r.experienceUnit}`
-                    : "ST snaps n/a"}
-                  {r.avgReturningPff != null ? ` · PFF ${r.avgReturningPff.toFixed(1)}` : ""}
-                </p>
-              </button>
+                  <p className={styles.roomExp}>
+                    {r.experienceUnit
+                      ? `${formatStat(r.experienceBack)}/${formatStat(r.experienceGone)} ${r.experienceUnit}`
+                      : "ST snaps n/a"}
+                    {r.avgReturningPff != null ? ` · PFF ${r.avgReturningPff.toFixed(1)}` : ""}
+                  </p>
+                </button>
+                {targetInfo && onOpenTargets && (
+                  <button
+                    type="button"
+                    className={styles.roomTargetsLink}
+                    onClick={() => onOpenTargets(targetInfo.firstTab)}
+                  >
+                    {targetInfo.count} targets ({targetInfo.entering} entering) →
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>
@@ -544,7 +592,7 @@ export function WarRoomDashboard({
                     </span>
                   </div>
                   <div className={styles.rosterAction}>
-                    {session && p.status ? (
+                    {session && session.role !== "targets" && p.status ? (
                       <button
                         type="button"
                         className={`badge status-${p.status}`}

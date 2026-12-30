@@ -1,4 +1,4 @@
-import { authenticate } from "@/lib/editor";
+import { authenticate, canEditRoster } from "@/lib/editor";
 import { botPublish } from "@/lib/ingest";
 import { Problem } from "@/lib/store";
 
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const editor = authenticate(request);
-  if (!editor || (!editor.owner && editor.name !== "PortalBot")) {
+  if (!canEditRoster(editor) || (!editor.owner && editor.name !== "PortalBot")) {
     return Response.json({ error: "Only the owner or PortalBot can publish directly." }, { status: 403 });
   }
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

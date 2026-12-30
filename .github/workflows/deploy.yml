@@ -58,3 +58,7 @@ jobs:
           curl -fsS --retry 4 --max-time 20 "$site/api/tracker" |
             jq -e '(.revision | type == "number") and (.statuses | length > 0) and (.arrivals | type == "array")'
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/api/editor")" = 403
+          curl -fsS --retry 4 --max-time 20 "$site/api/targets" |
+            jq -e '(.source == "seed" or .source == "google_sheets") and (.boards | type == "array") and (.boards | length > 0) and ([.boards[].players | length] | add > 0)'
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/api/targets/sync")" = 403
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -X POST "$site/api/targets/sync")" = 403

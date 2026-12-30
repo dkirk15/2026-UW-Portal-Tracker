@@ -1,4 +1,4 @@
-import { authenticate } from "@/lib/editor";
+import { authenticate, canEditRoster } from "@/lib/editor";
 import { botUndo } from "@/lib/ingest";
 import { Problem } from "@/lib/store";
 
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const editor = authenticate(request);
-  if (!editor) {
+  if (!canEditRoster(editor)) {
     return Response.json({ error: "Editor or owner authorization required." }, { status: 403 });
   }
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

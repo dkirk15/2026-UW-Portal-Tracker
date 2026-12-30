@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DepthChartBoard } from "@/components/DepthChartBoard";
 import { PlayerStatsDrawer } from "@/components/PlayerStatsDrawer";
+import { PortalTargetsBoard } from "@/components/PortalTargetsBoard";
 import { ProjectedFieldBoard } from "@/components/ProjectedFieldBoard";
 import { StatusIcon } from "@/components/StatusIcon";
 import { StatusPicker } from "@/components/StatusPicker";
 import { WarRoomDashboard, type DashboardTab } from "@/components/WarRoomDashboard";
+import { buildRoomHealth, type PositionCode } from "@/lib/roomHealth";
 import { APPEARANCES, appearancesFor, depthRows, PLAYERS, PLAYER_BY_ID } from "@/lib/roster";
 import { pffDetailLabel, snapLabel } from "@/lib/snaps";
 import { returningProduction, shortStatLine } from "@/lib/stats";
@@ -26,6 +28,7 @@ import { EditorControls, type Session, type Save } from "./EditorControls";
 import { SQUAD_BY_ID } from "@/lib/squad";
 import type { Arrival } from "@/lib/portal";
 import type { Certainty, EvidenceMeta } from "@/lib/sources";
+import type { TargetsPayload } from "@/lib/targets";
 
 type TrackerPayload = {
   revision: number;
@@ -39,7 +42,7 @@ type TrackerPayload = {
   summary: ReturnType<typeof summarize>;
 };
 
-type Mode = "dashboard" | "field";
+type Mode = "dashboard" | "targets" | "field";
 type FieldView = "chart" | "projected" | "list";
 
 const THEME_STORAGE_KEY = "uw-theme-v2";
@@ -155,6 +158,11 @@ export function TrackerApp() {
   const [fieldView, setFieldView] = useState<FieldView>("chart");
   const [pendingSection, setPendingSection] = useState<string | null>(null);
   const [dashboardSection, setDashboardSection] = useState<DashboardTab | null>(null);
+  const [targets, setTargets] = useState<TargetsPayload | null>(null);
+  const [targetsLoading, setTargetsLoading] = useState(true);
+  const [targetsError, setTargetsError] = useState<string | null>(null);
+  const [targetTab, setTargetTab] = useState<string | null>(null);
+  const [rosterJumpPos, setRosterJumpPos] = useState<PositionCode | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -198,6 +206,11 @@ export function TrackerApp() {
       if (hash === "chart" || hash === "projected" || hash === "list") {
         setMode("field");
         setFieldView(hash);
+        setPendingSection(null);
+        window.scrollTo(0, 0);
+      } else if (hash === "targets" || hash.startsWith("targets-")) {
+        setMode("targets");
+        setTargetTab(hash.startsWith("targets-") ? hash.slice("targets-".length).toUpperCase() : null);
         setPendingSection(null);
         window.scrollTo(0, 0);
       } else if (Object.hasOwn(SECTION_HASHES, hash)) {
@@ -255,6 +268,21 @@ export function TrackerApp() {
         if (cancelled) return;
         setLoadError(error instanceof Error ? error.message : "Could not load the tracker");
       });
+    fetch("/api/targets")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load portal targets");
+        return (await response.json()) as TargetsPayload;
+      })
+      .then((payload) => {
+        if (cancelled) return;
+        setTargets(payload);
+        setTargetsLoading(false);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setTargetsError(error instanceof Error ? error.message : "Could not load portal targets");
+        setTargetsLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -266,10 +294,18 @@ export function TrackerApp() {
     async function refresh() {
       if (document.hidden) return;
       try {
-        const response = await fetch("/api/tracker", { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) return;
-        const next: TrackerPayload = await response.json();
-        if (!controller.signal.aborted) setTracker((prev) => (!prev || next.revision > prev.revision ? next : prev));
+        const [trackerRes, targetsRes] = await Promise.all([
+          fetch("/api/tracker", { signal: controller.signal, cache: "no-store" }),
+          fetch("/api/targets", { signal: controller.signal, cache: "no-store" }),
+        ]);
+        if (trackerRes.ok) {
+          const next: TrackerPayload = await trackerRes.json();
+          if (!controller.signal.aborted) setTracker((prev) => (!prev || next.revision > prev.revision ? next : prev));
+        }
+        if (targetsRes.ok) {
+          const nextTargets: TargetsPayload = await targetsRes.json();
+          if (!controller.signal.aborted) setTargets(nextTargets);
+        }
       } catch {
         // Keep the last good snapshot available while disconnected.
       }
@@ -285,6 +321,7 @@ export function TrackerApp() {
 
   const summary = useMemo(() => (statuses ? summarize(statuses) : null), [statuses]);
   const production = useMemo(() => (statuses ? returningProduction(statuses) : null), [statuses]);
+  const rooms = useMemo(() => (statuses && tracker ? buildRoomHealth(statuses, tracker.arrivals) : []), [statuses, tracker]);
 
   const matchIds = useMemo(() => {
     const ids = new Set<string>();
@@ -327,10 +364,18 @@ export function TrackerApp() {
     }
   };
 
-  function navigateMode(nextMode: Mode, nextFieldView?: FieldView) {
+  function navigateMode(nextMode: Mode, nextFieldView?: FieldView, nextTargetTab?: string) {
     setMode(nextMode);
     if (nextFieldView) setFieldView(nextFieldView);
-    const hash = nextMode === "dashboard" ? "#dashboard" : `#${nextFieldView ?? fieldView}`;
+    if (nextMode === "targets") setTargetTab(nextTargetTab ?? null);
+    const hash =
+      nextMode === "dashboard"
+        ? "#dashboard"
+        : nextMode === "targets"
+          ? nextTargetTab
+            ? `#targets-${nextTargetTab.toLowerCase()}`
+            : "#targets"
+          : `#${nextFieldView ?? fieldView}`;
     if (window.location.hash !== hash) {
       window.history.replaceState(null, "", hash);
     }
@@ -342,7 +387,7 @@ export function TrackerApp() {
   }
 
   function choosePlayer(id: string) {
-    if (!session) {
+    if (!session || session.role === "targets") {
       if (PLAYER_BY_ID.has(id)) openStats(id);
       else {
         setMode("dashboard");
@@ -455,6 +500,14 @@ export function TrackerApp() {
             <button
               type="button"
               role="tab"
+              aria-selected={mode === "targets"}
+              onClick={() => navigateMode("targets")}
+            >
+              Targets
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={mode === "field"}
               onClick={() => navigateMode("field")}
             >
@@ -486,9 +539,13 @@ export function TrackerApp() {
       {session && (
         <div className="editor-banner" role="status">
           <div className="editor-banner-inner">
-            <span>Editor mode active as {session.name}. Select any player status or transfer to edit.</span>
+            <span>
+              {session.role === "targets"
+                ? `Targets sync mode active as ${session.name}. Open Editor tools to sync the Google Sheet.`
+                : `Editor mode active as ${session.name}. Select any player status or transfer to edit.`}
+            </span>
             <button type="button" onClick={() => setEditorOpen(true)}>
-              Open queue &amp; history
+              {session.role === "targets" ? "Open targets sync" : "Open queue & history"}
             </button>
           </div>
         </div>
@@ -514,17 +571,20 @@ export function TrackerApp() {
             arrivalMeta={tracker.arrivalMeta}
             portalPlans={tracker.portalPlans}
             arrivals={tracker.arrivals}
+            targets={targets}
             summary={summary}
             production={production}
             reported={reported}
             updatedLabel={updatedLabel}
             includesReports={includesReports}
             session={session}
-            save={save}
+            save={session && session.role !== "targets" ? save : undefined}
             activeSection={dashboardSection}
+            initialRosterPosition={rosterJumpPos}
             onStats={(id) => openStats(id)}
             onEdit={choosePlayer}
             onOpenField={() => navigateMode("field", "chart")}
+            onOpenTargets={(pos) => navigateMode("targets", undefined, pos)}
             onOpenWaitingList={() => {
               clearFilters();
               setStatusFilter("waiting");
@@ -533,6 +593,29 @@ export function TrackerApp() {
             onOpenProjectedUnit={(unit) => {
               setUnitFilter(unit);
               navigateMode("field", "projected");
+            }}
+          />
+        ) : mode === "targets" ? (
+          <PortalTargetsBoard
+            data={targets}
+            loading={targetsLoading}
+            error={targetsError}
+            arrivals={tracker.arrivals}
+            rooms={rooms}
+            initialTab={targetTab}
+            onSelectTab={(tab) => {
+              setTargetTab(tab);
+              const hash = `#targets-${tab.toLowerCase()}`;
+              if (window.location.hash !== hash) window.history.replaceState(null, "", hash);
+            }}
+            onOpenRoomRoster={(pos) => {
+              setRosterJumpPos(pos);
+              setMode("dashboard");
+              setDashboardSection("roster");
+              setPendingSection("section-roster");
+              if (window.location.hash !== "#roster") {
+                window.history.replaceState(null, "", "#roster");
+              }
             }}
           />
         ) : (
@@ -739,6 +822,7 @@ export function TrackerApp() {
                 save={save}
                 revision={tracker.revision}
                 onTrackerUpdate={setTracker}
+                onTargetsUpdate={setTargets}
               />
               {statuses && session?.owner && (
                 <div className="utility-bar">
@@ -752,7 +836,7 @@ export function TrackerApp() {
         </div>
       )}
 
-      {session && pickerPlayer && statuses ? (
+      {session && session.role !== "targets" && pickerPlayer && statuses ? (
         <div className="sheet-backdrop" onClick={() => setPickerId(null)}>
           <div
             className="sheet"
@@ -831,7 +915,7 @@ export function TrackerApp() {
           statusMeta={tracker?.statusMeta}
           savingId={savingId}
           onStatus={
-            session
+            session && session.role !== "targets"
               ? (id, status) => {
                   choosePlayer(id);
                   setPending(status);

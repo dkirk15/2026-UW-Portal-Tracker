@@ -1,4 +1,4 @@
-import { authenticate, type Editor } from "../src/lib/editor";
+import { authenticate, canEditRoster, type Editor } from "../src/lib/editor";
 import { pollGrokXSearch, validateRawReports, type DroppedReportSample } from "../src/lib/grokPoller";
 import type { CandidateView, IngestionRunView } from "../src/lib/ingest";
 import { parseArrival, type Arrival } from "../src/lib/portal";
@@ -1098,7 +1098,8 @@ export async function runScheduledIngest(env: Bindings): Promise<void> {
 
 export async function review(request: Request, env: Bindings, path: string) {
   const post = request.method === "POST";
-  const editor = authenticate(request, env);
+  const rawEditor = authenticate(request, env);
+  const editor = canEditRoster(rawEditor) ? rawEditor : null;
   const cron =
     (path === "/api/ingest" || path === "/api/ingest/reports") &&
     post &&

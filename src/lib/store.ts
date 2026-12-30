@@ -1,6 +1,6 @@
 import { type Arrival, parseArrival, SEASON } from "./portal";
 import { canReportPlan, SQUAD, SQUAD_BY_ID } from "./squad";
-import { authenticate } from "./editor";
+import { authenticate, canEditRoster } from "./editor";
 import { initialStatusMap, PLAYERS } from "./roster";
 import { transaction, type Query } from "./db";
 import {
@@ -515,7 +515,7 @@ export async function markVerified(
 
 export async function publish(request: Request, action: Action) {
   const editor = authenticate(request);
-  if (!editor || ((action === "reset" || action === "restore") && !editor.owner)) {
+  if (!canEditRoster(editor) || ((action === "reset" || action === "restore") && !editor.owner)) {
     return Response.json({ error: "You do not have permission for this change." }, { status: 403 });
   }
   const body = await request.json().catch(() => null);

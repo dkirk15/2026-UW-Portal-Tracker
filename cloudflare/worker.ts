@@ -1,7 +1,8 @@
 import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
-import { authenticate } from "../src/lib/editor";
+import { authenticate, canEditRoster } from "../src/lib/editor";
 import { PLAYERS } from "../src/lib/roster";
 import { review, runScheduledIngest } from "./review";
+import { handleTargetsRequest, runScheduledTargetsSync } from "./targets";
 import { Invalid, json, normalizeOverrides, payload, setStatus, transfer, type Bindings, type Snapshot, type Version } from "./tracker";
 
 const REVIEW_PATHS = new Set([
@@ -15,6 +16,7 @@ const REVIEW_PATHS = new Set([
 async function handle(request: Request, env: Bindings) {
   const path = new URL(request.url).pathname;
   if (REVIEW_PATHS.has(path)) return review(request, env, path);
+  if (path === "/api/targets" || path === "/api/targets/sync") return handleTargetsRequest(request, env, path);
   if (!["/api/status", "/api/arrivals", "/api/reset", "/api/restore", "/api/editor", "/api/tracker"].includes(path)) {
     return json({ error: "Not found" }, 404);
   }
@@ -26,14 +28,17 @@ async function handle(request: Request, env: Bindings) {
   }
 
   const editor = authenticate(request, env);
-  if (!editor || (!editor.owner && (path === "/api/restore" || path === "/api/reset"))) {
-    return json({ error: "You do not have permission for this change." }, 403);
-  }
-  if (request.method === "GET" && path === "/api/editor") {
+  if (path === "/api/editor") {
+    if (!editor) return json({ error: "You do not have permission for this change." }, 403);
+    if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
+    if (editor.role === "targets") return json({ ...editor, history: [] });
     const { results } = await db.prepare("SELECT revision,editor,description,changed_at FROM versions WHERE revision>0 ORDER BY revision DESC").all();
     return json({ ...editor, history: results });
   }
-  if (request.method !== "POST" || path === "/api/editor" || path === "/api/tracker") return json({ error: "Method not allowed." }, 405);
+  if (!canEditRoster(editor) || (!editor.owner && (path === "/api/restore" || path === "/api/reset"))) {
+    return json({ error: "You do not have permission for this change." }, 403);
+  }
+  if (request.method !== "POST" || path === "/api/tracker") return json({ error: "Method not allowed." }, 405);
 
   const body = await request.json().catch(() => null);
   if (!body || !Number.isSafeInteger(body.version)) throw new Invalid("Missing tracker version.");
@@ -83,6 +88,6 @@ export default {
     }
   },
   scheduled(_controller: ScheduledController, env: Bindings, ctx: ExecutionContext) {
-    ctx.waitUntil(runScheduledIngest(env));
+    ctx.waitUntil(Promise.allSettled([runScheduledIngest(env), runScheduledTargetsSync(env)]));
   },
 };

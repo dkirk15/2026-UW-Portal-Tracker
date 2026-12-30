@@ -6,11 +6,14 @@ const dir = ".cloudflare/output/v1/workers/default";
 const owner = crypto.randomUUID();
 const editor = crypto.randomUUID();
 const bot = crypto.randomUUID();
+const scout = crypto.randomUUID();
 const cron = crypto.randomUUID();
 const webhookSecret = crypto.randomUUID();
 let reports = [];
 let onXaiCall = null;
 const webhookCalls = [];
+let mockSheetsMode = "ok";
+let pffFetchCount = 0;
 
 function createMf(extraBindings = {}) {
   return new Miniflare(convertV4MiniflareOptions({
@@ -25,6 +28,9 @@ function createMf(extraBindings = {}) {
         PORTAL_OWNER_KEY: owner,
         PORTAL_EDITOR_KEY_Writer: editor,
         PORTAL_EDITOR_KEY_PortalBot: bot,
+        PORTAL_TARGETS_KEY_Scout: scout,
+        GOOGLE_SHEETS_SPREADSHEET_ID: "testSpreadsheet123456",
+        GOOGLE_SHEETS_API_KEY: "test-sheets-api-key-123",
         CRON_SECRET: cron,
         XAI_API_KEY: "test-only",
         AUTO_PUBLISH_ENABLED: "true",
@@ -40,6 +46,50 @@ function createMf(extraBindings = {}) {
             body: await request.json(),
           });
           return new Response("ok", { status: 200 });
+        }
+        if (request.url.startsWith("https://sheets.googleapis.com/v4/spreadsheets/")) {
+          if (mockSheetsMode === "error") {
+            return new Response("Sheets outage", { status: 500 });
+          }
+          if (!request.url.includes("/values:batchGet")) {
+            return Response.json({
+              properties: { title: "UW Targets Workbook" },
+              sheets: [
+                { properties: { title: "_Info", hidden: false } },
+                { properties: { title: "RB", hidden: false } },
+              ],
+            });
+          }
+          if (mockSheetsMode === "empty") {
+            return Response.json({
+              valueRanges: [
+                { values: [["Attribution", "Curated with Scout · Dub'd Up Huskies"]] },
+                { values: [["P4 STARTERS", "TEAM", "", "", "CARRIES", "YARDS"]] },
+              ],
+            });
+          }
+          return Response.json({
+            valueRanges: [
+              { values: [["Attribution", "Curated with Scout · Dub'd Up Huskies"]] },
+              {
+                values: [
+                  ["P4 STARTERS", "TEAM", "", "", "CARRIES", "YARDS", "TOUCHDOWNS", "CATCHES", "YARDS", "TOUCHDOWNS", "PFF Grade"],
+                  ["Antwan Raymond", "Rutgers", "offered by Scottie", "Entering", "162", "810", "6", "15", "181", "1", "79.5"],
+                ],
+              },
+            ],
+          });
+        }
+        if (request.url.startsWith("https://www.pff.com/grades/ncaa/teams/")) {
+          pffFetchCount += 1;
+          return new Response(`
+            franchiseId:1,slug:"rutgers-scarlet-knights",city:"Rutgers",nickname:"Scarlet Knights",name:"Rutgers Scarlet Knights",abbreviation:"RUTG",displayAbbreviation:"RUTG"
+            <table><tbody><tr>
+              <td><div><span data-grades-position-rank=""><span class="ord">184<span>th</span></span> of <!-- -->509</span></div></td>
+              <th><a href="/ncaa/players/antwan-raymond/190489" data-section-row-id="190489" data-grades-player-position="hb"><span data-grades-player-name="">Antwan Raymond</span></a></th>
+            </tr></tbody></table>
+            <script>rows:$R[1]={playerId:$R[2]=[190489],playerSlug:$R[3]=["antwan-raymond"],name:$R[4]=["Antwan Raymond"],jerseyNumber:$R[5]=["03"],teamSlug:$R[6]=["rutgers-scarlet-knights"],rank:$R[7]=[184],qualifies:$R[8]=[!0],overall:$R[9]=[null],snaps:$R[10]=[480],draftYear:$R[11]=[2029],bio:$R[12]={heightInches:$R[13]=[71],weightLbs:$R[14]=[205]}}</script>
+          `, { status: 200, headers: { "content-type": "text/html" } });
         }
         assert.equal(request.url, "https://api.x.ai/v1/responses");
         const body = await request.json();
@@ -79,6 +129,13 @@ try {
   assert.equal(Object.keys(start.statuses).length, 103);
   assert.equal(start.summary.counts.waiting, 27);
   assert.equal("unmarked" in start.summary.counts, false);
+
+  // Portal Targets: seed fallback before any sync runs
+  const seedTargets = await (await api("targets")).json();
+  assert.equal(seedTargets.source, "seed");
+  assert.equal(seedTargets.boards.length, 2);
+  assert.equal(seedTargets.boards[0].players.length, 38);
+  assert.equal(seedTargets.boards[1].players.length, 29);
   assert.equal((await api("status", { version: 0, playerId: "chris-lawson", source: "https://example.org", status: "unmarked" }, editor)).status, 400);
   for (const endpoint of ["status", "arrivals", "restore", "reset", "bot/publish", "bot/undo", "ingest/reports"]) {
     assert.equal((await api(endpoint, { version: 0 })).status, 403);
@@ -241,24 +298,86 @@ try {
   assert.equal((await api("bot/undo", { candidateId: clarkAuto.id }, bot)).status, 200);
   assert.equal((await read()).statuses["rahshawn-clark"], "waiting");
 
+  // worker.scheduled() already ran runScheduledTargetsSync -> populated targets_state & pff_team_cache
+  const afterCronTargets = await (await api("targets")).json();
+  assert.equal(afterCronTargets.source, "google_sheets");
+  assert.equal(afterCronTargets.boards[0].players[0].name, "Antwan Raymond");
+
+  // Clear targets_state & pff_team_cache to verify explicit Scout sync + cache hit lifecycle
+  await db.batch([
+    db.prepare("DELETE FROM targets_state"),
+    db.prepare("DELETE FROM pff_team_cache"),
+  ]);
+  const reSeeded = await (await api("targets")).json();
+  assert.equal(reSeeded.source, "seed");
+
+  // Scoped PORTAL_TARGETS_KEY_Scout permissions
+  assert.equal((await api("targets/sync")).status, 403);
+  assert.equal((await api("targets/sync", {})).status, 403);
+  const scoutEditor = await (await api("editor", undefined, scout)).json();
+  assert.equal(scoutEditor.role, "targets");
+  assert.equal(scoutEditor.name, "Scout");
+  assert.deepEqual(scoutEditor.history, []);
+  for (const forbidden of ["status", "arrivals", "reset", "restore", "bot/publish", "bot/undo", "ingest", "ingest/reports"]) {
+    assert.equal((await api(forbidden, { version: 0 }, scout)).status, 403, `Scout should be 403 on ${forbidden}`);
+  }
+  assert.equal((await api("candidates", undefined, scout)).status, 403);
+  assert.equal((await api("targets/sync", undefined, scout)).status, 200);
+
+  // Sync Google Sheet + PFF enrichment via Scout key
+  pffFetchCount = 0;
+  mockSheetsMode = "ok";
+  const syncRes1 = await api("targets/sync", {}, scout);
+  assert.equal(syncRes1.status, 200);
+  const syncData1 = await syncRes1.json();
+  assert.equal(syncData1.meta.pffReport.matchedPlayers, 1);
+  assert.equal(syncData1.payload.source, "google_sheets");
+  assert.equal(syncData1.payload.attribution, "Curated with Scout · Dub'd Up Huskies");
+  assert.equal(syncData1.payload.boards[0].players[0].pffGrade, 79.5);
+  assert.equal(syncData1.payload.boards[0].players[0].pff.rank, 184);
+  assert.equal(syncData1.payload.boards[0].players[0].pff.total, 509);
+  const fetchesFirstSync = pffFetchCount;
+  assert.equal(fetchesFirstSync, 2); // 1 directory + 1 Rutgers team page
+
+  // Second sync hits D1 pff_team_cache -> zero repeat PFF fetches
+  const syncRes2 = await api("targets/sync", {}, scout);
+  assert.equal(syncRes2.status, 200);
+  assert.equal(pffFetchCount, fetchesFirstSync);
+
+  // Failure & empty sheet guards preserve last known good targets
+  mockSheetsMode = "error";
+  assert.equal((await api("targets/sync", {}, scout)).status, 502);
+  const afterError = await (await api("targets")).json();
+  assert.equal(afterError.source, "google_sheets");
+  assert.equal(afterError.boards[0].players[0].name, "Antwan Raymond");
+
+  mockSheetsMode = "empty";
+  assert.equal((await api("targets/sync", {}, scout)).status, 422);
+  const afterEmpty = await (await api("targets")).json();
+  assert.equal(afterEmpty.boards[0].players.length, 1);
+  const syncMetaAfterFail = await (await api("targets/sync", undefined, scout)).json();
+  assert.ok(syncMetaAfterFail.lastError);
+
   console.log("Worker D1 integration checks passed");
 } finally {
   await mf.dispose();
 }
 
-// Verify CRON_INGEST_DISABLED skips scheduled() cleanly without calling xAI
-const mfDisabled = createMf({ CRON_INGEST_DISABLED: "true" });
+// Verify CRON_INGEST_DISABLED and CRON_TARGETS_SYNC_DISABLED skip scheduled() cleanly without calling xAI or PFF
+const mfDisabled = createMf({ CRON_INGEST_DISABLED: "true", CRON_TARGETS_SYNC_DISABLED: "true" });
 try {
   const db2 = await mfDisabled.getD1Database("DB");
   const schema = await readFile("cloudflare/schema.sql", "utf8");
   await db2.batch(schema.replace(/^--.*$/gm, "").split(";").filter((s) => s.trim()).map((s) => db2.prepare(s)));
   let called = false;
   onXaiCall = async () => { called = true; };
+  const pffBefore = pffFetchCount;
   const disabledWorker = await mfDisabled.getWorker();
   const schedRes = await disabledWorker.scheduled({ cron: "30 * * * *" });
   assert.equal(schedRes.outcome, "ok");
   assert.equal(called, false);
-  console.log("CRON_INGEST_DISABLED check passed");
+  assert.equal(pffFetchCount, pffBefore);
+  console.log("CRON_INGEST_DISABLED and CRON_TARGETS_SYNC_DISABLED check passed");
 } finally {
   await mfDisabled.dispose();
 }

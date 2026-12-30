@@ -30,6 +30,12 @@ Mark any 2026 player **Portal out** from Full Roster. Publishing reported intent
 - **Full Roster** (`/#roster`) tracks 103 people from the [online roster](https://gohuskies.com/sports/football/roster/2026) and [bowl guide](https://gohuskies.com/documents/download/2026/12/8/2026_UW_FB_Indy_Bowl_Guide.pdf), plus [26 December signees](https://gohuskies.com/news/2026/12/2/uw-football-adds-25-high-school-athletes-on-signing-day) and saved transfers. The 2027 filter includes returning players, signees and transfer commitments. Source data was checked December 19, 2026. Keep the JSON files in `src/data` and existing player IDs stable when updating these snapshots. Preserve bowl-chart aliases.
 - **2027 Projection** (`/#projected`) promotes returning players by original chart order and lists newcomers as candidates. Try different starters and optionally include Waiting players. Leaving the view clears private selections. UW roster positions determine position groups. Experience totals include only known bowl-chart snaps or OL starts. No prior-school production is counted as returning UW production.
 
+## Portal targets (`/#targets`)
+
+Open **Targets** (`/#targets`) for position-by-position transfer targets synced from a shared Google Sheet and automatically enriched with public PFF NCAA position rank, snap totals, height/weight, and profile links (both FBS and FCS). Optional numeric PFF grades are read strictly from an optional `PFF Grade` column in the sheet.
+
+Configure `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SHEETS_API_KEY`, optional `TARGETS_ATTRIBUTION`, and an optional targets-only collaborator key (`PORTAL_TARGETS_KEY_<NAME>`) so curators can trigger manual syncs without gaining access to UW roster edits. See [docs/portal-targets-sheet-guide.md](docs/portal-targets-sheet-guide.md) for the full setup guide.
+
 ## Editor access and recovery
 
 Every environment starts read-only unless a server-side key is configured. Use long independent random values. Place local credentials in the ignored `.env.local` file and configure separate production secrets through your host. Use HTTPS on the public site. Never use a public Next.js environment prefix for credentials.
