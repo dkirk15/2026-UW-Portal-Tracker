@@ -54,6 +54,7 @@ export function WarRoomDashboard({
   save,
   activeSection,
   initialRosterPosition,
+  onSectionSelect,
   onStats,
   onEdit,
   onOpenField,
@@ -77,6 +78,7 @@ export function WarRoomDashboard({
   save?: Save;
   activeSection?: DashboardTab | null;
   initialRosterPosition?: PositionCode | null;
+  onSectionSelect?: (tab: DashboardTab) => void;
   onStats: (id: string) => void;
   onEdit: (id: string) => void;
   onOpenField: () => void;
@@ -199,6 +201,7 @@ export function WarRoomDashboard({
 
   function goToTab(tab: DashboardTab) {
     setMobileTab(tab);
+    onSectionSelect?.(tab);
     if (!isMobile) {
       document.getElementById(`section-${tab}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -209,6 +212,7 @@ export function WarRoomDashboard({
     setScope("all");
     setShowAllRoster(true);
     setMobileTab("roster");
+    onSectionSelect?.("roster");
     if (!isMobile) {
       document.getElementById("section-roster")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -299,7 +303,10 @@ export function WarRoomDashboard({
               type="button"
               role="tab"
               aria-selected={mobileTab === id}
-              onClick={() => setMobileTab(id)}
+              onClick={() => {
+                setMobileTab(id);
+                onSectionSelect?.(id);
+              }}
             >
               {label}
             </button>

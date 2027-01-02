@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  initAnalytics,
+  setEditorSuppressed,
+  trackPageView,
+  trackPlayerStatsOpen,
+  virtualPageForState,
+} from "@/lib/analytics";
 import { DepthChartBoard } from "@/components/DepthChartBoard";
 import { PlayerStatsDrawer } from "@/components/PlayerStatsDrawer";
 import { PortalTargetsBoard } from "@/components/PortalTargetsBoard";
@@ -49,6 +56,7 @@ const THEME_STORAGE_KEY = "uw-theme-v2";
 
 const SECTION_HASHES: Record<string, string> = {
   portal: "section-portal",
+  rooms: "section-rooms",
   production: "section-production",
   roster: "section-roster",
 };
@@ -170,6 +178,7 @@ export function TrackerApp() {
   const [projWaiting, setProjWaiting] = useState(false);
   const [projPicks, setProjPicks] = useState<Record<string, string>>({});
   const [scrolled, setScrolled] = useState(false);
+  const [hashSynced, setHashSynced] = useState(false);
 
   useEffect(() => {
     try {
@@ -225,11 +234,26 @@ export function TrackerApp() {
           window.scrollTo(0, 0);
         }
       }
+      setHashSynced(true);
     }
     syncHash();
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
   }, []);
+
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+
+  useEffect(() => {
+    setEditorSuppressed(Boolean(session));
+  }, [session]);
+
+  useEffect(() => {
+    if (!hashSynced) return;
+    const { path, title } = virtualPageForState(mode, fieldView, dashboardSection, targetTab);
+    trackPageView(path, title);
+  }, [hashSynced, mode, fieldView, dashboardSection, targetTab]);
 
   useEffect(() => {
     if (!pendingSection || mode !== "dashboard" || !tracker) return;
@@ -366,6 +390,7 @@ export function TrackerApp() {
 
   function navigateMode(nextMode: Mode, nextFieldView?: FieldView, nextTargetTab?: string) {
     setMode(nextMode);
+    if (nextMode === "dashboard") setDashboardSection(null);
     if (nextFieldView) setFieldView(nextFieldView);
     if (nextMode === "targets") setTargetTab(nextTargetTab ?? null);
     const hash =
@@ -384,6 +409,19 @@ export function TrackerApp() {
 
   function openStats(playerId: string, context?: { unit: Unit; group: string }) {
     setStatsTarget({ playerId, unit: context?.unit, group: context?.group });
+    const player = PLAYER_BY_ID.get(playerId);
+    if (player) {
+      const primaryAppearance = appearancesFor(playerId)[0];
+      const squadPlayer = SQUAD_BY_ID.get(playerId);
+      trackPlayerStatsOpen({
+        playerId,
+        playerName: player.name,
+        positionGroup: context?.group ?? primaryAppearance?.group ?? squadPlayer?.position,
+        unit: context?.unit ?? primaryAppearance?.unit,
+        playerStatus: statuses?.[playerId] ?? player.initialStatus,
+        sourceView: mode === "field" ? fieldView : mode === "targets" ? "targets" : (dashboardSection ?? "dashboard"),
+      });
+    }
   }
 
   function choosePlayer(id: string) {
@@ -581,6 +619,7 @@ export function TrackerApp() {
             save={session && session.role !== "targets" ? save : undefined}
             activeSection={dashboardSection}
             initialRosterPosition={rosterJumpPos}
+            onSectionSelect={(tab) => setDashboardSection(tab)}
             onStats={(id) => openStats(id)}
             onEdit={choosePlayer}
             onOpenField={() => navigateMode("field", "chart")}

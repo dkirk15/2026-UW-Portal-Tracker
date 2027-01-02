@@ -58,6 +58,15 @@ GitHub's `production` environment is restricted to `main`. Only the publish step
 
 The schema in [cloudflare/schema.sql](cloudflare/schema.sql) is already installed on the live database. Apply it to a new empty D1 database when provisioning a separate environment and change the binding accordingly. The integration test creates an isolated database in Miniflare and exercises concurrent changes, sources, permissions, transfer edits, resets and restoration. The Next.js PostgreSQL migrations do not apply to D1.
 
+### Google Analytics (GA4)
+
+Production builds embed `VITE_GA_MEASUREMENT_ID` during `npm run cf:build` (via `vite.config.mts`). In GitHub Actions, set `VITE_GA_MEASUREMENT_ID` as a repository or `production` environment variable (`vars.VITE_GA_MEASUREMENT_ID`) — when unset, analytics stays completely inactive with zero network requests.
+
+- **Allowed hosts:** Runs only on `dawgportal.com` and `www.dawgportal.com` (never on `localhost`, `*.workers.dev`, or local Next.js dev).
+- **Tracked signals:** Virtual `page_view` events for SPA views and dashboard sections (`/`, `/portal`, `/rooms`, `/production`, `/roster`, `/targets`, `/targets/<position>`, `/chart`, `/projected`, `/list`), `player_stats_open` when opening the player stats drawer, and GA4 built-in Enhanced Measurement (turn off "Page changes based on browser history events" in your GA4 web stream settings to avoid duplicate hash-change page views).
+- **Privacy & exclusions:** Disables Google Signals and ad personalization (`allow_google_signals: false`, `allow_ad_personalization_signals: false`), suppresses tracking while signed in as an editor (`window["ga-disable-<ID>"] = true`), and supports per-browser opt-out via `https://dawgportal.com/?ga_opt_out=1` (clear with `?ga_opt_out=0`).
+- **Verification:** Visit `https://dawgportal.com/?ga_debug=1` to enable GA4 `debug_mode` for DebugView (works even in an opted-out browser without clearing the opt-out flag).
+
 ## Automated X monitoring (Grok quorum & Portal Bot)
 
 The Cloudflare Worker and Next.js API share the 16-account list in `src/lib/sources.ts` (5 UW-specific accounts plus 11 national/regional accounts grouped under `on3`, `247_cbs`, and `espn` so same-network accounts count as one outlet):
