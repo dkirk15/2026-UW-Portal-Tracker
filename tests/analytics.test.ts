@@ -301,3 +301,47 @@ test("analytics controller dedupes consecutive views, suppresses editors, and sh
     },
   ]);
 });
+
+test("analytics controller includes debug_mode only when enabled", () => {
+  const debugSent: unknown[][] = [];
+  const debugController = createAnalyticsController({
+    measurementId: "G-TEST12345",
+    send: (...args) => debugSent.push(args),
+    setDisableFlag: () => {},
+    getOrigin: () => "https://dawgportal.com",
+    debugMode: true,
+  });
+
+  assert.equal(debugController.trackPageView("/targets", "Targets"), true);
+  assert.equal(
+    debugController.trackPlayerStatsOpen({
+      playerId: "kodi-greene",
+      playerName: "Kodi Greene",
+      sourceView: "chart",
+    }),
+    true,
+  );
+  assert.equal((debugSent[0][2] as Record<string, unknown>).debug_mode, true);
+  assert.equal((debugSent[1][2] as Record<string, unknown>).debug_mode, true);
+
+  const normalSent: unknown[][] = [];
+  const normalController = createAnalyticsController({
+    measurementId: "G-TEST12345",
+    send: (...args) => normalSent.push(args),
+    setDisableFlag: () => {},
+    getOrigin: () => "https://dawgportal.com",
+    debugMode: false,
+  });
+
+  assert.equal(normalController.trackPageView("/targets", "Targets"), true);
+  assert.equal(
+    normalController.trackPlayerStatsOpen({
+      playerId: "kodi-greene",
+      playerName: "Kodi Greene",
+      sourceView: "chart",
+    }),
+    true,
+  );
+  assert.equal("debug_mode" in (normalSent[0][2] as Record<string, unknown>), false);
+  assert.equal("debug_mode" in (normalSent[1][2] as Record<string, unknown>), false);
+});

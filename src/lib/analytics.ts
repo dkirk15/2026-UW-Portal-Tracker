@@ -133,6 +133,7 @@ export function createAnalyticsController(options: {
   setDisableFlag: (measurementId: string, disabled: boolean) => void;
   getOrigin?: () => string;
   initialEditorSuppressed?: boolean;
+  debugMode?: boolean;
 }): AnalyticsController {
   let editorSuppressed = Boolean(options.initialEditorSuppressed);
   let lastPagePath: string | null = null;
@@ -148,16 +149,18 @@ export function createAnalyticsController(options: {
       if (editorSuppressed || path === lastPagePath) return false;
       lastPagePath = path;
       const origin = options.getOrigin?.() ?? "";
-      options.send("event", "page_view", {
+      const payload: Record<string, string | boolean> = {
         page_path: path,
         page_title: title,
         page_location: origin ? `${origin}${path}` : path,
-      });
+      };
+      if (options.debugMode) payload.debug_mode = true;
+      options.send("event", "page_view", payload);
       return true;
     },
     trackPlayerStatsOpen(params: PlayerStatsOpenEvent): boolean {
       if (editorSuppressed) return false;
-      const payload: Record<string, string> = {
+      const payload: Record<string, string | boolean> = {
         player_id: params.playerId,
         player_name: params.playerName,
         source_view: params.sourceView,
@@ -165,6 +168,7 @@ export function createAnalyticsController(options: {
       if (params.positionGroup) payload.position_group = params.positionGroup;
       if (params.unit) payload.unit = params.unit;
       if (params.playerStatus) payload.player_status = params.playerStatus;
+      if (options.debugMode) payload.debug_mode = true;
       options.send("event", "player_stats_open", payload);
       return true;
     },
@@ -246,6 +250,7 @@ export function initAnalytics(): boolean {
   };
   if (state.debugMode) config.debug_mode = true;
 
+  window.gtag("set", config);
   window.gtag("js", new Date());
   window.gtag("config", measurementId, config);
 
@@ -256,6 +261,7 @@ export function initAnalytics(): boolean {
     setDisableFlag: setWindowDisableFlag,
     getOrigin: () => window.location.origin,
     initialEditorSuppressed: pendingEditorSuppressed,
+    debugMode: state.debugMode,
   });
 
   if (!document.querySelector(`script[data-ga-id="${measurementId}"]`)) {
