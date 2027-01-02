@@ -22,7 +22,7 @@ Open **Overview** for unit and transfer counts. The default **Depth Chart** keep
 
 Open **Transfers** or share the site URL ending in `/#portal`. Use **Add transfer** for a 2027 UW commitment, signing or enrollment. Enter the previous school, position group, announcement date and a public HTTPS source. Update the same player as the stage changes. Use **Edit → Remove** to retract a listing. Editors can also review imported reports when monitoring is configured.
 
-Mark any 2026 player **Portal out** from Full Roster. Publishing reported intent also marks the player **Portal out** and displays a **Reported** badge beside the source. Net listed counts tracked arrivals minus all roster players marked Portal out. Analytics assigns a departing bowl-chart player’s production to the portal and shows each departing receiver’s catches, yards and touchdowns. A chart reset restores the original 50 statuses and clears their source overrides.
+Mark any 2026 player **Portal out** from Full Roster. Publishing reported intent also marks the player **Portal out** and displays a **Reported** badge beside the source. Net listed counts tracked arrivals minus all roster players marked Portal out. Returning production lists departing bowl-chart players under each stat they contributed to. Bars show positive totals by status, with signed values in the key. Other covers the difference between the team total and listed players. A chart reset restores the original 50 statuses and clears their source overrides.
 
 ## Roster and projections
 

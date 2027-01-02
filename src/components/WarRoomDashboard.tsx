@@ -424,7 +424,7 @@ export function WarRoomDashboard({
           <div>
             <h2 id="production-heading">Returning production</h2>
             <p className={styles.sectionDesc}>
-              Official 2026 stats and PFF snaps for bowl chart players marked Back. Multi-unit players count once overall.
+              Each card shows returning 2026 production. Bars show totals by player status. Each player counts once per stat. Other covers production outside the bowl chart.
             </p>
           </div>
         </div>

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ProductionPanel } from "../src/components/ProductionPanel";
 import { APPEARANCES, depthRows, depthSlidesFor, initialStatusMap, PLAYERS } from "../src/lib/roster";
 import {
   formatPffGrade,
@@ -121,12 +124,62 @@ test("portal receivers move out of Waiting with their catches, yards and touchdo
   const after = receiving();
   assert.equal(after.waiting, before.waiting - 403);
   assert.equal(after.value, before.value);
-  assert.equal(after.departing?.portal, 403);
-  assert.deepEqual(after.departingReceivers, [
-    { id: "rashid-williams", name: "Rashid Williams", status: "portal", receptions: 34, yards: 403, tds: 3 },
+  assert.equal(after.departing.portal, 403);
+  assert.deepEqual(after.departingPlayers, [
+    { id: "rashid-williams", name: "Rashid Williams", status: "portal", value: 403, detail: "34 rec · 403 yards · 3 TD" },
   ]);
   statuses["rashid-williams"] = "waiting";
   assert.deepEqual(receiving(), before);
+});
+
+test("Bonner's portal yards appear in the rushing bar even when Waiting is negative", () => {
+  const statuses = initialStatusMap();
+  statuses["trey-cooley"] = "graduating";
+  statuses["kade-eldridge"] = "portal";
+  const before = returningProduction(statuses).offense.find(metric => metric.key === "rush-yds")!;
+  statuses["brian-bonner-jr"] = "portal";
+  const panel = returningProduction(statuses);
+  const rush = panel.offense.find(metric => metric.key === "rush-yds")!;
+  assert.equal(rush.value, before.value);
+  assert.equal(rush.waiting, before.waiting - 371);
+  assert.equal(rush.waiting, -49);
+  assert.deepEqual(rush.departing, { graduating: 177, draft: 0, portal: 383 });
+  assert.deepEqual(panel.offense.flatMap(metric => metric.departingPlayers
+    .filter(player => player.id === "brian-bonner-jr")
+    .map(player => [metric.key, player.value])), [
+    ["rush-yds", 371], ["rec-yds", 57], ["total-off", 371], ["off-snaps", 333],
+  ]);
+
+  const html = renderToStaticMarkup(createElement(ProductionPanel, {
+    panel, reported: new Set(["brian-bonner-jr"]), onStats: () => {},
+  }));
+  const card = html.split("<article").find(part => part.includes("Rushing yards"))!;
+  assert.match(card, /class="meter-portal" style="flex-grow:383"/);
+  assert.match(card, /Waiting -49/);
+  assert.match(card, /Brian Bonner Jr\..*Portal out.*Reported.*91 att · 371 yards · 1 TD/);
+});
+
+test("all production categories list each departing contributor once and reconcile by status", () => {
+  const statuses = initialStatusMap();
+  for (const [index, player] of PLAYERS.entries()) {
+    statuses[player.id] = (["graduating", "draft", "portal"] as const)[index % 3];
+  }
+  const panel = returningProduction(statuses);
+  const metrics = [...panel.offense, ...panel.defense, ...panel.specialTeams];
+  assert.equal(metrics.length, 17);
+  for (const { key, departing, departingPlayers } of metrics) {
+    assert.ok(departingPlayers.length > 0, key);
+    assert.equal(new Set(departingPlayers.map(player => player.id)).size, departingPlayers.length, key);
+    const totals = { graduating: 0, draft: 0, portal: 0 };
+    for (const player of departingPlayers) {
+      assert.equal(player.status, statuses[player.id], key);
+      assert.notEqual(player.value, 0, key);
+      totals[player.status] += player.value;
+    }
+    assert.deepEqual(totals, departing, key);
+  }
+  const rush = metrics.find(metric => metric.key === "rush-yds")!;
+  assert.equal(rush.departingPlayers.find(player => player.id === "elijah-brown")?.value, -46);
 });
 
 test("snap counts and position-aware lines use verified data", () => {

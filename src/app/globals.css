@@ -499,6 +499,7 @@ a {
 }
 
 .metric-card {
+  container-type: inline-size;
   border-radius: 14px;
   padding: 0.9rem 1rem;
   box-shadow: none;
@@ -556,13 +557,12 @@ a {
 }
 
 .meter span {
-  display: block;
-  height: 100%;
+  flex-basis: 0;
+  transition: flex-grow 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .meter-back {
   background: var(--gold);
-  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page[data-theme="day"] .meter-back {
@@ -571,7 +571,32 @@ a {
 
 .meter-waiting {
   background: #e39aab;
-  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.meter-graduating { background: var(--graduating); }
+.meter-draft { background: var(--draft); }
+.meter-portal { background: var(--portal); }
+.meter-other { background: var(--cream); }
+
+.meter-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin: 0.5rem 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.meter-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.meter-key i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
 }
 
 .summary-note {
@@ -585,20 +610,30 @@ a {
   grid-column: 1 / -1;
 }
 
-.receiver-departure {
-  margin-top: 0.65rem;
-  padding-top: 0.6rem;
+.metric-departing {
+  margin: 0.85rem 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.metric-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.65rem;
+  padding: 0.4rem 0;
   border-top: 1px solid var(--line);
 }
 
-.receiver-departure > div {
+.metric-player > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
 }
 
-.receiver-departure button {
+.metric-player button {
   background: none;
   border: 0;
   padding: 0.2rem 0;
@@ -610,10 +645,16 @@ a {
   text-underline-offset: 0.15em;
 }
 
+@container (max-width: 460px) {
+  .metric-player {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 @media (max-width: 550px) {
-  .metric-card:has(.receiver-departure),
-  .metric-card:has(.receiver-departure) + .metric-card {
-    grid-column: 1 / -1;
+  .metric-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2062,7 +2103,6 @@ button, select, summary { cursor: pointer; }
   .offense-field .player-card-metric i { font-size: .58rem; }
   .offense-field .player-card-name small { font-size: .72rem; }
   .offense-field .label-phone { font-size: .69rem; }
-  .metric-grid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2070,8 +2110,7 @@ button, select, summary { cursor: pointer; }
   .masthead-btn,
   .segmented button,
   .field-filter-toggle,
-  .meter-back,
-  .meter-waiting {
+  .meter span {
     transition: none;
   }
 }
